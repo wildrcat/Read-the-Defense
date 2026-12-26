@@ -312,8 +312,8 @@ export function step(dt){
   const c=P.car;P.rt+=dt;if(c.jk>0)c.jk-=dt;if(c.phys){held(c,dt);if(mode!=='run')return;if(G.yl+c.y>=100)return end('td',100-G.yl);if(Math.abs(c.x)>26.6){P.oob=true;return downed()}return}
   let m=99,w=null;for(const d of[...P.def,...P.dl]){if(d.stun>0||d.phys)continue;const q=dist(d,c);if(q<m){m=q;w=d}}
   const im=Math.hypot(c.ix||0,c.iy||0);if(im>.12)P.ctl=true;
-  if(im>.12||P.ctl){const k=im>.12?Math.min(1,im)/im:0,sp=(c.iy<-.25?5.0:7.75)*(c.stum>0?.55:1),tx=im>.12?c.ix*k*sp:c.vx*.6,ty=im>.12?c.iy*k*sp:6.9;let ax=tx-c.vx,ay=ty-c.vy;const a=Math.hypot(ax,ay),lim=(c.jk>0?9:23)*grip*dt;if(a>lim){ax*=lim/a;ay*=lim/a}c.vx+=ax;c.vy+=ay}
-  else{const side=P.ho&&c.y<.4?clamp((P.run.hole-c.x)*1.5,-4,4):w&&Math.abs(c.x-w.x)<5&&w.y>c.y?Math.sign(c.x-w.x||1)*3:0;c.vx=mix(c.vx,side,dt*4);c.vy=mix(c.vy,7.2,dt*3)}
+  if(im>.12||P.ctl){const k=im>.12?Math.min(1,im)/im:0,sp=(c.iy<-.25?5.0:7.75)*(c.stum>0?.55:1),v0=Math.hypot(c.vx,c.vy),tx=im>.12?c.ix*k*sp:v0>1.5?c.vx/v0*7:0,ty=im>.12?c.iy*k*sp:v0>1.5?c.vy/v0*7:6.9;let ax=tx-c.vx,ay=ty-c.vy;const a=Math.hypot(ax,ay),lim=(c.jk>0?9:23)*grip*dt;if(a>lim){ax*=lim/a;ay*=lim/a}c.vx+=ax;c.vy+=ay}
+  else if(P.ho||P.rt>.4){const side=P.ho&&c.y<.4?clamp((P.run.hole-c.x)*1.5,-4,4):w&&Math.abs(c.x-w.x)<5&&w.y>c.y?Math.sign(c.x-w.x||1)*3:0;c.vx=mix(c.vx,side,dt*4);c.vy=mix(c.vy,7.2,dt*3)}
   if(c.stum>0)c.stum-=dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
   if(G.yl+c.y>=100)return end('td',100-G.yl);
   if(phys&&w&&m<(c.jk>0?.78:1.12)&&P.rt>.12){engage(w,c);return}
@@ -396,12 +396,12 @@ function handOff(){const c=P.rec[4],R_=P.run;R_.give=true;P.ho=true;P.car=c;P.ca
 /* Run blocking. Each lineman tries to get between his man and the hole and drive him out of it. How long he holds the block is decided by strength, and by who they are */
 function trench(dt){const R_=P.run,q=P.qb,t=P.t,c=mode==='run'?P.car:P.scr?q:P.rec[4],hx=P.scr&&R_.opt?-R_.dir*6:R_.hole,str=(tm().run-3)*.17+Math.max(0,(G.tend||0)-.30)*1.15+(G.togo<=2||G.yl>=95?.16:0)+(D_.lv>0?.12:D_.lv<0?-.16:0);
   if(!R_.set){R_.set=1;const lu=rnd(1,-1)+rnd(1,-1);/* some snaps the line just wins, some it just loses */P.dl.forEach(d=>{const near_=Math.abs(d.sx-R_.hole);d.shed=d===R_.key?0:rnd(3.1,1.35)+lu*.9-str*.9-(near_<2.4?.10:0)+(Math.random()<.11+str*.12?-1.0:0);d.push=rnd(2.3,.5)+lu*1.1-str*.9});P.def.forEach(d=>d.hmax=rnd(1.7,.7)+lu*.8-str*.7-(d.gap?.9:0));
-    if(R_.key)R_.key.crash=Math.random()<.5;const lbs=P.def.filter(d=>d.id[0]!=='C').sort((a,b)=>a.ay-b.ay);lbs.forEach(d=>{d.fool=rnd(.66,.28);d.see=rnd(.80,.42)+lu*.34-str*.16+(d.id[0]==='S'?.22:0)});if(Math.random()<.24+str*.25){const g=lbs[Math.random()*3|0];if(g){g.see=.12;g.fool=.8;g.gap=1}} // a linebacker guesses the gap
+    if(R_.key)R_.key.crash=Math.random()<.5;const lbs=P.def.filter(d=>d.id[0]!=='C').sort((a,b)=>a.ay-b.ay);lbs.forEach(d=>{d.fool=rnd(.85,.42);d.see=rnd(.80,.42)+lu*.34-str*.16+(d.id[0]==='S'?.22:0)});if(Math.random()<.24+str*.25){const g=lbs[Math.random()*3|0];if(g){g.see=.12;g.fool=.8;g.gap=1}} // a linebacker guesses the gap
     P.def.forEach(d=>{if(d.see==null)d.see=rnd(1.15,.8)})}
   for(const d of P.dl){if(d.phys)continue;if(d.stun>0){d.stun-=dt;const k=Math.exp(-dt*1.6);d.vx*=k;d.vy*=k;d.x+=d.vx*dt;d.y+=d.vy*dt;continue}
     if(d===R_.key){ // squeeze down on the back, or sit and wait for the quarterback
       d.eng=false;if(t<.30){steer(d,d.sx,.9,2.5,dt,12);continue}
-      if(R_.give==null||R_.give===false&&t-R_.kt<(d.crash?.55:.05)||R_.give&&!d.crash&&P.rt<.5){if(d.crash)chase(d,P.rec[4],5.6,dt,17);else steer(d,-R_.dir*4.3,-1.7,3.0,dt,12);continue}
+      if(R_.give==null||R_.give===false&&t-R_.kt<(d.crash?.85:.05)||R_.give&&!d.crash&&P.rt<.5){if(d.crash)chase(d,P.rec[4],5.6,dt,17);else steer(d,-R_.dir*4.3,-1.7,3.0,dt,12);continue}
       d.beat=d.beat||t;chase(d,c,(d.crash?6.3:6.9)*D_.v,dt,d.crash?11:16);continue}
     const o=P.ol[d.blk],g=dist(d,o);if(!d.beat&&(t>d.shed||g>2.3&&t>.9||c&&c.y>d.y+3.2)){d.beat=t}
     if(d.beat){d.eng=false;const D=dist(d,c);chase(d,c,(t-d.beat<.4?3.4:D<3?5.8:6.5)*D_.v,dt,14);continue}
@@ -418,7 +418,7 @@ function trench(dt){const R_=P.run,q=P.qb,t=P.t,c=mode==='run'?P.car:P.scr?q:P.r
 const R_f=d=>P.run.kt!=null&&P.t-P.run.kt<(d.fool||0);
 function reads(d,dt){if(!P.run||d.phys||d.stun>0)return false;if(P.t<d.see){const z=d.job;steer(d,d.bx+(Array.isArray(z)?(z[0]*P.sg-d.bx)*.12:0),d.by+(d.id[0]==='C'?.8:0),2.2,dt,10);return true}
   const c=mode==='run'?P.car:P.scr&&!(R_f(d))?P.qb:P.rec[4],deep=d.id[0]==='S'&&d.ay>11;if(d.held>0){chase(d,c,1.1,dt,9);return true}
-  if(mode!=='live'&&(!P.ho||P.rt>1.5))return false;chase(d,c,(d.id[0]==='C'?5.2:deep?(P.rt>.9&&d.fool>(d.id==='S1'?.54:.58)?2.6:5.2):6.0)*D_.v,dt,14);return true}
+  if(mode!=='live'&&(!P.ho||P.rt>1.5))return false;if(P.scr&&mode==='live'&&!R_f(d)&&c.y>0){chase(d,c,(deep?7.4:7.5)*D_.v,dt,deep?18:20);return true}chase(d,c,(d.id[0]==='C'?5.2:deep?(P.rt>.9&&d.fool>(d.id==='S1'?.72:.76)?2.6:5.2):6.0)*D_.v,dt,14);return true}
 function runLive(dt){const R_=P.run,b=P.rec[4],q=P.qb;if(!P.scr&&!q.phys){q.ix=q.iy=0;const k=Math.exp(-dt*6);q.vx*=k;q.vy*=k}
   if(R_.give==null){const mx=q.x+(-R_.dir)*.15,my=q.y+.62,u=P.t/R_.mesh;if(P.t<.18)steer(b,b.x,b.y,.5,dt,10);else{const D=Math.hypot(mx-b.x,my-b.y),tl=Math.max(.05,R_.mesh-P.t);if(!b.phys)steer(b,mx,my,clamp(D/tl*1.15,1.2,6),dt,34)}
     if(P.t>=R_.mesh){if(b.phys||q.phys)return;handOff()}}
