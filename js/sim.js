@@ -156,7 +156,7 @@ export function throwTo(r,touch=false,ox=0,oy=0){if(mode!=='live'||P.t<.35||P.sc
   P.why=run>.35?'on the move':rushd>.55?'under pressure':'';P.aimed=Math.hypot(ox,oy)>.3;
   const aim={x:clamp(l.x+ox,-25.2,25.2),y:Math.min(l.y+oy,EL())},to={x:clamp(aim.x+gauss()*sg,-26.5,26.5),y:Math.min(aim.y+gauss()*sg*1.2,EL()+.7)},T=Math.max(.32,dist(q,to)/(touch?15:l.y>16?20.5:24));
   const go=Math.min(1,(3.3*T+.35)/Math.max(.01,Math.hypot(aim.x-l.x,aim.y-l.y))),res=Math.max(0,dist(to,aim)-(.72*T+.06))+dist(aim,l)*(1-go);
-  P.ball={from:{x:q.x,y:q.y},to,aim,res,route:{x:l.x,y:l.y},T,t:0,t0:P.t,r,touch,hz:touch?2.12:1.42,peak:Math.max(.35,dist(q,l)**2/(touch?95:190))};mode='air';G.att++;on.event('throw');on.ui()}
+  P.ball={rel:Math.min(.2,T*.3),from:{x:q.x,y:q.y},to,aim,res,route:{x:l.x,y:l.y},T,t:0,t0:P.t,r,touch,hz:touch?2.12:1.42,peak:Math.max(.35,dist(q,l)**2/(touch?95:190))};mode='air';G.att++;on.event('throw');on.ui()}
 function steer(d,x,y,sp,dt,acc=19){x=clamp(x,-SX,SX);y=Math.min(y,EL()-.2);const dx=x-d.x,dy=y-d.y,m=Math.hypot(dx,dy)||1,v=Math.min(sp,m*4.5);let ax=(dx/m*v-d.vx)*Math.min(1,dt*9),ay=(dy/m*v-d.vy)*Math.min(1,dt*9);const a=Math.hypot(ax,ay),lim=acc*(grip*.45+.55)*dt;if(phys&&a>lim*1.5&&mode!=='done'&&Math.hypot(d.vx,d.vy)>5.2&&Math.random()<dt*(slick*2.6+.010)*(a/lim-1.5))on.event('slip',d);if(a>lim){ax*=lim/a;ay*=lim/a}
   d.vx+=ax;d.vy+=ay;d.x+=d.vx*dt;d.y+=d.vy*dt}
 const chase=(d,c,sp,dt,acc)=>{const t=Math.min(1.1,dist(d,c)/sp)*.8;steer(d,c.x+c.vx*t,c.y+c.vy*t,sp,dt,acc)};
@@ -294,6 +294,11 @@ export function step(dt){
     const h=P.run&&!P.scr?null:contact();if(h&&phys){engage(h.by,q);return}if(h){P.hit=h;P.tk=h.by;return end(q.y>=0?'rush':'sack',q.y>=0?Math.floor(q.y+.3):Math.min(-1,Math.round(q.y)))}
     if(Math.abs(q.x)>26.4){P.oob=true;return end(q.y>=0?'rush':'sack',q.y>=0?Math.floor(q.y):Math.min(-1,Math.round(q.y)))}
     return}
+  // hit while the arm is coming forward: the ball can come straight out, or flutter, or still get away clean
+  if(mode==='air'&&!P.late&&!P.ball.pop&&P.ball.t<P.ball.rel){const h=contact();if(h){const u=Math.random(),f=.28+(Math.random()<.4?.14:0);P.hitThrow=true;
+    if(phys&&u<f){G.att--;P.ball=null;P.rel=null;mode='live';engage(h.by,P.qb);if(mode==='live')fumble(h.by);return}
+    if(u<f+.30){P.late=h;const b=P.ball,q=P.qb;b.x=q.x;b.y=q.y+.4;b.h=2.0;b.from={x:q.x,y:q.y};pop(h.by);P.tipped=false;P.pk=null;P.miss='Hit as he threw';on.event('knock',h);return}
+    P.late=h;on.event('knock',h)}}
   if(mode==='air'&&!P.late&&P.ball.t<.5){const h=contact();if(h){P.late=h;on.event('knock',h)}}
   if(mode==='air'){const b=P.ball;b.t+=dt;const k=Math.min(1,b.t/b.T);b.x=mix(b.from.x,b.to.x,k);b.y=mix(b.from.y,b.to.y,k);b.h=(mix(b.h0||1.95,b.hz||1.42,k)+4.905*b.T*b.T*k*(1-k))/.9144;
     if(k>.12&&k<.86&&b.h<2.7){const[m,w]=near(b);if(m<.80&&!w.saw){w.saw=true;if(Math.random()<.42){P.pk=w;const u=Math.random();if(u<.12)return startReturn(w);return u<.30?pop(w):end('tip',0)}}}
@@ -332,7 +337,7 @@ export function end(kind,y){if(mode==='done')return;y=fin(y,0,'end '+kind);
   if(kind==='td'){t='Touchdown';if(!P.scr&&!P.ho)G.td++;G.us+=6;P.xp=Math.random()<.95;if(P.xp)G.us++;first=true;kickoff('them')}
   else if(safety){t='Safety';lost=true;G.them+=2;kickoff('them')}
   else if(kind==='pick'){G.int++;lost=true;if(P.six){t='Intercepted and returned for a touchdown';G.them+=7;kickoff('us')}else{t='Intercepted';turn(clamp(y0+y,1,99))}}
-  else if(kind==='fum'){const F=P.fum;if(F.def){t='Fumble, '+G.opp+' ball';lost=true;turn(clamp(y0+y,1,99))}else{G.yl=clamp(y0+Math.min(y,Math.round(F.c.y)),1,99);G.togo-=G.yl-y0;t=F.oob?'Fumble, out of bounds':'Fumble, recovered';if(G.togo<=0)first=true;else if(++G.down>4){lost=true;turn(G.yl)}}}
+  else if(kind==='fum'){const F=P.fum;if(F.def){t=(P.hitThrow?'Hit as he threw. ':P.blind&&P.fum.from==='live'?'Hit from behind. ':'')+'Fumble, '+G.opp+' ball';lost=true;turn(clamp(y0+y,1,99))}else{G.yl=clamp(y0+Math.min(y,Math.round(F.c.y)),1,99);G.togo-=G.yl-y0;t=(P.hitThrow?'Hit as he threw. ':'')+(F.oob?'Fumble, out of bounds':'Fumble, recovered');if(G.togo<=0)first=true;else if(++G.down>4){lost=true;turn(G.yl)}}}
   else{const gain=y>0?y+' yard ':'';t={sack:P.hit?'Sacked, loss of '+-y:'Out of bounds, loss of '+-y,rush:y>0?gain+'scramble':'Scramble for no gain',tip:'Tipped at the line of scrimmage',inc:P.miss||(P.dropped?'Dropped':'Broken up'),away:'Thrown away',catch:y>0?y+' yard gain':y<0?'Loss of '+-y:'No gain'}[kind];if(P.spk)t='Spiked. Clock stopped';if(P.kneel)t='Kneel down';else if(kind==='rush'&&P.run)t=y>0?y+' yard keeper':y<0?'Keeper, loss of '+-y:'Keeper for no gain';if(P.ho)t=y>0?y+' yard run':y<0?'Run for a loss of '+-y:'Run for no gain';if(kind==='tip')t=P.bat?'Batted down at the line':'Tipped by a defender';
     if(G.togo<=0){first=true;t+=', first down'}else if(++G.down>4){lost=true;t+='. Turnover on downs';turn(G.yl)}}
   let s=c.tip;if(P.run){const R_=P.run,k=R_.key;s=G.tend>.62?'They are sitting on the run now. Throw one to back them off.':R_.opt&&k?(k.crash?'The end you were reading crashed down on the back. Keep it when he does.':'The end you were reading stayed home. Hand it off when he waits for you.'):P.nb>=8?'They had '+P.nb+' men in the box. That is a look to throw against.':P.nb<=6?'Only '+P.nb+' men in the box. That is the look to run into.':'Seven in the box is an even fight. Follow your blockers, then cut.'}if(P.spk||P.kneel)s='';P.yac=!P.ho&&(kind==='catch'||kind==='td')?Math.round(Math.max(0,y-(P.caught??y))):0;

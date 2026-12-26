@@ -126,7 +126,8 @@ export class Player{
       const c=this.chest,bx=a.hands.p[0]-c[0],by=a.hands.p[1]-c[1],bz=a.hands.p[2]-c[2];let f=bx*sy+bz*cy,l=bx*cy-bz*sy;f=Math.max(f,.10+Math.abs(l)*.25);const m=Math.hypot(f,by,l)||1,re=clamp(m,.36,.62)/m,H=this.hpl||(this.hpl=[0,0,0]);H[0]=l*re;H[1]=Math.max(-.75,by*re);H[2]=f*re}if(cat>.01&&this.hpl){const H=this.hpl,c=this.chest,q=[c[0]+H[2]*sy+H[0]*cy,c[1]+H[1],c[2]+H[2]*cy-H[0]*sy];for(const[l,s]of[['Larm',1],['Rarm',-1]])arm(l,q[0]+s*.095*cy,q[1],q[2]-s*.095*sy,s*.6,cat)}
     const gb=spring(S,'grab',a.grab?a.grab.w:0,12,dt);if(a.grab)this.gbp=a.grab.p;if(gb>.01&&this.gbp){const q=this.gbp;for(const[l,s]of[['Larm',1],['Rarm',-1]])arm(l,q[0]+s*.20*cy+sy*.10,q[1]+s*.05,q[2]-s*.20*sy+cy*.10,s,gb,-.3)}
     const swm=spring(S,'swim',a.swim||0,10,dt);if(swm>.01&&!fallen){arm('Rarm',wx(-.05,.45),1.95*h,wz(-.05,.45),-.9,swm,.1);arm('Larm',wx(.34,.38),1.02*h,wz(.34,.38),.8,swm)}
-    const car=spring(S,'carry',a.carry||0,7,dt);if(car>.01){const c=I.Spine1*3,p=B.p;const lo=spring(S,'low',a.low||0,7,dt),w0=.17+.05*lo,f0=.21-.05*lo;arm('Rarm',p[c]-w0*cy+f0*sy,p[c+1]+.02-.15*lo,p[c+2]+w0*sy+f0*cy,-.6,car)}
+    const car=spring(S,'carry',a.carry||0,9,dt);if(car>.01){ // high and tight: hand over the front tip up by the collar, elbow in, ball pinned between forearm and ribs
+      const c=I.Spine2*3,p=B.p,rx_=-(cy*.205)+sy*.20,rz_=sy*.205+cy*.20;B.ik('Rarm',p[c]+rx_,p[c+1]+.012,p[c+2]+rz_,-cy*.22-sy*.55,-1,sy*.22-cy*.55,car)}
     // the torso gives when something hits it, then springs back
     if(this.jolt){const j=this.jolt;S.jx_v=(S.jx_v||0)+j[0]*3.1;S.jz_v=(S.jz_v||0)-j[1]*3.1;this.jolt=null}
     if(S.jx_v||S.jx){for(const q of['jx','jz']){const v=S[q+'_v']||0,x=S[q]||0,ac=-170*x-15*v;S[q+'_v']=v+ac*dt;S[q]=clamp(x+S[q+'_v']*dt,-.42,.42)}const m=Math.hypot(S.jx,S.jz);if(m>.004){const ax=[S.jz/m,0,-S.jx/m];B.turn(I.Spine,qax(ax,m*.45));B.turn(I.Spine2,qax(ax,m*.45));B.turn(I.Neck,qax(ax,-m*.35))}}

@@ -114,6 +114,10 @@ function buildPoses(){
   author('set',{h:.74,lean:.34,head:.36,fL:[.34,0,.12],fR:[-.35,0,-.10],hL:[.17,1.24,.52],hR:[-.17,1.22,.52],el:[.5,-1,-.1],curl:.1,knee:.5});
   author('drive',{h:.75,lean:.62,head:.62,fL:[.22,0,.22],fR:[-.24,0,-.42,.07],hL:[.20,1.20,.72],hR:[-.20,1.18,.72],el:[.6,-1,-.1],curl:.12});
   author('rb',{h:.80,lean:.5,head:.55,fL:[.21,0,.03],fR:[-.21,0,-.03],hL:[.17,.62,.26],hR:[-.17,.62,.26]});
+  // the passer: side on, feet apart down the field; then the stride; then finished, front leg planted and weight over it
+  author('qbs',{h:.83,lean:.07,head:.05,fL:[.27,0,.05],fR:[-.27,0,-.05],hL:[-.02,1.19,.31],hR:[-.19,1.19,.24],el:[.55,-1,-.3],curl:.4,knee:.3});
+  author('qbt',{h:.80,lean:.05,head:.05,fL:[.50,0,.10],fR:[-.30,0,-.04,.05],hL:[.4,1.4,.25],hR:[-.35,1.6,-.1],curl:.4,knee:.3});
+  author('qbf',{h:.82,lean:.24,head:.2,fL:[.13,0,.36],fR:[-.15,0,-.40,.10],hL:[.25,1.1,.15],hR:[.1,1.1,.4],curl:.3});
   author('qb',{h:.86,lean:.10,head:.1,fL:[.18,0,.12],fR:[-.2,0,-.12],hL:[.07,1.22,.33],hR:[-.10,1.24,.30],el:[.6,-1,-.2],curl:.4});
   author('prone',{h:.9,lean:.1,head:-.35,fL:[.16,0,-.1],fR:[-.16,0,-.22],hL:[.34,1.72,.22],hR:[-.30,1.66,.28],el:[1,0,.2]});
   author('hips',{h:.875,lean:.10,head:.02,fL:[.19,0,.05],fR:[-.18,0,-.06],hL:[.23,1.02,.04],hR:[-.23,1.02,.04],el:[1,-.1,-.7],curl:.5});
