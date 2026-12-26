@@ -13,7 +13,7 @@ import {Gear,Tracks} from './gear.js';
 import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
-// the number shown on the menu and in Settings. Raise it with every release
+// the number shown in the corner of Settings. Raise it with every release
 const VERSION='1.1';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
@@ -635,8 +635,8 @@ let sound=true,tough=1,show_=true;try{show_=localStorage.getItem('rtd-show')!=='
   gs:{o:()=>[['1','On'],['','Off']],v:()=>sound?'1':'',set:k=>{sound=!!k;A.audioOn();A.mute(!sound)}}};
 for(const id in SETS){const D=SETS[id];$(id).innerHTML=D.o().map(([k,n])=>`<button role="radio" data-k="${k}">${n}</button>`).join('');$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){D.set(b.dataset.k);optUi()}})}
 function optUi(){for(const id in SETS){const v=SETS[id].v();for(const b of $(id).children)b.setAttribute('aria-checked',String(b.dataset.k===v))}}
-const settings=on=>{paused=on;$('set').hidden=!on;$('oh').hidden=!canHdr;$('sw').textContent='v'+VERSION+', '+(renderer?.backend?.isWebGPUBackend?'WebGPU':'WebGL')+', '+TIERS[tier].name+', '+Math.round(1/dtS)+' fps';V.stickOff?.();drag=aim=null;$('pow').hidden=true;optUi();$('sr').textContent=S.mode==='menu'||S.mode==='over'?'Done':'Resume';if(on)$('sr').focus({preventScroll:true});last=performance.now();settle=0};
-press_('cog',()=>settings(true));$('mset').onclick=()=>settings(true);if($('ver'))$('ver').textContent='Version '+VERSION;$('sr').onclick=()=>settings(false);optUi();
+const settings=on=>{paused=on;$('set').hidden=!on;$('oh').hidden=!canHdr;$('sw').textContent=(renderer?.backend?.isWebGPUBackend?'WebGPU':'WebGL')+', '+TIERS[tier].name+', '+Math.round(1/dtS)+' fps';V.stickOff?.();drag=aim=null;$('pow').hidden=true;optUi();$('sr').textContent=S.mode==='menu'||S.mode==='over'?'Done':'Resume';if(on)$('sr').focus({preventScroll:true});last=performance.now();settle=0};
+press_('cog',()=>settings(true));$('mset').onclick=()=>settings(true);if($('ver'))$('ver').textContent='v'+VERSION;$('sr').onclick=()=>settings(false);optUi();
 $('copy').onclick=()=>{const G=S.G,s=`Read the Defense, week ${G.wk}: Summit ${G.us}, ${G.opp} ${G.them}. ${G.cmp}/${G.att}, ${G.yds} yards, ${G.td} TD, rating ${S.rating(G).toFixed(0)}.`;try{navigator.clipboard.writeText(s).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent='Copy blocked')}catch(e){$('copy').textContent='Copy blocked'}};
 const WKS=10,rec_=()=>season.w+' and '+season.l;
 function nextUp(){$('best').textContent=`Week ${season.wk} of ${WKS}, ${season.wk%2?'home against':'on the road at'} ${S.OPP[(season.wk-1)%S.OPP.length]}. `+(season.w+season.l?'You are '+rec_()+'. ':'')+S.scout(S.OPP[(season.wk-1)%S.OPP.length])}

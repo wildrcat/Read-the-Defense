@@ -113,7 +113,7 @@ button.dn{background:#ffffff2e;scale:.97}button.go.dn{background:#cfd8e2}#bar bu
 #rv .rl{display:flex;gap:10px;align-items:center}#rvp,#rvq{flex:0 0 62px;padding:0!important}#rvt{flex:1;height:44px;margin:0;accent-color:#fff;touch-action:none}
 body.rv #hud,body.rv #bar,body.rv #msg,body.rv #tip,body.rv #big{display:none!important}body.rv.rec #rv .rb{opacity:.25;pointer-events:none}body.rv #stick{bottom:calc(128px + var(--sb))}
 @media (orientation:portrait){#over .row button{flex:1 1 40%}}
-#over #ver{margin:10px 0 0;font-size:14px}#lib{position:fixed;inset:0;z-index:6;display:grid;place-items:center;overflow:auto;padding:16px;background:#070b1299}#lib section{width:100%;max-width:440px;background:#0a1019f0;border-radius:18px;padding:16px 18px 18px}#lib h2{font-weight:300;font-size:28px;margin:0 0 10px}
+#set section{position:relative}#ver{position:absolute;top:14px;right:18px;font-size:12px;color:var(--dim);opacity:.8}#lib{position:fixed;inset:0;z-index:6;display:grid;place-items:center;overflow:auto;padding:16px;background:#070b1299}#lib section{width:100%;max-width:440px;background:#0a1019f0;border-radius:18px;padding:16px 18px 18px}#lib h2{font-weight:300;font-size:28px;margin:0 0 10px}
 #lbl p{color:var(--dim);margin:0}#lbl div{display:flex;gap:8px;margin-bottom:7px}#lbl button{min-height:50px}#lbl button:first-child{flex:1;text-align:left;line-height:1.2}#lbl em{display:block;font-style:normal;font-size:14px;color:var(--dim)}
 @media (max-width:374px){#cp button{padding:0 9px;font-size:15px}#ckr button{padding:0 9px;font-size:15px}}
 @media (min-width:700px),(orientation:landscape){#call{left:calc(var(--sl) + 182px);right:auto;bottom:calc(14px + var(--sb))}}
@@ -125,9 +125,9 @@ body.rv #hud,body.rv #bar,body.rv #msg,body.rv #tip,body.rv #big{display:none!im
 <div id="intro"><p>Read the safeties, snap it, and tap an open receiver to throw. Hold for a touch pass, or hold and drag to place the ball. Drag anywhere else to look around.</p><p>Defenders follow your eyes, so look one way and throw the other. After the catch you run it yourself. You can also call a run or a read option, and once you take the handoff you are the running back.</p></div>
 <p id="wxl"></p>
 <div id="stats" hidden></div><p id="best"></p>
-<div class="row"><button id="copy" hidden>Copy score</button><button id="lbo" hidden>Saved plays</button><button id="mset">Settings</button><button id="play" class="go">Take the field</button></div><p id="ver"></p>
+<div class="row"><button id="copy" hidden>Copy score</button><button id="lbo" hidden>Saved plays</button><button id="mset">Settings</button><button id="play" class="go">Take the field</button></div>
 </section></div>
-<div id="set" role="dialog" aria-modal="true" aria-labelledby="st" hidden><section><h2 id="st">Settings</h2>
+<div id="set" role="dialog" aria-modal="true" aria-labelledby="st" hidden><section><h2 id="st">Settings</h2><span id="ver"></span>
 <div class="opt"><span id="lw">Weather</span><div class="seg" id="gw" role="radiogroup" aria-labelledby="lw"></div></div>
 <div class="two w"><div class="opt"><span id="lq">Graphics</span><div class="seg" id="gq" role="radiogroup" aria-labelledby="lq"></div></div>
 <div class="opt"><span id="ld_">Defense</span><div class="seg" id="gd" role="radiogroup" aria-labelledby="ld_"></div></div></div>
@@ -140,5 +140,5 @@ body.rv #hud,body.rv #bar,body.rv #msg,body.rv #tip,body.rv #big{display:none!im
 <div class="end"><span id="sw" role="status"></span><button id="sr" class="go">Resume</button></div></section></div>
 <div id="busy" role="status" hidden><div class="sp"></div><span id="bt"></span></div>
 <div id="err" hidden>The graphics chip stopped responding. Reload the page to keep playing.</div>
-<script type="module" src="js/main.js?v=1.1"></script>
+<script type="module" src="js/main.js?v=1.1b"></script>
 </body></html>
