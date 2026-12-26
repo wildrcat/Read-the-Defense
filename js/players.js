@@ -72,9 +72,10 @@ export class Player{
     if(team==='off'&&role!=='OL'){this.fp=mk(A.headless,A.mats.off);this.fp.visible=false}
     for(const o of this.lod)o.receiveShadow=true;if(this.fp)this.fp.receiveShadow=true;
     this.x=this.z=0;this.gt=newPose();this.sp=newPose();this.idle=rs();this.t=rs()*10;this.ph=rs();this.vis=true;this.tw=(rs()-.5);this.f=[{o:0,x:0,z:0,ox:0,oz:0},{o:0,x:0,z:0,ox:0,oz:0}];this.feet=[[0,0,0],[0,0,0]];this.chest=[0,1.3,0];this.S={};this.place(0,0,team==='off'?Math.PI:0)}
-  place(x,z,yaw,st){this.ragOn=0;this.x=x;this.z=z;const S=this.S={vx:0,vz:0,mv:0,yaw,hip:0,hold:0,eng:0,cat:0,carry:0,grab:0,swim:0,hy:0,hp:0,lx:0,lz:0,run:0,jog:0};this.yaw=yaw;this.fallT=0;this.fallA=0;this.back=false;this.snapSt=true;this.pqOn=0;this.rag=null;this.rise=null;this.jolt=null;this.prevPts=null;this.lastPts=null;this.stN=null;for(const f of this.f){f.o=0;f.ox=f.oz=0}}
+  place(x,z,yaw,st){this.ofs=null;this.ragOn=0;this.x=x;this.z=z;const S=this.S={vx:0,vz:0,mv:0,yaw,hip:0,hold:0,eng:0,cat:0,carry:0,grab:0,swim:0,hy:0,hp:0,lx:0,lz:0,run:0,jog:0};this.yaw=yaw;this.fallT=0;this.fallA=0;this.back=false;this.snapSt=true;this.pqOn=0;this.rag=null;this.rise=null;this.jolt=null;this.prevPts=null;this.lastPts=null;this.stN=null;for(const f of this.f){f.o=0;f.ox=f.oz=0}}
   /* a: x,z (metres), face, stance, hold (0 legs run, 1 legs stay in stance), look [x,y,z], hands {p,w}, grip {p,w} chest of the man being blocked, grab {p,w}, carry, swim, fall, fallYaw, roll */
   update(dt,a){
+    if(this.ofs){const o=this.ofs;if(o[2]<0){o[0]=this.x-a.x;o[1]=this.z-a.z;o[2]=0;o[3]=clamp(Math.hypot(o[0],o[1])/4.6,.25,1.5)}o[2]+=dt/o[3];if(o[2]>=1)this.ofs=null;else{const u=1-o[2],k=u*u*(3-2*u);a.x+=o[0]*k;a.z+=o[1]*k}}
     if(this.rag)return this.updateRag(dt,a);
     if(this.rise&&!this.gh&&this.rise.d>.8){const u=this.rise.t/this.rise.d;a={...a,stance:u<.56?'dl':'ready',quick:u<.56?30:4.2,face:this.S.yaw,hold:0,hands:undefined,grab:undefined,grip:undefined,carry:0,cheer:0,swim:0}}
     dt=Math.max(dt,1e-3);const S=this.S,B=this.body,P=B.pose,I=R.ix,_=0;let mx=a.x-this.x,mz=a.z-this.z;const ml=Math.hypot(mx,mz);
@@ -125,7 +126,7 @@ export class Player{
       const c=this.chest,bx=a.hands.p[0]-c[0],by=a.hands.p[1]-c[1],bz=a.hands.p[2]-c[2];let f=bx*sy+bz*cy,l=bx*cy-bz*sy;f=Math.max(f,.10+Math.abs(l)*.25);const m=Math.hypot(f,by,l)||1,re=clamp(m,.36,.62)/m,H=this.hpl||(this.hpl=[0,0,0]);H[0]=l*re;H[1]=Math.max(-.75,by*re);H[2]=f*re}if(cat>.01&&this.hpl){const H=this.hpl,c=this.chest,q=[c[0]+H[2]*sy+H[0]*cy,c[1]+H[1],c[2]+H[2]*cy-H[0]*sy];for(const[l,s]of[['Larm',1],['Rarm',-1]])arm(l,q[0]+s*.095*cy,q[1],q[2]-s*.095*sy,s*.6,cat)}
     const gb=spring(S,'grab',a.grab?a.grab.w:0,12,dt);if(a.grab)this.gbp=a.grab.p;if(gb>.01&&this.gbp){const q=this.gbp;for(const[l,s]of[['Larm',1],['Rarm',-1]])arm(l,q[0]+s*.20*cy+sy*.10,q[1]+s*.05,q[2]-s*.20*sy+cy*.10,s,gb,-.3)}
     const swm=spring(S,'swim',a.swim||0,10,dt);if(swm>.01&&!fallen){arm('Rarm',wx(-.05,.45),1.95*h,wz(-.05,.45),-.9,swm,.1);arm('Larm',wx(.34,.38),1.02*h,wz(.34,.38),.8,swm)}
-    const car=spring(S,'carry',a.carry||0,7,dt);if(car>.01){const c=I.Spine1*3,p=B.p;arm('Rarm',p[c]-.17*cy+.21*sy,p[c+1]+.02,p[c+2]+.17*sy+.21*cy,-.6,car)}
+    const car=spring(S,'carry',a.carry||0,7,dt);if(car>.01){const c=I.Spine1*3,p=B.p;const lo=spring(S,'low',a.low||0,7,dt),w0=.17+.05*lo,f0=.21-.05*lo;arm('Rarm',p[c]-w0*cy+f0*sy,p[c+1]+.02-.15*lo,p[c+2]+w0*sy+f0*cy,-.6,car)}
     // the torso gives when something hits it, then springs back
     if(this.jolt){const j=this.jolt;S.jx_v=(S.jx_v||0)+j[0]*3.1;S.jz_v=(S.jz_v||0)-j[1]*3.1;this.jolt=null}
     if(S.jx_v||S.jx){for(const q of['jx','jz']){const v=S[q+'_v']||0,x=S[q]||0,ac=-170*x-15*v;S[q+'_v']=v+ac*dt;S[q]=clamp(x+S[q+'_v']*dt,-.42,.42)}const m=Math.hypot(S.jx,S.jz);if(m>.004){const ax=[S.jz/m,0,-S.jx/m];B.turn(I.Spine,qax(ax,m*.45));B.turn(I.Spine2,qax(ax,m*.45));B.turn(I.Neck,qax(ax,-m*.35))}}

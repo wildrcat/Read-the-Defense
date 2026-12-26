@@ -68,3 +68,7 @@ export function say(w,v=1,pan=0,f0=0,at=0){const P=WORDS[w];if(!C||muted||!(v>=.
 export function breath(v,inn){if(!C||muted||!(v>=.01))return;const n=C.currentTime,d=inn?.34:.42,s=C.createBufferSource(),F=C.createBiquadFilter(),G=C.createGain();s.buffer=N;F.type='bandpass';F.frequency.setValueAtTime(inn?1500:900,n);F.frequency.linearRampToValueAtTime(inn?2300:560,n+d);F.Q.value=1.1;G.gain.setValueAtTime(0,n);G.gain.linearRampToValueAtTime(v,n+d*.4);G.gain.linearRampToValueAtTime(0,n+d);s.connect(F).connect(G).connect(out);s.start(n,Math.random()*2);s.stop(n+d+.02)}
 /* sharp sounds: hands on a ball, a helmet, hands clapped together */
 export function smack(v,f=1500,pan=0,at=0,d=.045){if(!C||muted||!(v>=.01))return;const n=C.currentTime+Math.max(0,at),s=C.createBufferSource(),F=C.createBiquadFilter(),G=C.createGain();s.buffer=N;F.type='bandpass';F.frequency.value=f;F.Q.value=1.3;G.gain.setValueAtTime(v*2.2,n);G.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(F).connect(G).connect(side_(pan)).connect(out);s.start(n,Math.random()*2);s.stop(n+d+.02)}
+
+/* a short, sharp pop from the stands: up fast, gone in a second or two. Louder for bigger moments */
+let popT=-9;export function pop(v=.6){if(!C||C.currentTime-popT<1.1)return;popT=C.currentTime;roar(clampV(.55+v*.8),.05);if(!away_&&v>.45){const t=last_;last_=-9;burst(v*.95);if(last_===-9)last_=t}setTimeout(()=>level(.42+v*.25,.9),750)}
+const clampV=x=>Math.min(1.3,x);
