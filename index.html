@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Read the Defense</title>
+<meta name="claude:search" content="Read the Defense, a realistic first-person 3D quarterback game. The player stands in the pocket in a packed stadium with different weather every game (rain, snow, fog, sun, golden hour, dusk or a clear night), studies the coverage, moves around the pocket, turns to scan receivers and taps one to throw, places the ball by dragging, then steers the receiver after the catch and jukes tacklers, scrambles, or gets sacked. Tackles use real body physics, officials signal the play and big moments get slow motion replays. After each play a film view shows the real coverage. It is a full game with four quarters, a play clock, punts and field goals in the wind, a scoring opponent, a ten week season and a TV broadcast camera. A football simulator with seven coverages and disguises.">
+<!-- Third party asset credits are in licenses.txt -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@300;400;500&family=Saira+Condensed:wght@500;700;800&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#f4f3ee;--dim:#b9c4d0;--night:#070b12;--red:#e8392f;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:max(16px,env(safe-area-inset-left,0px));--sr:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--ink);font:400 17px/1.4 "Barlow Semi Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+button{font:inherit;color:var(--ink);background:#0a101ab8;border:1px solid #ffffff38;border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{opacity:.4}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="First person view from the quarterback. Drag to look around and tap a receiver to throw."></canvas>
+<style>
+#load{position:fixed;inset:0;display:grid;place-content:end center;padding:0 24px calc(64px + var(--sb));text-align:center;background:radial-gradient(120% 70% at 50% 0,#22344b 0,#0b1420 48%,#070b12 100%)}
+#load h1,#over h1{font-weight:300;font-size:46px;line-height:1.02;margin:0 0 14px}
+#load i{display:block;width:min(300px,70vw);height:3px;border-radius:2px;background:#ffffff26;margin:0 auto 12px;overflow:hidden}#ld{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+#load p{margin:0;color:var(--dim)}#load{background:repeating-linear-gradient(90deg,#ffffff0d 0 2px,transparent 2px 12.5%),radial-gradient(120% 80% at 50% 0,#4d0f1c 0,#1c0a12 52%,#070b12 100%)}#load i b{background:#f1efe9}#load .sp{margin:0 auto 20px}
+.sp{width:46px;height:46px;border-radius:50%;border:3px solid #ffffff2e;border-top-color:#fff;animation:sp .9s linear infinite;will-change:transform}@keyframes sp{to{transform:rotate(1turn)}}#lq_{min-height:48px;margin-top:16px!important;max-width:330px}
+#busy{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;background:#070b12b8;font-size:19px}#busy[hidden]{display:none}
+</style>
+<div id="load"><div class="sp"></div><h1>Read the Defense</h1><i><b id="ld"></b></i><p id="lt">Loading the stadium</p><p id="le"></p><p id="lq_"></p></div>
+<script>(()=>{const t=["Defenders follow your eyes. Look one way, throw the other.","Hold a receiver for a softer touch pass.","Count the deep safeties before you snap it.","Step up in the pocket when the edge gets beat.","Swipe left or right to juke after the catch."];let i=Math.random()*5|0;const e=document.getElementById("lq_"),f=()=>{e.textContent=t[i++%5]};f();const k=setInterval(()=>document.getElementById("load").hidden?clearInterval(k):f(),3200)})()</script>
+<style>
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(10px + var(--st)) var(--sr) 0 var(--sl);display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.pan{background:#0a1019d1;border-radius:10px;overflow:hidden;box-shadow:0 1px 14px #0003}
+@keyframes in{from{opacity:0;transform:translateY(7px)}}.pan,#msg,#card{animation:in .28s cubic-bezier(.2,.7,.2,1)}
+#bug{width:158px;border-radius:7px;overflow:hidden;box-shadow:0 1px 12px #0007;font-variant-numeric:tabular-nums}.tm{display:grid;grid-template-columns:1fr auto;align-items:center;padding:1px 9px 2px;color:#fff;position:relative}.tm.h{background:linear-gradient(#651629,#430b17)}.tm.a{background:linear-gradient(#cb6518,#a34a0a)}.tm span{font-size:15px;line-height:1.35;white-space:nowrap}.tm s{text-decoration:none}.tm em{font-style:normal;font-size:12px;opacity:.8;margin-left:6px}.tm b{font-weight:500;font-size:22px;line-height:1.2}
+.tm i{position:absolute;right:36px;top:50%;margin-top:-4px;border:4px solid transparent;border-right-color:#fff;border-left:0;visibility:hidden}.tm i.on{visibility:visible}.ck,.dd{display:flex;background:#f1f0ec;color:#1b1d21;font-size:15px;line-height:1.45}.ck span{flex:1;text-align:center;border-left:1px solid #0002}.ck span:first-child{border:0}#pc{color:#b3141e}.dd{justify-content:space-between;padding:0 9px;border-top:1px solid #0002;align-items:baseline}#dn{font-weight:500;font-size:16px}#pos{font-size:12px;color:#555}#tl{display:block;height:3px;background:#0a1019}#tl b{display:block;height:100%;background:#fff;transform-origin:0 50%}
+#sit{padding:5px 12px 7px;text-align:right}#lv{display:block;font-weight:300;font-size:22px;line-height:1.2}#sit div{display:flex;align-items:center;justify-content:flex-end;gap:6px}#wxs{font-size:15px;color:#cfd8e2;white-space:nowrap}
+.chip{position:fixed;left:0;top:0;width:28px;height:28px;line-height:27px;border-radius:14px;text-align:center;font-size:16px;background:#0a1019b8;box-shadow:0 0 0 1px #ffffffb3;color:#fff;cursor:pointer;touch-action:none}
+.chip::after{content:"";position:absolute;inset:-9px}
+.chip::before{content:"";position:absolute;left:9px;top:30px;border:5px solid transparent;border-top-color:#ffffffc9;border-bottom:0}
+.chip.aim{background:#fff;color:#0a1019;box-shadow:0 0 0 4px #ffffff59}
+.chip.off{width:44px;height:44px;line-height:43px;border-radius:22px;font-size:19px;background:#0a1019cc;box-shadow:0 0 0 1px #ffffff52}
+.chip.off::before{border:0;width:8px;height:8px;top:18px;border-top:1.5px solid #fff;border-left:1.5px solid #fff}.chip[data-d=l]::before{left:7px;rotate:-45deg}.chip[data-d=r]::before{left:29px;rotate:135deg}
+.chip[data-d=l] span{padding-left:10px}.chip[data-d=r] span{padding-right:10px}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:0 var(--sr) calc(14px + var(--sb)) var(--sl);display:flex;gap:10px;justify-content:center;pointer-events:none}
+#bar button{flex:0 1 210px;pointer-events:auto;padding:0 10px}
+#card{position:fixed;left:var(--sl);bottom:calc(76px + var(--sb));width:156px;background:#0a1019d1;border-radius:12px;padding:6px 6px 5px;pointer-events:none}
+#card svg{display:block;width:100%;border-radius:8px;background:#173324}#card text{font:400 7.4px "Barlow Semi Condensed",sans-serif;fill:#fff}#pn{font-size:16px;text-align:center;margin-top:3px}
+#msg{position:fixed;left:var(--sl);right:var(--sr);bottom:calc(76px + var(--sb));max-width:460px;margin:auto;background:#0a1019e0;border-radius:14px;padding:11px 16px 13px;pointer-events:none}
+#msg b{display:block;font-weight:300;font-size:29px;line-height:1.1}#mf{display:flex;flex-wrap:wrap;gap:1px 14px;font-size:16px;color:#fff;margin-top:3px}#msg p{margin:5px 0 0;font-size:16px;line-height:1.35;color:var(--dim)}
+#key{display:flex;gap:14px;margin-top:7px;font-size:14px;color:var(--dim)}#key i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:5px}
+#big{position:fixed;left:0;right:0;top:27%;text-align:center;font-weight:300;font-size:clamp(52px,11vw,104px);line-height:1;letter-spacing:.01em;pointer-events:none;text-shadow:0 2px 34px #000a;animation:big 2.7s cubic-bezier(.16,.8,.2,1) both}
+@keyframes big{0%{opacity:0;transform:scale(1.12);letter-spacing:.10em}16%{opacity:1;transform:none;letter-spacing:.01em}84%{opacity:1}100%{opacity:0;transform:scale(.985)}}
+#stick{position:fixed;left:calc(var(--sl) + 2px);bottom:calc(16px + var(--sb));width:124px;height:124px;border-radius:62px;background:#0a10194d;box-shadow:inset 0 0 0 1px #ffffff4d;touch-action:none}#stick::after{content:"";position:absolute;inset:-14px;border-radius:80px}
+#knob{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:26px;background:#ffffffd9;pointer-events:none}
+#vw{position:fixed;left:calc(var(--sl) + 166px);bottom:calc(76px + var(--sb));min-height:44px;padding:0 13px;font-size:16px}
+#mtr{position:fixed;left:50%;bottom:calc(84px + var(--sb));translate:-50% 0;width:276px;height:22px;border-radius:11px;background:#0a1019d1;box-shadow:inset 0 0 0 1px #ffffff40;pointer-events:none;overflow:hidden}#mz{position:absolute;left:50%;top:0;bottom:0;translate:-50% 0;background:#4fbf6b8c}#mn{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
+#rpl{position:fixed;left:50%;top:calc(12px + var(--st));translate:-50% 0;padding:5px 16px;font-size:19px;font-weight:300;pointer-events:none}
+#tip{position:fixed;left:50%;top:calc(92px + var(--st));translate:-50% 0;width:max-content;max-width:min(420px,86vw);text-align:center;pointer-events:none;font-size:17px;background:#0a1019d1;border-radius:10px;padding:7px 14px}
+#pow{position:fixed;left:50%;bottom:calc(88px + var(--sb));white-space:nowrap;translate:-50% 0;pointer-events:none;font-size:15px;color:#fff;background:#0a1019d1;border-radius:10px;padding:5px 12px}
+@media (max-width:760px) and (orientation:landscape){#bar button{flex-basis:118px!important}}
+@media (max-width:375px){#sit{padding:5px 9px 7px}#wxs{font-size:14px}}
+@media (orientation:portrait){#rpl{top:calc(142px + var(--st))}#tip{top:calc(142px + var(--st))}}
+@media (min-width:700px),(orientation:landscape){#card{bottom:calc(14px + var(--sb));width:172px}#vw{left:calc(var(--sl) + 182px);bottom:calc(14px + var(--sb))}#msg{right:auto;margin:0;width:min(410px,52vw);bottom:calc(14px + var(--sb))}#bar{justify-content:flex-end}#bar button{flex:0 0 150px}}
+@media (max-height:460px){#mtr{bottom:calc(27px + var(--sb))}#card{width:138px;padding:5px 5px 3px}#vw{left:calc(var(--sl) + 148px)}#pn{font-size:15px}#lv{font-size:20px}}
+body.live #bar{justify-content:flex-end}body.live #bar button{flex:0 0 150px}
+#err{position:fixed;inset:auto 16px 40% 16px;max-width:380px;margin:auto;background:#0a101af2;border-radius:14px;padding:16px;text-align:center}
+</style>
+<div id="hud" hidden><div id="bug" role="group" aria-label="Score"><div class="tm h"><span>Summit<em id="rU"></em></span><b id="sU"></b><i id="pU"></i></div><div class="tm a"><span><s id="sN"></s><em id="rT"></em></span><b id="sT"></b><i id="pT"></i></div><div class="ck"><span id="qt"></span><span id="clk"></span><span id="pc"></span></div><div class="dd"><b id="dn"></b><span id="pos"></span></div><i id="tl"><b id="tb"></b></i></div><div id="rt"><button id="cog" aria-label="Settings"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 5h8M15 5h3M2 10h2M9 10h9M2 15h9M16 15h2"/><circle cx="12.5" cy="5" r="2"/><circle cx="6.5" cy="10" r="2"/><circle cx="13.5" cy="15" r="2"/></svg></button><div id="sit" class="pan"><b id="lv"></b><div><span id="wxs"></span><svg id="wa" viewBox="0 0 14 14" width="14" height="14" aria-label="Wind direction"><path d="M7 13V2M3 6l4-4 4 4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></div></div>
+<div class="chip" hidden><span>1</span></div><div class="chip" hidden><span>2</span></div><div class="chip" hidden><span>3</span></div><div class="chip" hidden><span>4</span></div><div class="chip" hidden><span>5</span></div>
+<div id="card" hidden><svg viewBox="0 0 120 104"><defs><marker id="ar" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#fff"/></marker><marker id="dt" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="4" markerHeight="4"><circle cx="4" cy="4" r="3.4" fill="#fff"/></marker></defs><g id="art"></g></svg><div id="pn"></div></div>
+<div id="mtr" hidden aria-hidden="true"><i id="mz"></i><b id="mn"></b></div>
+<div id="pow" hidden>Hold for a touch pass</div>
+<svg id="spot" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none" aria-hidden="true"></svg>
+<div id="tip" role="status" hidden></div>
+<div id="rpl" class="pan" hidden>Replay</div>
+<div id="big" role="status" hidden></div>
+<div id="msg" role="status" hidden><b id="mt"></b><div id="mf"></div><p id="mp"></p><div id="key"><span><i style="background:#7a9bff"></i>Deep zone</span><span><i style="background:#ffbd3d"></i>Short zone</span><span id="kh"><i style="background:#ff4a30"></i>Open man</span></div></div>
+<div id="stick" aria-label="Move in the pocket" hidden><i id="knob"></i></div>
+<div id="bar" hidden><button id="aud">Audible</button><button id="kck" hidden>Punt</button><button id="main" class="go">Snap</button></div>
+<style>
+#over{position:fixed;inset:0;display:grid;align-content:end;justify-items:start;padding:20px var(--sr) calc(24px + var(--sb)) max(var(--sl),4vw);background:linear-gradient(#070b1200 20%,#070b12e6 78%);overflow:auto}
+#over section{width:100%;max-width:440px}#over p{margin:0 0 9px;color:var(--dim)}#over #wxl{color:var(--ink);font-size:19px;font-weight:300}#over p:empty{display:none}
+#over .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}#over .row button{flex:1}#over .sm{display:grid;grid-template-columns:1fr 1fr}#over .sm button{min-height:44px;font-size:16px;background:#0a101a99;padding:0 8px;white-space:nowrap}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0}#stats div{font-size:14px;color:var(--dim)}#stats b{display:block;font-weight:300;font-size:30px;line-height:1.1;color:var(--ink)}
+@media (orientation:landscape) and (min-width:640px){#over{background:linear-gradient(90deg,#070b12f0 18%,#070b12d0 40%,#070b1200 72%);align-content:center}}
+@media (max-height:460px) and (min-width:560px){#over{padding-top:10px;padding-bottom:12px;background:linear-gradient(90deg,#070b12f2 30%,#070b12b8 66%,#070b1200)!important}#over section{max-width:560px}#over .sm{grid-template-columns:repeat(4,auto);gap:8px}#over .row{margin-top:10px}#over h1{font-size:38px;margin-bottom:8px}#over p{margin-bottom:6px}#over .sm button{font-size:15px;padding:0 6px}#stats{margin:8px 0}}
+</style>
+<style>
+#rt{display:flex;gap:8px;align-items:flex-start}#cog{pointer-events:auto;width:46px;min-height:46px;height:46px;padding:0;display:grid;place-items:center;background:#0a1019d1;border-color:#ffffff24;touch-action:none}
+button.dn{background:#ffffff2e;scale:.97}button.go.dn{background:#cfd8e2}#bar button{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#main.cd{opacity:.45}
+#set{position:fixed;inset:0;z-index:5;display:grid;place-items:center;overflow:auto;padding:calc(12px + var(--st)) var(--sr) calc(12px + var(--sb)) var(--sl);background:#070b1266}#set[hidden]{display:none}
+#set section{width:100%;max-width:470px;background:#0a1019eb;border-radius:18px;padding:16px 18px 18px}#set h2{font-weight:300;font-size:28px;line-height:1.1;margin:0 0 10px}
+.opt{margin-top:12px}.opt>span{display:block;font-size:15px;color:var(--dim);margin-bottom:6px}.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.seg button{min-height:44px;padding:0 4px;font-size:16px;border-color:#ffffff24;background:#ffffff0d;border-radius:10px}.seg button[aria-checked=true]{background:#fff;color:#0a1019;border-color:#fff}
+.two{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}.two .seg{grid-template-columns:1fr 1fr}.two.w{grid-template-columns:4fr 3fr}.two.v{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto}.two.v>:first-child{min-width:210px}.opt[hidden]{display:none}#gq{grid-template-columns:repeat(4,1fr)!important}#gd{grid-template-columns:repeat(3,1fr)!important}.end{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}.end button{min-width:150px}#sw{font-size:15px;color:var(--dim)}
+@media (orientation:portrait){#rt{flex-direction:column-reverse;align-items:flex-end}.two,.two.w{grid-template-columns:1fr;gap:0}.two.v{grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:0 14px}.two.v>:first-child{grid-column:1/-1}}
+@media (max-height:460px){#set section{max-width:640px;padding:10px 16px 12px;position:relative}#set h2{font-size:22px;margin:0 0 2px}.opt{margin-top:7px}.opt>span{margin-bottom:4px;font-size:14px}#gw{grid-template-columns:repeat(8,1fr)}.seg button{min-height:42px;font-size:15px}.end{margin-top:10px}}
+</style>
+<div id="over" hidden><section>
+<h1 id="ot">Read the Defense</h1>
+<div id="intro"><p>Read the safeties, snap it, and tap an open receiver to throw. Hold for a touch pass, or hold and drag to place the ball. Drag anywhere else to look around.</p><p>Defenders follow your eyes, so look one way and throw the other. After the catch you run it yourself. Ten weeks make a season.</p></div>
+<p id="wxl"></p>
+<div id="stats" hidden></div><p id="best"></p>
+<div class="row"><button id="copy" hidden>Copy score</button><button id="mset">Settings</button><button id="play" class="go">Take the field</button></div>
+</section></div>
+<div id="set" role="dialog" aria-modal="true" aria-labelledby="st" hidden><section><h2 id="st">Settings</h2>
+<div class="opt"><span id="lw">Weather</span><div class="seg" id="gw" role="radiogroup" aria-labelledby="lw"></div></div>
+<div class="two w"><div class="opt"><span id="lq">Graphics</span><div class="seg" id="gq" role="radiogroup" aria-labelledby="lq"></div></div>
+<div class="opt"><span id="ld_">Defense</span><div class="seg" id="gd" role="radiogroup" aria-labelledby="ld_"></div></div></div>
+<div class="two v"><div class="opt"><span id="lc">View</span><div class="seg" id="gv" role="radiogroup" aria-labelledby="lc"></div></div>
+<div class="opt"><span id="lp">Announcer and band</span><div class="seg" id="gp" role="radiogroup" aria-labelledby="lp"></div></div>
+<div class="opt"><span id="ls">Sound</span><div class="seg" id="gs" role="radiogroup" aria-labelledby="ls"></div></div>
+<div class="opt" id="oh" hidden><span id="lh">HDR</span><div class="seg" id="gh" role="radiogroup" aria-labelledby="lh"></div></div></div>
+<div class="end"><span id="sw" role="status"></span><button id="sr" class="go">Resume</button></div></section></div>
+<div id="busy" role="status" hidden><div class="sp"></div><span id="bt"></span></div>
+<div id="err" hidden>The graphics chip stopped responding. Reload the page to keep playing.</div>
+<script type="module" src="js/main.js"></script>
+</body></html>

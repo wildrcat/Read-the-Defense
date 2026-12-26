@@ -1,0 +1,70 @@
+// Stadium sound, synthesised: crowd bed, rain, hits, throw and catch.
+let C=null,crowd,out,muted=false;
+const noise=(s,br)=>{const b=C.createBuffer(2,C.sampleRate*s,C.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=br?(l+.03*w)/1.03:w;d[i]=br?l*3.2:w}}return b};
+let N,B,rn,wd,wK={rain:1};
+export function weather(w){wK=w;if(!C)return;rn.G.gain.setTargetAtTime(w.rain?.016:0,C.currentTime,.4);wd.G.gain.setTargetAtTime(w.snow?.55:w.cold?.25:.06,C.currentTime,.6)}
+const loop=(buf,type,f,q,g)=>{const s=C.createBufferSource();s.buffer=buf;s.loop=true;const F=C.createBiquadFilter();F.type=type;F.frequency.value=f;F.Q.value=q;const G=C.createGain();G.gain.value=g;s.connect(F).connect(G).connect(out);s.start(0,Math.random()*2);return{F,G}};
+export function audioOn(){try{if(!C){C=new(window.AudioContext||window.webkitAudioContext)();out=C.createDynamicsCompressor();const m=C.createGain();m.gain.value=.9;const lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=19000;const lim=C.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;out.connect(lp).connect(m).connect(lim).connect(C.destination);out.master=m;crowdBus=C.createGain();crowdLP=C.createBiquadFilter();crowdLP.type='lowpass';crowdLP.frequency.value=19000;crowdBus.connect(crowdLP).connect(m);out.lp=lp;N=noise(3);B=noise(4,true);
+crowd=[loop(N,'bandpass',900,.4,.010)];rn=loop(N,'highpass',5200,.3,.012);wd=loop(B,'lowpass',240,.4,0);
+  weather(wK);decode()}
+  if(C.state==='suspended')C.resume()}catch(e){}}
+export const mute=v=>{muted=v;if(C)out.master.gain.setTargetAtTime(v?0:.9,C.currentTime,.05)};
+/* The crowd is made of voices. Hundreds of short, separate shouts and syllables, each with its own pitch, vowel and place in the stands, are mixed once into two loops:
+   the chatter of a full stadium, and the same people on their feet screaming. The game only fades between them. */
+let talk,yell,swell=0;
+function bed(q){talk=roarLoop(q,'talk');talk.G.disconnect();talk.G.connect(crowdBus);talk.G.gain.setTargetAtTime(.30+Math.min(1,swell)*.42,C.currentTime,.3)}
+const yl=v=>v<.2?0:Math.min(1.7,.55*Math.pow(v,1.6));
+/* 0 hushed, .5 interested, 1 loud, 2 the whole place comes apart */
+let crowdBus,crowdLP,away_=false;export const setAway=v=>{away_=v};export const bus=()=>({C,out,master:out?.master});
+export const duck=v=>{if(C)crowdBus.gain.setTargetAtTime(v,C.currentTime,.18)};
+// for a moment the stands go dull. No ringing
+export const dull=()=>{if(!C)return;const f=crowdLP.frequency,n=C.currentTime;f.cancelScheduledValues(n);f.setTargetAtTime(620,n,.02);f.setTargetAtTime(19000,n+.42,.30)};
+// coming out of the tunnel: concrete all around you, then open air
+export const tunnel=on=>{if(!C)return;const n=C.currentTime;crowdLP.frequency.cancelScheduledValues(n);crowdLP.frequency.setTargetAtTime(on?330:19000,n,on?.01:.16)};
+/* on the road the same play means the opposite thing to the people watching */
+export function roar(v,t=.6){level(away_?(v>=.65?.20:v<=.4?1.2:v):v,t)}
+export function level(v,t=.6){swell=v;if(!C)return;const n=C.currentTime;crowd[0].G.gain.setTargetAtTime(.010+v*.035,n,t);talk?.G.gain.setTargetAtTime(.22+Math.min(1,v)*.42,n,t);yell?.G.gain.cancelScheduledValues(n);yell?.G.gain.setTargetAtTime(yl(v),n,v>.7?Math.min(t,.25):t*1.6)}
+export const _test=()=>talk;
+export function hit(f=90,g=.9,d=.16,hp=0){if(!C||!Number.isFinite(f+g+d+hp))return;const n=C.currentTime,o=C.createOscillator(),G=C.createGain();o.frequency.setValueAtTime(f*1.8,n);o.frequency.exponentialRampToValueAtTime(f*.5,n+d);G.gain.setValueAtTime(g,n);G.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(G).connect(out);o.start();o.stop(n+d);
+  const s=C.createBufferSource(),F=C.createBiquadFilter(),H=C.createGain();s.buffer=N;F.type='bandpass';F.frequency.value=hp||f*14;H.gain.setValueAtTime(g*.45,n);H.gain.exponentialRampToValueAtTime(.001,n+d*.7);s.connect(F).connect(H).connect(out);s.start(n,Math.random()*2,d)}
+export function whistle(){if(!C)return;const n=C.currentTime;for(const f of[2350,2490]){const o=C.createOscillator(),G=C.createGain(),v=C.createOscillator(),vg=C.createGain();o.type='triangle';o.frequency.value=f;v.frequency.value=38;vg.gain.value=70;v.connect(vg).connect(o.frequency);G.gain.setValueAtTime(0,n);G.gain.linearRampToValueAtTime(.05,n+.02);G.gain.setValueAtTime(.05,n+.38);G.gain.linearRampToValueAtTime(0,n+.45);o.connect(G).connect(out);o.start();v.start();o.stop(n+.5);v.stop(n+.5)}}
+
+/* the crowd as one voice: a rising 'ooh' on a deep ball, a groan on a mistake */
+export function voice(kind){if(kind==='ooh')clip('ooh',.5);else if(kind==='aww')clip('ooh',.6,.8)}
+/* the quarterback's cadence: two short shouts before the ball moves */
+export function hut(at=0){if(!C||muted)return;const n=C.currentTime+at,o=C.createOscillator(),G=C.createGain(),A=C.createBiquadFilter(),B_=C.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(168,n);o.frequency.exponentialRampToValueAtTime(118,n+.17);A.type=B_.type='bandpass';A.frequency.value=690;A.Q.value=4;B_.frequency.value=1180;B_.Q.value=6;G.gain.setValueAtTime(0,n);G.gain.linearRampToValueAtTime(.55,n+.018);G.gain.setValueAtTime(.5,n+.10);G.gain.exponentialRampToValueAtTime(.001,n+.18);o.connect(A).connect(G);o.connect(B_).connect(G);G.connect(out);o.start(n);o.stop(n+.2);
+  const s=C.createBufferSource(),F=C.createBiquadFilter(),H=C.createGain();s.buffer=N;F.type='highpass';F.frequency.value=2600;H.gain.setValueAtTime(0,n);H.gain.setValueAtTime(.05,n+.165);H.gain.exponentialRampToValueAtTime(.001,n+.21);s.connect(F).connect(H).connect(out);s.start(n,1,.25)}
+/* cleats in turf, heavier when you are the one running */
+export function foot(v){if(!C||v<.02)return;const n=C.currentTime,s=C.createBufferSource(),F=C.createBiquadFilter(),H=C.createGain();s.buffer=B;F.type='lowpass';F.frequency.value=330+Math.random()*160;H.gain.setValueAtTime(v,n);H.gain.exponentialRampToValueAtTime(.001,n+.085);s.connect(F).connect(H).connect(out);s.start(n,Math.random()*3,.1)}
+
+/* A real crowd, recorded, going off. Several takes are stacked so it sounds like a full stadium. It skips the compressor, so it is truly louder than everything else */
+let raw=null,now_=null;const RB={};
+const decode=()=>{if(raw&&C){const J=raw;raw=null;for(const k in J)C.decodeAudioData(J[k],q=>{RB[k]=q;if(k==='loop'){yell=roarLoop(q);yell.G.disconnect();yell.G.connect(crowdBus);yell.G.gain.setTargetAtTime(yl(swell),C.currentTime,.3)}if(k==='bed')bed(q)},()=>{})}};
+export function real(j){try{raw={};for(const k in j){const t=atob(j[k]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);raw[k]=u.buffer}decode()}catch(e){console.error('crowd sound',e)}}
+export const ready=()=>!!(RB.td&&RB.loop&&RB.big&&RB.ooh&&yell);
+/* the same stadium on its feet, for as long as the game wants it: the end is folded into the start so it never clicks */
+function roarLoop(q){const sr=q.sampleRate,o=sr*.1|0,T=sr*1.4|0,n=q.length-o*2-T,b=C.createBuffer(2,n,sr);let e=0;for(let c=0;c<2;c++){const x=q.getChannelData(Math.min(c,q.numberOfChannels-1)),y=b.getChannelData(c);for(let i=0;i<n;i++){const k=i/T;y[i]=i<T?x[o+i]*Math.sin(k*1.5708)+x[o+i+n]*Math.cos(k*1.5708):x[o+i];e+=y[i]*y[i]}}e=Math.sqrt(e/n/2)||1;for(let c=0;c<2;c++){const y=b.getChannelData(c);for(let i=0;i<n;i++)y[i]*=.16/e}
+  return loop(b,'highpass',90,.5,0)}
+const clip=(k,g,rate=1)=>{if(!C||!RB[k])return null;const s=C.createBufferSource(),G=C.createGain();s.buffer=RB[k];s.playbackRate.value=rate;G.gain.value=g;s.connect(G).connect(crowdBus);s.start(C.currentTime);return G};
+const hush=(t=.2)=>{if(now_&&C)now_.gain.setTargetAtTime(0,C.currentTime,t);now_=null};
+export function erupt(v=1){if(!C)return;if(away_){level(.10,.15);clip('ooh',.55,.8);now_=clip('big',.10);return}storm(v)}
+export function storm(v=1){if(!C)return;level(1.1+v,.08);hush();now_=clip('td',.25+v*.95);yell?.G.gain.setTargetAtTime(yl(.95),C.currentTime+11,3)}
+/* a big play: the place jumps, then settles */
+export const burst2=v=>{hush();now_=clip('big',v)};
+export const boo=(g=.6)=>clip('boo',g);
+let last_=-9;export function burst(v=.6){if(!C||away_||C.currentTime-last_<2.5)return;last_=C.currentTime;hush();now_=clip('big',v,.96+Math.random()*.08)}
+export const calm=()=>hush(.9);
+/* the horn */
+export function horn(){if(!C||muted)return;const n=C.currentTime+.25;for(const f of[233,294,349]){const o=C.createOscillator(),F=C.createBiquadFilter(),G=C.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.94,n);o.frequency.linearRampToValueAtTime(f,n+.09);F.type='lowpass';F.frequency.value=2100;G.gain.setValueAtTime(0,n);G.gain.linearRampToValueAtTime(.085,n+.05);G.gain.setValueAtTime(.085,n+1.7);G.gain.linearRampToValueAtTime(0,n+2.0);o.connect(F).connect(G).connect(out.master);o.start(n);o.stop(n+2.05)}}
+const side_=(q)=>{const p=C.createStereoPanner?C.createStereoPanner():C.createGain();if(p.pan)p.pan.value=Math.max(-.85,Math.min(.85,q||0));return p};
+/* men's voices. Each word is a path through vowel shapes, with its own pitch and rasp. v: how near, pan: which side */
+const WORDS={ball:[[0,480,900],[.10,640,980],[.24,430,820]],go:[[0,420,1100],[.10,480,880],[.26,340,760]],hey:[[0,560,1750],[.12,480,1950],[.22,360,2150]],watch:[[0,340,760],[.09,720,1120],[.20,520,1650]],here:[[0,380,2050],[.12,420,1800],[.26,500,1450]],yeah:[[0,420,1900],[.12,720,1450],[.34,660,1250]],lets:[[0,540,1700],[.10,520,1500],[.18,420,950],[.40,440,850]],mike:[[0,700,1150],[.14,420,1950],[.20,340,1900]],oof:[[0,430,860],[.09,520,950],[.2,360,780]],ugh:[[0,560,1150],[.08,600,1200],[.24,430,1000]]};
+export function say(w,v=1,pan=0,f0=0,at=0){const P=WORDS[w];if(!C||muted||!(v>=.015)||!P)return;const n=C.currentTime+Math.max(0,at),st=.88+Math.random()*.3,d=(P[P.length-1][0]+.07)*st,g0=w==='oof'||w==='ugh',f=f0||(g0?88+Math.random()*34:150+Math.random()*75),o=C.createOscillator(),o2=C.createOscillator(),ns=C.createBufferSource(),ng=C.createGain(),G=C.createGain(),src=C.createGain();
+  o.type=o2.type='sawtooth';for(const[q,k]of[[o,1],[o2,1.013]]){q.frequency.setValueAtTime(f*k*(g0?1.25:.9),n);q.frequency.linearRampToValueAtTime(f*k*(g0?1:1.14),n+d*.3);q.frequency.linearRampToValueAtTime(f*k*.74,n+d)}ns.buffer=N;ng.gain.value=g0?.5:.16;src.gain.value=.5;o.connect(src);o2.connect(src);ns.connect(ng).connect(src);
+  for(const[i,q]of[[1,5],[2,8]]){const F=C.createBiquadFilter();F.type='bandpass';F.Q.value=q;F.frequency.setValueAtTime(P[0][i],n);for(const s of P)F.frequency.linearRampToValueAtTime(s[i],n+s[0]*st+.005);src.connect(F).connect(G)}
+  const D=C.createBiquadFilter(),dg=C.createGain();D.type='bandpass';D.frequency.value=2600;D.Q.value=4;dg.gain.value=.35;src.connect(D).connect(dg).connect(G);
+  const a=v*(g0?1.5:1.1);G.gain.setValueAtTime(0,n);G.gain.linearRampToValueAtTime(a,n+.022);G.gain.setValueAtTime(a*.9,n+d*.6);G.gain.exponentialRampToValueAtTime(.001,n+d);G.connect(side_(pan)).connect(out);o.start(n);o2.start(n);ns.start(n,Math.random()*2);for(const x of[o,o2,ns])x.stop(n+d+.02)}
+/* breath inside your own helmet */
+export function breath(v,inn){if(!C||muted||!(v>=.01))return;const n=C.currentTime,d=inn?.34:.42,s=C.createBufferSource(),F=C.createBiquadFilter(),G=C.createGain();s.buffer=N;F.type='bandpass';F.frequency.setValueAtTime(inn?1500:900,n);F.frequency.linearRampToValueAtTime(inn?2300:560,n+d);F.Q.value=1.1;G.gain.setValueAtTime(0,n);G.gain.linearRampToValueAtTime(v,n+d*.4);G.gain.linearRampToValueAtTime(0,n+d);s.connect(F).connect(G).connect(out);s.start(n,Math.random()*2);s.stop(n+d+.02)}
+/* sharp sounds: hands on a ball, a helmet, hands clapped together */
+export function smack(v,f=1500,pan=0,at=0,d=.045){if(!C||muted||!(v>=.01))return;const n=C.currentTime+Math.max(0,at),s=C.createBufferSource(),F=C.createBiquadFilter(),G=C.createGain();s.buffer=N;F.type='bandpass';F.frequency.value=f;F.Q.value=1.3;G.gain.setValueAtTime(v*2.2,n);G.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(F).connect(G).connect(side_(pan)).connect(out);s.start(n,Math.random()*2);s.stop(n+d+.02)}

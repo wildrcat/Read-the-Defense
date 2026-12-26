@@ -1,0 +1,55 @@
+// Everything you hear that is a performance: the stadium announcer, the coach in your helmet, the band, and the men on the field using words.
+// Each sound comes from a real place. Clips stay compressed and are unpacked the moment they are needed, so they cost a phone almost nothing.
+import * as A from './audio.js';
+import {OPP} from './sim.js';
+const J={},cache=new Map();let B=null,on=true,away=false;
+export const enable=v=>{on=v;if(!v){paStop();stopMusic(.2);coachStop()}};
+export const has=n=>!!J[n];
+export async function load(){for(const f of['show_a.json','show_b.json','show_c.json'])try{Object.assign(J,await(await fetch('a/'+f)).json())}catch(e){console.warn('sound pack',f,e)}}
+async function buf(n){const C=A.bus().C;if(!C||!J[n])return null;let p=cache.get(n);if(p){cache.delete(n);cache.set(n,p);return p}const t=atob(J[n]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);p=C.decodeAudioData(u.buffer).catch(()=>null);cache.set(n,p);if(cache.size>36)cache.delete(cache.keys().next().value);return p}
+const node=(C,k,v,to)=>{const n=C['create'+k]();for(const q in v)n[q]&&typeof n[q]==='object'&&'value'in n[q]?n[q].value=v[q]:n[q]=v[q];if(to)n.connect(to);return n};
+const pan3=(C,[x,y,z],to,far)=>{const p=C.createPanner();p.panningModel=far?'HRTF':'equalpower';p.distanceModel='inverse';p.refDistance=far?1:3.2;p.rolloffFactor=far?0:1.05;if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z}else p.setPosition(x,y,z);p.connect(to);return p};
+function buses(){const{C,out,master}=A.bus();if(!C)return null;if(B)return B;
+  // the bowl: a slap off the far stand, then a long loose tail
+  const sr=C.sampleRate,n=sr*2.1|0,ir=C.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=.34*(Math.random()*2-1-l);d[i]=t<.04?0:l*Math.exp(-t*2.9)}for(const[t,g]of[[.13,3],[.29,1.7],[.45,.9]])d[(t+c*.011)*sr|0]+=g}
+  const verb=node(C,'Convolver',{buffer:ir}),wet=node(C,'Gain',{gain:.55},master);verb.connect(wet);
+  const pa=C.createGain(),hp=node(C,'BiquadFilter',{type:'highpass',frequency:230}),pk=node(C,'BiquadFilter',{type:'peaking',frequency:2100,Q:.8,gain:5}),lp=node(C,'BiquadFilter',{type:'lowpass',frequency:5200});pa.connect(hp).connect(pk).connect(lp);lp.connect(verb);
+  // the speakers hang at both ends of the bowl
+  for(const[z,g]of[[-108,.62],[20,.34]]){const G=node(C,'Gain',{gain:g});lp.connect(G);G.connect(pan3(C,[0,26,z],master,true))}
+  const mu=C.createGain(),md=node(C,'Gain',{gain:1.45});mu.connect(md);md.connect(pan3(C,[44,14,-96],master,true));const ms=node(C,'Gain',{gain:.5},master);mu.connect(ms);
+  // the helmet radio: narrow, crunchy, right inside your ear
+  const co=C.createGain(),h2=node(C,'BiquadFilter',{type:'highpass',frequency:520,Q:.9}),l2=node(C,'BiquadFilter',{type:'lowpass',frequency:2900,Q:.9}),ws=C.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;cv[i]=Math.tanh(x*4.2)*.8}ws.curve=cv;const cg=node(C,'Gain',{gain:.62},master);co.connect(h2).connect(ws).connect(l2).connect(cg);
+  return B={C,out,master,pa,mu,md,co,verb}}
+// where your head is, and which way it points
+export function listen(e){const C=A.bus().C;if(!C)return;const L=C.listener,f=[-e[8],-e[9],-e[10]];if(!f.every(Number.isFinite)||!Number.isFinite(e[12]))return;if(L.positionX){const t=C.currentTime,s=(p,v)=>p.setTargetAtTime(v,t,.02);s(L.positionX,e[12]);s(L.positionY,e[13]);s(L.positionZ,e[14]);s(L.forwardX,f[0]);s(L.forwardY,f[1]);s(L.forwardZ,f[2]);s(L.upX,e[4]);s(L.upY,e[5]);s(L.upZ,e[6])}else{L.setPosition(e[12],e[13],e[14]);L.setOrientation(...f,e[4],e[5],e[6])}}
+/* one clip */
+async function clip(n,{to,g=1,rate=1,at=0,pos=null,far=false}={}){const b=await buf(n),S=buses();if(!b||!S)return null;const s=node(S.C,'BufferSource',{buffer:b,playbackRate:rate}),G=node(S.C,'Gain',{gain:g});s.connect(G);G.connect(pos?pan3(S.C,pos,to||S.out,far):to||S.out);const t=Math.max(S.C.currentTime,at);s.start(t);return{s,G,end:t+b.duration/rate}}
+const kill=(h,t=.12)=>{if(!h)return;const C=A.bus().C;try{h.G.gain.setTargetAtTime(0,C.currentTime,t/3);h.s.stop(C.currentTime+t*2)}catch(e){}};
+/* announcer: a queue of lines. A newer event replaces whatever has not been said yet */
+let paId=0,paNow=null;export let paBusy=false;
+export function paStop(){paId++;kill(paNow,.25);paNow=null;paBusy=false;A.duck(1);if(B)B.md.gain.setTargetAtTime(1.45,B.C.currentTime,.3)}
+export async function pa(list,delay=0){if(!on)return;list=list.filter(n=>n&&J[n]);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);S.md.gain.setTargetAtTime(.55,S.C.currentTime,.15);
+  for(const n of list){const h=await clip(n,{to:S.pa,g:1.35});if(!h)continue;if(id!==paId){kill(h);return}paNow=h;await wait(h.end-S.C.currentTime+.10);if(id!==paId)return}
+  paBusy=false;A.duck(1);S.md.gain.setTargetAtTime(1.45,S.C.currentTime,.5)}
+const wait=s=>new Promise(r=>setTimeout(r,Math.max(0,s*1000)));
+/* band */
+let mus=null,muId=0;export async function music(n,{g=1,delay=0,at=0}={}){if(!on||!J[n])return;stopMusic(.4);const id=muId;await wait(delay);if(id!==muId||!on)return;const S=buses();if(!S)return;const h=await clip(n,{to:S.mu,g});if(id!==muId){kill(h);return}mus=h}
+export function stopMusic(t=.5){muId++;kill(mus,t);mus=null}
+export const playing=()=>!!mus&&A.bus().C&&mus.end>A.bus().C.currentTime;
+/* coach */
+let coId=0,coNow=null;export function coachStop(){coId++;kill(coNow,.05);coNow=null}
+export async function coach(list,delay=0){if(!on)return;coachStop();const id=coId;await wait(delay);if(id!==coId)return;const S=buses();if(!S||!J.radio_on)return;await clip('radio_on',{to:S.master,g:.5});await wait(.12);
+  for(const n of list){if(!J[n])continue;const h=await clip(n,{to:S.co,g:1});if(!h)continue;if(id!==coId){kill(h);return}coNow=h;await wait(h.end-S.C.currentTime+.05);if(id!==coId)return}
+  clip('radio_off',{to:S.master,g:.5})}
+/* men on the field, in words, from where they stand */
+const near_={};export async function shout(kind,p,g=1,at=0){if(!on)return false;const C=A.bus().C;if(!C||!p)return false;const v='d'+(1+((p.vn??(p.vn=Math.random()*3|0))%3)),n=v+'_'+kind;if(!J[n])return false;const t=C.currentTime+at;if(t-(near_[n]||-9)<1.6)return true;near_[n]=t;clip(n,{pos:[p.x,1.7,p.z],g:g*1.7,rate:p.vr||(p.vr=.94+Math.random()*.14),at:t});return true}
+let cad=null;export async function cadence(quiet){cadStop();const n='q_cad'+(1+(Math.random()*3|0));if(on)cad=await clip(n,{g:quiet?.45:.85})}
+export const cadStop=()=>{kill(cad,.04);cad=null};
+export const one=(n,g=1,o={})=>{if(on&&J[n])return clip(n,{g,...o})};
+/* home or road */
+export const setAway=v=>{away=v;A.setAway(v)};export const isAway=()=>away;
+export const opp=n=>'o'+Math.max(0,OPP.indexOf(n));
+export const pick=a=>a[Math.random()*a.length|0];
+// down and distance, the way it is read out
+export const dn=G=>G.down<2?null:'d'+G.down+'_'+(G.yl+G.togo>=100?'g':Math.min(25,Math.max(1,Math.round(G.togo))));
+export const gain=y=>y>0?(y>60?'big':'g'+y):y<0?'l'+Math.min(20,-y):'nog';
