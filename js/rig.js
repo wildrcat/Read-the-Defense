@@ -19,11 +19,30 @@ const frameF=(o,dx,dy,dz,nx,ny,nz)=>{let l=1/Math.sqrt(dx*dx+dy*dy+dz*dz);dx*=l;
 // shortest rotation from a to b
 const arcF=(o,ax,ay,az,bx,by,bz)=>{const la=1/Math.sqrt(ax*ax+ay*ay+az*az),lb=1/Math.sqrt(bx*bx+by*by+bz*bz);ax*=la;ay*=la;az*=la;bx*=lb;by*=lb;bz*=lb;const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,w=1+ax*bx+ay*by+az*bz,l=1/Math.sqrt(x*x+y*y+z*z+w*w);o[0]=x*l;o[1]=y*l;o[2]=z*l;o[3]=w*l};
 const t4=new Float32Array(4),u4=new Float32Array(4),v4=new Float32Array(4);
+/* The jersey came with a neck hole far wider than a neck and nothing under it, so you could see the grass through his shoulders.
+   This closes it: a sloped yoke of the same cloth from the edge of the hole up to the neck, moving with the shoulders outside and the neck inside */
+function yoke(l){const nv=l.P.length/3,[,s0,c0]=l.parts.find(p=>p[0]==='jersey'),hd=l.parts.find(p=>p[0]==='head'),P=l.P,at=new Map(),w=new Int32Array(nv);for(let i=0;i<nv;i++){const k=Math.round(P[i*3]*2000)+','+Math.round(P[i*3+1]*2000)+','+Math.round(P[i*3+2]*2000);if(!at.has(k))at.set(k,i);w[i]=at.get(k)}
+  const E=new Set(),nx=new Map();for(let i=s0;i<s0+c0;i+=3)for(let j=0;j<3;j++)E.add(w[l.I[i+j]]+'_'+w[l.I[i+(j+1)%3]]);for(const e of E){const[a,b]=e.split('_').map(Number);if(a!==b&&!E.has(b+'_'+a)&&P[a*3+1]>1.45&&P[b*3+1]>1.45&&Math.abs(P[a*3])<.21)nx.set(a,b)}
+  let loop=[];const seen=new Set();for(const s of nx.keys()){if(seen.has(s))continue;const L=[];let a=s;while(a!==undefined&&!seen.has(a)){seen.add(a);L.push(a);a=nx.get(a)}if(L.length>loop.length)loop=L}if(loop.length<8)return;
+  // jersey cloth to borrow the colour and weave from: a plain spot on the shoulder
+  let cv=0,cm=9;const js=new Set();for(let i=s0;i<s0+c0;i++)js.add(l.I[i]);for(const i of js){const d=Math.hypot(P[i*3]-.205,P[i*3+1]-1.47,P[i*3+2]+.05);if(d<cm){cm=d;cv=i}}
+  const neck=[];{const h=new Set();for(let i=hd[1];i<hd[1]+hd[2];i++)h.add(l.I[i]);for(const i of h)if(P[i*3+1]>1.49&&P[i*3+1]<1.585)neck.push(i)}
+  const n=loop.length,K=5,add=n*(K+1),np=new Float32Array(add*3),nj=new Uint8Array(add*4),nw=new Uint8Array(add*4),nu=new Float32Array(add*2),nu2=new Float32Array(add*2),nn=new Int8Array(add*4),I=[];
+  const cx=0,cz=-.022;for(let k=0;k<=K;k++)for(let i=0;i<n;i++){const v=loop[i],o=k*n+i,x=P[v*3],y=P[v*3+1],z=P[v*3+2],a=Math.atan2(x-cx,z-cz),ix=cx+Math.sin(a)*.066,iz=cz+Math.cos(a)*.066,iy=1.556-.020*Math.cos(a)*(Math.cos(a)>0?1.4:-.3),t=k/K,e=t*t*(3-2*t);
+      np[o*3]=x+(ix-x)*t;np[o*3+1]=y+(iy-y)*(t*.62+e*.38)+Math.sin(t*Math.PI)*.010;np[o*3+2]=z+(iz-z)*t;
+      let b=neck[0],bd=9;if(k)for(const q of neck){const d=Math.hypot(P[q*3]-ix,P[q*3+1]-iy,P[q*3+2]-iz);if(d<bd){bd=d;b=q}}
+      const M=new Map(),put=(q,f)=>{for(let j=0;j<4;j++)if(l.W[q*4+j])M.set(l.J[q*4+j],(M.get(l.J[q*4+j])||0)+l.W[q*4+j]*f)};put(v,1-t);if(k)put(b,t);const top=[...M].sort((p,q)=>q[1]-p[1]).slice(0,4),sm=top.reduce((p,q)=>p+q[1],0);let left=255;top.forEach(([j,f],m)=>{const g=m===top.length-1?left:Math.min(left,Math.round(f/sm*255));nj[o*4+m]=j;nw[o*4+m]=g;left-=g});
+      nu[o*2]=l.U[cv*2]+(Math.abs(np[o*3])-P[cv*3])*.012;nu[o*2+1]=l.U[cv*2+1]+(np[o*3+2]-P[cv*3+2])*.012;nu2[o*2]=l.U2[cv*2];nu2[o*2+1]=l.U2[cv*2+1];
+      if(k){const p=(k-1)*n,j=(i+1)%n;I.push(nv+p+j,nv+p+i,nv+o,nv+p+j,nv+o,nv+k*n+j)}}
+  {const N=new Float32Array(add*3);for(let i=0;i<I.length;i+=3){const[a,b,c]=[I[i]-nv,I[i+1]-nv,I[i+2]-nv].map(q=>q*3),u=[0,1,2].map(j=>np[b+j]-np[a+j]),v=[0,1,2].map(j=>np[c+j]-np[a+j]),m=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const q of[a,b,c])for(let j=0;j<3;j++)N[q+j]+=m[j]}
+    for(let i=0;i<add;i++){let q=[N[i*3],N[i*3+1],N[i*3+2]];const m=Math.hypot(...q)||1;q=q.map(x=>x/m);if(i<n){const v=loop[i];q=q.map((x,j)=>x*.4+l.N[v*4+j]/127*.6);const g=Math.hypot(...q)||1;q=q.map(x=>x/g)}for(let j=0;j<3;j++)nn[i*4+j]=Math.round(q[j]*127)}}
+  const cat=(a,b)=>{const o=new a.constructor(a.length+b.length);o.set(a);o.set(b,a.length);return o};l.parts=[...l.parts,['yoke',l.I.length,I.length]];l.I=cat(l.I,I);l.P=cat(l.P,np);l.N=cat(l.N,nn);l.U=cat(l.U,nu);l.U2=cat(l.U2,nu2);l.J=cat(l.J,nj);l.W=cat(l.W,nw);if(l.nv!=null)l.nv=nv+add;if(l.ni!=null)l.ni=l.I.length}
 export async function loadRig(buf){
   const hl=new Uint32Array(buf,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),o=4+hl;
   const f32=([a,n])=>new Float32Array(buf,o+a,n),i16=([a,n])=>new Int16Array(buf,o+a,n),u8=([a,n])=>new Uint8Array(buf,o+a,n),i8=([a,n])=>new Int8Array(buf,o+a,n),u16=([a,n])=>new Uint16Array(buf,o+a,n);
   const n=h.bones.length,ix=Object.fromEntries(h.bones.map((b,i)=>[b,i]));
   R={n,ix,par:Int16Array.from(h.parent),main:h.main.map(b=>ix[b]),rq:f32(h.restQ),rp:f32(h.restP),off:new Float32Array(n*3),lq:new Float32Array(n*4),ibq:new Float32Array(n*4),ax:new Float32Array(n*3),lods:h.lods.map(l=>({...l,P:f32(l.P),N:i8(l.N),U:f32(l.U),U2:f32(l.U2),J:u8(l.J),W:u8(l.W),I:u16(l.I)})),clips:{},names:h.bones};
+  R.lods.forEach(yoke);
   const q=i=>[...R.rq.subarray(i*4,i*4+4)],p=i=>[...R.rp.subarray(i*3,i*3+3)];R.restQ=q;R.restP=p;
   for(let i=0;i<n;i++){const a=R.par[i];R.off.set(a<0?p(i):qrot(qinv(q(a)),sub(p(i),p(a))),i*3);R.lq.set(a<0?q(i):qmul(qinv(q(a)),q(i)),i*4);R.ibq.set(qinv(q(i)),i*4);R.ax.set(norm(qrot(q(i),[1,0,0])),i*3)}{const e=ix.Head*3;for(let j=0;j<3;j++)R.off[e+j]*=.76} // the helmet sits down on the pads
   

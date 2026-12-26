@@ -14,7 +14,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='1.3';
+const VERSION='1.4';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -261,7 +261,9 @@ function pose(dt){if(S.P.k)return kickPose(dt);const P=S.P,m=S.mode,live=m==='li
   moveBall(dt);stepProps(dt);
   const d=V.o3||(V.o3=new T.Object3D());let k=0;for(const p of all)for(const f of p.feet){const h=Math.max(0,f[1]-.1),s=clamp(.62-h*.9,0,.62);d.position.set(f[0],.014,f[2]);d.scale.set(s,1,s*1.25);d.rotation.set(0,p.yaw,0);d.updateMatrix();contacts.setMatrixAt(k++,d.matrix)}contacts.instanceMatrix.needsUpdate=true}
 const qA=new T.Quaternion(),qB=new T.Quaternion(),vY=new T.Vector3(0,1,0),vD=new T.Vector3();
-const armBall=pp=>{const B=pp.body,h=B.P(R.ix['R Hand']),s2=B.P(R.ix.Spine2),e=B.P(R.ix['R Forearm']),d=norm(v3sub(h,e)),q=v3sub(s2,h),k=q[0]*d[0]+q[1]*d[1]+q[2]*d[2],n=norm([q[0]-d[0]*k,q[1]-d[1]*k,q[2]-d[2]*k]);return[[h[0]-d[0]*.075+n[0]*.03,h[1]-d[1]*.075+n[1]*.03,h[2]-d[2]*.075+n[2]*.03],d]};
+const armBall=pp=>{const B=pp.body,h=B.P(R.ix['R Hand']),s2=B.P(R.ix.Spine2),e=B.P(R.ix['R Forearm']),f=v3sub(h,e),L_=Math.hypot(...f)||1,d=mul(f,1/L_),q=v3sub(s2,h),k=q[0]*d[0]+q[1]*d[1]+q[2]*d[2],n=norm([q[0]-d[0]*k,q[1]-d[1]*k,q[2]-d[2]*k]);
+  // lying along the inside of the forearm, never through it
+  return[[0,1,2].map(i=>e[i]+f[i]*.66+n[i]*.112),norm([0,1,2].map(i=>d[i]-n[i]*.10))]};
 function moveBall(dt){const P=S.P,m=S.mode,done=m==='done';let p,dir=null,spin=.6;V.spin+=dt*34;if(V.thr!=null)V.thr+=dt;if(m==='loose'||done&&P.kind==='fum'&&BL.on){ball.position.set(...BL.p);S.lb.x=BL.p[0]/YD;S.lb.y=-BL.p[2]/YD;S.lb.h=BL.p[1];S.lb.vx=BL.v[0]/YD;S.lb.vy=-BL.v[2]/YD;S.lb.v=Math.hypot(...BL.v)}const held=m==='live'||(done&&(P.kind==='sack'||P.kind==='rush'||(P.kind==='td'&&!P.car)));
   if(m==='pre'||m==='menu'||m==='over'){p=[-.02,.095,wz(-.6)-.62];dir=[0,.05,1];if(m==='pre'&&brkT()<.8)dir=[0,.05,1]}
   else if(held&&P.t<.34){const k=clamp(P.t/.34,0,1),a=[0,.12,wz(-.6)-.5],b=V.hold||[0,1.4,wz(-5)];p=lerp3(a,b,k);p[1]+=Math.sin(k*Math.PI)*.10;dir=norm(v3sub(b,a));spin=V.spin*.6}
