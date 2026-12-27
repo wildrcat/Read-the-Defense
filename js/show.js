@@ -44,7 +44,7 @@ export async function coach(list,delay=0){if(!on)return;coachStop();const id=coI
   for(const n of list){if(!J[n])continue;const h=await clip(n,{to:S.co,g:1});if(!h)continue;if(id!==coId){kill(h);return}coNow=h;await wait(h.end-S.C.currentTime+.05);if(id!==coId)return}
   clip('radio_off',{to:S.master,g:.5})}
 /* men on the field, in words, from where they stand */
-const near_={};export async function shout(kind,p,g=1,at=0){if(!on)return false;const C=A.bus().C;if(!C||!p)return false;const v='d'+(1+((p.vn??(p.vn=Math.random()*3|0))%3)),n=v+'_'+kind;if(!J[n])return false;const t=C.currentTime+at;if(t-(near_[n]||-9)<1.6)return true;near_[n]=t;clip(n,{pos:[p.x,1.7,p.z],g:g*1.7,rate:p.vr||(p.vr=.94+Math.random()*.14),at:t});return true}
+const near_={};export async function shout(kind,p,g=1,at=0){if(!on)return false;if(Math.random()>.2)return true;/* players talk a fifth as often as they are asked to */const C=A.bus().C;if(!C||!p)return false;const v='d'+(1+((p.vn??(p.vn=Math.random()*3|0))%3)),n=v+'_'+kind;if(!J[n])return false;const t=C.currentTime+at;if(t-(near_[n]||-9)<1.6)return true;near_[n]=t;clip(n,{pos:[p.x,1.7,p.z],g:g*1.7,rate:p.vr||(p.vr=.94+Math.random()*.14),at:t});return true}
 let cad=null;export async function cadence(quiet){cadStop();const n='q_cad'+(1+(Math.random()*3|0));if(on)cad=await clip(n,{g:quiet?.45:.85})}
 export const cadStop=()=>{kill(cad,.04);cad=null};
 export const one=(n,g=1,o={})=>{if(on&&J[n])return clip(n,{g,...o})};

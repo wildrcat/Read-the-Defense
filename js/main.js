@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='2.3';
+const VERSION='2.4';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -592,7 +592,7 @@ function sidelines(dt){const P=S.P,m=S.mode,zo=stad.group.position.z,K=V.sl||(V.
   const d=m==='done'&&P,go=m==='run'&&P.car&&P.car.y>12?.55:0,A_=d&&(P.kind==='td'||P.kind==='kick'&&P.made)?1:d&&P.lvUp?.55:go,B_=d&&(P.kind==='pick'||P.kind==='sack'||P.lost)?.95:m==='ret'?.8:0;K.a=mix(K.a,A_,Math.min(1,dt*(A_?3:.8)));K.b=mix(K.b,B_,Math.min(1,dt*(B_?3:.8)));cheer.value.set(K.a,K.b)}
 /* what you hear from the men around you: how near, and on which side */
 function ear(p,k=1){const e=camera.matrixWorld.elements,dx=p.x-camera.position.x,dz=p.z-camera.position.z,d=Math.hypot(dx,dz)||1;return[k*clamp(2.6/(1.6+d*.55),0,1),(dx*e[0]+dz*e[2])/d*.8]}
-const one=a=>a[Math.random()*a.length|0],SH_={mike:'mike',watch:'pre',here:'pre',hey:'pre',ball:'ball',go:'go',yeah:'nice',lets:'lets'},call=(p,w,k=.5,at=0)=>{if(p){const w0=one(w);if(X.has('d1_mike')){X.shout(SH_[w0]||'lets',p,Math.min(1.1,k*1.25),at);return}const[v,q]=ear(p,k);A.say(one(w),v,q,p.vo||(p.vo=135+Math.random()*95),at)}};
+const one=a=>a[Math.random()*a.length|0],SH_={mike:'mike',watch:'pre',here:'pre',hey:'pre',ball:'ball',go:'go',yeah:'nice',lets:'lets'},call=(p,w,k=.5,at=0)=>{if(p){const w0=one(w);if(X.has('d1_mike')){X.shout(SH_[w0]||'lets',p,Math.min(1.1,k*1.25),at);return}if(Math.random()>.2)return;const[v,q]=ear(p,k);A.say(one(w),v,q,p.vo||(p.vo=135+Math.random()*95),at)}};
 const joy=()=>{for(let i=0;i<5;i++)call(one([...pl.rec,...pl.ol]),['yeah','lets'],.5,.9+i*.5+rnd(.3));for(let i=0;i<8;i++)A.smack(rnd(.3,.12),rnd(1900,900),rnd(.6,-.6),.7+rnd(2.2))};
 function voices(dt){X.listen(camera.matrixWorld.elements);talkUp(dt);const m=S.mode,P=S.P,K=V.vo||(V.vo={a:1,b:0,s:0,i:0,w:0});if(!P||P.k||V.film||V.rp||m==='menu'||m==='over'||m==='cpu')return;const D=P.def.map(d=>pl.def[d.id]),fp=!V.tv&&!V.tvw;
   // before the snap the defense sorts itself out loud, and your line answers
