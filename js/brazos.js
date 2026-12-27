@@ -117,9 +117,9 @@ export function build(c){const{add,sweep,led,q,tx,U,VN,conc,canvas,amb,glassy}=c
    for(const[x,z,w,h,d]of[[188,-60,70,14,92],[190,60,66,13,86]]){bbox(w,h,d,x,h/2,z,conc([.36,.30,.22]));box(w-2,.3,d-2,x,h+.1,z,flat)}
    {const gl=new T.MeshStandardNodeMaterial(),u=uv(),w_=step(.18,fract(u.x.div(3.1))).mul(step(.24,fract(u.y.div(3.7)))),k=rand(floor(vec2(u.x.div(3.1),u.y.div(3.7))));gl.colorNode=mix(vec3(.30,.29,.28),vec3(.055,.085,.115),w_);gl.roughnessNode=float(.4);amb(gl);gl.emissiveNode=gl.emissiveNode.add(vec3(.95,.72,.42).mul(w_).mul(step(.58,k)).mul(U.lamp).mul(mix(float(.55),float(.05),U.sunOn)));
     // the city is a mile and more away, so it stands low on the horizon: a cluster of small towers in the haze, hidden from the field by the stands
-    const C=[];for(let i=0;i<46;i++){const a=(i*.618034)%1,x=-150+a*300,c=Math.exp(-Math.pow((x+30)/62,2)),h=5+((i*37)%11)*.7+c*((i*53)%17)*.95;C.push([x,h/2,400+((i*29)%7)*4,0,3.4+((i*13)%5)*.8,h,4])}const hz=new T.MeshBasicNodeMaterial(),w1=step(.45,fract(positionLocal.y.mul(14)));hz.colorNode=mix(U.fogB,vec3(.20,.215,.235).mul(U.crowdHi),w1.mul(.10).add(.42));many(unit,hz,C)}}
+    const C=[];for(let i=0;i<46;i++){const a=(i*.618034)%1,x=-150+a*300,c=Math.exp(-Math.pow((x+30)/62,2)),h=5+((i*37)%11)*.7+c*((i*53)%17)*.95;C.push([x,h/2,400+((i*29)%7)*4,0,3.4+((i*13)%5)*.8,h,4])}const hz=new T.MeshBasicNodeMaterial(),w1=step(.45,fract(positionLocal.y.mul(14)));hz.colorNode=mix(U.fogB,vec3(.20,.215,.235).mul(U.crowdHi),w1.mul(.10).add(.42));many(unit,hz,C,1)}}
   return{ud,uh,wd,wh}}
-export const OPT={ais:[.34,.082,.014],emK:14,emRot:0,em:[[.46,.085,.002],[.76,.76,.73]],seat:[[.30,.305,.31],[.40,.078,.010]],seatHi:[[.38,.385,.39],[.47,.095,.012]],fanSun:.92,paintK:.74,
+export const OPT={ais:[.34,.082,.014],emK:14,emRot:0,em:[[.46,.085,.002],[.76,.76,.73]],seat:[[.30,.305,.31],[.40,.078,.010]],seatHi:[[.38,.385,.39],[.47,.095,.012]],fanSun:.80,paintK:.68,
  fans:[[[.78,[1.06,.285,.016]],[.13,[.92,.91,.88]]],[[.78,[1.06,.285,.016]],[.14,[.92,.91,.88]]]],
  ez:{size:372,ls:110,n:[[.44,.082,.003],[.78,.78,.75],[.78,.78,.75]],s:[[.44,.082,.003],[.78,.78,.75],[.78,.78,.75]]},border:{w:1.9,c:[.44,.082,.003],mid:[.76,.76,.73]},
  band:{x:[8,27],z:[60,82],y:9.6,s:[18.6,31],rows:16.4,sou:14.5,coat:[.80,.215,.012],sash:[.88,.87,.83],sw:.9,hat:[.88,.87,.83],plume:[.80,.22,.012]},

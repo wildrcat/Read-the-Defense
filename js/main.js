@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='3.1';
+const VERSION='3.2';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -60,7 +60,7 @@ async function boot(){
   // two far banks behind the defense rim everyone in light
   const rim=[new T.DirectionalLight(new T.Color(.82,.91,1),1.25),new T.DirectionalLight(new T.Color(1,.97,.92),.95)];
   for(const[l,p]of[[key,[30,29,3]],[key2,[-26,30,19]],[rim[0],[-24,21,-38]],[rim[1],[22,20,-40]]]){l.userData.p=p;scene.add(l,l.target)}rims=rim;
-  key.colorNode=vec3(1,1,1).mul(uKey).mul(tmix(float(1),sunMask(),U.sunOn));setShadows();
+  key.colorNode=vec3(1,1,1).mul(uKey).mul(sunMask());setShadows();
   // image based lighting: the lit stadium and the HDRI sky, captured from the field
   pmrem=new T.PMREMGenerator(renderer);prog('Reading the sky',.63);await paint();sun=makeSun();scene.add(sun);
   assets=makeAssets(tx,Q);assets.lodD=Q.lodD;cast();prog('Bringing out the teams',.66);await paint();{const P3=makePeople(b.people,tx,assets);crew=new Crew(P3,scene,tier?7:5);all.push(...crew.all);A.real(b.cheer);side=new Sideline(b.side3,tx,assets,TONE);stad.group.add(side.group);side.density(Q.folk);gear=new Gear(stad,scene,P3,side.people);tracks=new Tracks()}
@@ -568,7 +568,7 @@ function hitCamera(dt,y){const H=HIT,g=me().rag;H.t+=dt;if(!g){HIT.on=false;retu
   L.fade.value=Math.max(0,L.fade.value-dt*(L.fade.value>.35?4.2:1.4));L.hit.value=Math.max(0,L.hit.value-dt*.5);L.dizzy.value=Math.max(0,L.dizzy.value-dt*.42)}
 const mM=new T.Matrix4();
 const lampV=new T.Vector3(),fwdV=new T.Vector3();
-const sunV=new T.Vector3();function adapt(dt){camera.getWorldDirection(fwdV);U.fwd.value.set(fwdV.x,fwdV.z);side.lod(camera.position,stad.group.position.z,(tier?21:15)*clamp(46/camera.fov,1,3.4));if(!tier){key.shadow.autoUpdate=false;if(V.sh=!V.sh)key.shadow.needsUpdate=true}else key.shadow.autoUpdate=true;if(Q.key2){key2.shadow.autoUpdate=false;if(V.sk=!V.sk)key2.shadow.needsUpdate=true}let g=0;const z=stad.group.position.z;for(const b of stad.banks){lampV.copy(b);lampV.z+=z;lampV.sub(camera.position).normalize();g=Math.max(g,Math.pow(clamp((lampV.dot(fwdV)-.72)/.28,0,1),2))}if(U.sunOn.value){fwdV.normalize();g=Math.max(g*.2,Math.pow(clamp((U.sun.value.dot(fwdV)-.70)/.30,0,1),2))}L.exp.value=mix(L.exp.value,expBase*(1.16-.36*g),1-Math.exp(-dt*(g>.4?2.6:1.3)));assets.lodD=Q.lodD*clamp(46/camera.fov,1,3);L.drops.value=V.film||V.rp||V.tvw||V.kk||S.mode==='cpu'?0:WEATHER[wx_].drops;U.sz.value=z;if(sun.visible){sun.position.copy(camera.position).addScaledVector(U.sun.value,390);const f=U.sun.value.dot(fwdV);sunV.copy(sun.position).project(camera);const e=Math.max(Math.abs(sunV.x),Math.abs(sunV.y));L.ray.value.set(sunV.x*.5+.5,.5-sunV.y*.5,f>0?clamp((1.6-e)/.6,0,1):0)}else L.ray.value.z=0;
+const sunV=new T.Vector3();function adapt(dt){camera.getWorldDirection(fwdV);U.fwd.value.set(fwdV.x,fwdV.z);side.lod(camera.position,stad.group.position.z,(tier?coarse?17.5:21:15)*clamp(46/camera.fov,1,3.4));if(!tier){key.shadow.autoUpdate=false;if(V.sh=!V.sh)key.shadow.needsUpdate=true}else key.shadow.autoUpdate=true;if(Q.key2){key2.shadow.autoUpdate=false;if(V.sk=!V.sk)key2.shadow.needsUpdate=true}let g=0;const z=stad.group.position.z;for(const b of stad.banks){lampV.copy(b);lampV.z+=z;lampV.sub(camera.position).normalize();g=Math.max(g,Math.pow(clamp((lampV.dot(fwdV)-.72)/.28,0,1),2))}if(U.sunOn.value){fwdV.normalize();g=Math.max(g*.2,Math.pow(clamp((U.sun.value.dot(fwdV)-.70)/.30,0,1),2))}L.exp.value=mix(L.exp.value,expBase*(1.16-.36*g),1-Math.exp(-dt*(g>.4?2.6:1.3)));assets.lodD=Q.lodD*clamp(46/camera.fov,1,3);L.drops.value=V.film||V.rp||V.tvw||V.kk||S.mode==='cpu'?0:WEATHER[wx_].drops;U.sz.value=z;if(sun.visible){sun.position.copy(camera.position).addScaledVector(U.sun.value,390);const f=U.sun.value.dot(fwdV);sunV.copy(sun.position).project(camera);const e=Math.max(Math.abs(sunV.x),Math.abs(sunV.y));L.ray.value.set(sunV.x*.5+.5,.5-sunV.y*.5,f>0?clamp((1.6-e)/.6,0,1):0)}else L.ray.value.z=0;
   if(breath.visible){const P_=breath.userData.p,F_=breath.userData.f;all.forEach((p,i)=>{if(p===me()&&!V.film&&!V.rp&&!V.tvw){P_.setXYZW(i,camera.position.x-Math.sin(yaw)*.32,camera.position.y-.22,camera.position.z-Math.cos(yaw)*.32,p.idle);F_.setXYZW(i,-Math.sin(yaw)*.8,-.1,-Math.cos(yaw)*.8,.30);return}const b=p.body,h=R.ix.Head,q=qmul(b.Q(h),[R.ibq[h*4],R.ibq[h*4+1],R.ibq[h*4+2],R.ibq[h*4+3]]),f=qrot(q,[0,0,1]),c=b.P(h);P_.setXYZW(i,c[0]+f[0]*.17,c[1]+.035,c[2]+f[2]*.17,p.idle);F_.setXYZW(i,f[0],f[1]*.5,f[2],.24+p.tw*.05)});P_.needsUpdate=F_.needsUpdate=true}}
 const vpM=new T.Matrix4();
 function track(){camera.updateMatrixWorld();U.pvp.value.copy(U.vp.value);U.vp.value.copy(vpM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));if(skipV){skipV=0;U.pvp.value.copy(U.vp.value)}}
@@ -632,7 +632,8 @@ async function gauge(){if(!auto||!renderer.backend.gl)return;const gl=renderer.b
   let ms=run();if(ms>34&&tier>0){tier=0;Q=TIERS[0];setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);buildPost();resize();flushSize();run();ms=run()}
   if(ms>13){dprK=clamp(Math.sqrt(13/ms),.62,1);applyScale()}Gv.ms=ms;camera.userData.f=0}
 let oops=0;
-function loop(now){const raw=now-last;last=now;if(window.__freeze)return;
+/* Battery: phones with fast screens are held to 60 pictures a second, the menu flyover to 30, and a paused game barely draws at all */
+function loop(now){if(coarse&&!V.fast_){const g=now-last;if(g>=0&&g<(paused?95:S.mode==='menu'||S.mode==='over'?27:10.5))return}const raw=now-last;last=now;if(window.__freeze)return;
   // even out frame times: animate by the average pace and pay back any drift gradually
   const rw=Math.min(.05,raw/1000||.016);dtS=Math.abs(rw-dtS)>.02?rw:mix(dtS,rw,.12);debt=clamp(debt+rw-dtS,-.03,.03);const pay=debt*.08;debt-=pay;const dt=Math.max(.002,dtS+pay);
   flushSize();try{if(paused){adapt(dt);lights()}else tick(dt);markers();track();oops=0}catch(e){console.error(e);if(++oops>20&&S.G&&S.mode!=='menu'&&S.mode!=='over'){oops=0;V.film=false;V.rp=null;PH.clear();BL.on=false;clearHit();S.newPlay()}}
