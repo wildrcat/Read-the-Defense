@@ -1,4 +1,5 @@
 // Read the Defense: first person. Boot, camera, choreography, interface and quality control.
+import {VN,VENUES} from './venue.js';
 import * as T from 'three/webgpu';
 import {ExtendedSRGBColorSpace,ExtendedSRGBColorSpaceImpl} from 'three/addons/math/ColorSpaces.js';
 import {texture,vec2,vec3,float,uv,uniform,normalMap,smoothstep,abs,equirectUV,normalWorldGeometry,mix as tmix,length,pmremTexture} from 'three/tsl';
@@ -14,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='1.4';
+const VERSION='1.5';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -28,7 +29,7 @@ const auto=qs.get('q')==null&&(saved==null||saved==='auto');
 let tier=qs.get('q')!=null?+qs.get('q'):saved!=null&&saved!=='auto'?+saved:(coarse||small)?1:2;tier=clamp(tier|0,0,2);
 let Q=TIERS[tier]
 /* ---------- loading with real progress ---------- */
-const FILES={rig:['player.json',1341],off:['p_off.webp',360],def:['p_def.webp',339],nor:['p_nor.webp',337],orm:['p_orm.webp',148],faces:['faces.webp',205],knit:['knit.webp',44],mask:['p_mask.webp',39],turf:['turf.webp',294],turfN:['turf_n.webp',661],noise:['noise.png',410],crowd:['crowd.webp',310],people:['staff3d.json',211],side3:['side3d.json',337],cheer:['cheer.json',636],side:['side.webp',199],ref:['ref.webp',80],coach:['coach.webp',150],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',27],skGold:['s_gold.webp',10],skGold2:['s_gold2.webp',7],skGrey:['s_grey.webp',11],skStar:['s_star.webp',12],skStorm:['s_storm.webp',20]};
+const FILES={rig:['player.json',1341],off:[VN.off,360],def:['p_def.webp',339],nor:['p_nor.webp',337],orm:['p_orm.webp',148],faces:['faces.webp',205],knit:['knit.webp',44],mask:['p_mask.webp',39],turf:['turf.webp',294],turfN:['turf_n.webp',661],noise:['noise.png',410],crowd:['crowd.webp',310],people:['staff3d.json',211],side3:['side3d.json',337],cheer:['cheer.json',636],side:['side.webp',199],ref:['ref.webp',80],coach:['coach.webp',150],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',27],skGold:['s_gold.webp',10],skGold2:['s_gold2.webp',7],skGrey:['s_grey.webp',11],skStar:['s_star.webp',12],skStorm:['s_storm.webp',20]};
 const total=Object.values(FILES).reduce((a,b)=>a+b[1],0);let got=0;const prog=(t,f)=>{$('ld').style.width=(f*100).toFixed(1)+'%';$('lt').textContent=t};
 async function grab(k){const r=await fetch('a/'+FILES[k][0]);if(!r.ok)throw new Error('Could not load '+FILES[k][0]);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Loading the stadium',Math.min(1,got/total)*.7)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(!FILES[k][0].endsWith('.json'))return o.buffer;const J=JSON.parse(new TextDecoder().decode(o));if(!J.b64)return J;const bs=atob(J.b64),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);return u.buffer}
 async function img(buf,type,srgb,rep,maxS){const b=await createImageBitmap(new Blob([buf],{type}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...(maxS?{resizeWidth:maxS,resizeHeight:maxS,resizeQuality:'high'}:{})});const t=new T.Texture(b);t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=coarse?4:8;if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t}
@@ -36,7 +37,7 @@ let side,gear,tracks,props,towels,net,crew,kick,conf,sky,sun,snowfall,breath,env
 const W=S; // simulation namespace (live bindings)
 let canHdr=false,wantHdr=false;
 async function boot(){
-  await Promise.race([Promise.all(['700 40px "Saira Condensed"','500 40px "Saira Condensed"','800 40px "Saira Condensed"'].map(f=>document.fonts.load(f,'SUMMIT 0123456789'))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+  await Promise.race([Promise.all(['700 40px "Saira Condensed"','500 40px "Saira Condensed"','800 40px "Saira Condensed"'].map(f=>document.fonts.load(f,'SUMMIT PRAIRIE 0123456789'))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
   const b=Object.fromEntries(await Promise.all(Object.keys(FILES).map(async k=>[k,await grab(k)])));
   await loadRig(b.rig);const ts=Q.tex<2048?Q.tex:0;
   [tx.off,tx.def,tx.nor,tx.orm,tx.mask,tx.turf,tx.turfN,tx.noise,tx.crowd,tx.side,tx.ball,tx.ballN,tx.faces,tx.knit,tx.ref,tx.coach]=await Promise.all([img(b.off,'image/webp',1,0,ts),img(b.def,'image/webp',1,0,ts),img(b.nor,'image/webp',0,0,ts),img(b.orm,'image/webp',0,0),img(b.mask,'image/webp',0,0),img(b.turf,'image/webp',1,1),img(b.turfN,'image/webp',0,1),img(b.noise,'image/png',0,1),img(b.crowd,'image/webp',1,0),img(b.side,'image/webp',1,0),img(b.ball,'image/webp',1,0),img(b.ballN,'image/webp',0,0),img(b.faces,'image/webp',1,0),img(b.knit,'image/webp',0,1),img(b.ref,'image/webp',1,0),img(b.coach,'image/webp',1,0)]);
@@ -441,13 +442,13 @@ function event(e,k){
     if(k==='pick'||k==='tip'||k==='inc'){A.hit(180,.4,.07);A.roar(.12,.25);U.hype.value=.1}if(k==='pick'||k==='fum')setTimeout(A.whistle,300);
     board()}}
 function board(){const G=S.G,{ctx:g,tex}=stad.board,td=S.mode==='done'&&S.P.kind==='td',F=(w,s)=>g.font=`${w} ${s}px "Saira Condensed","Arial Narrow",Arial,sans-serif`,t=(s,x,y,z,c,a='center')=>{F(500,z);g.fillStyle=c;g.textAlign=a;g.fillText(s,x,y)},op=G.opp.toUpperCase();g.fillStyle='#070a12';g.fillRect(0,0,1024,640);g.textBaseline='middle';
-  g.fillStyle='#4d0f1c';g.fillRect(0,0,506,300);g.fillStyle='#b9560f';g.fillRect(518,0,506,300);t('SUMMIT',253,62,78,'#fff');t(op,771,62,op.length>8?62:78,'#fff');t(G.us,253,196,190,'#fff');t(themShown(),771,196,190,'#fff');
+  g.fillStyle=VN.css;g.fillRect(0,0,506,300);g.fillStyle='#b9560f';g.fillRect(518,0,506,300);t(VN.NAME,253,62,78,'#fff');t(op,771,62,op.length>8?62:78,'#fff');t(G.us,253,196,190,'#fff');t(themShown(),771,196,190,'#fff');
   t(td?'TOUCHDOWN':G.poss==='them'?op+' BALL':S.ord(G.down)+' & '+(G.yl+G.togo>=100?'GOAL':G.togo),512,408,td?170:150,'#ffe9c4');g.fillStyle='#1a2233';g.fillRect(0,510,1024,130);t(qName(G.q)+'  '+S.clockText(G.t),44,578,86,'#9fc6e6','left');t(S.spotName(G.yl).toUpperCase(),980,578,72,'#9fc6e6','right');tex.needsUpdate=true}
 const qName=q=>q>4?'OT':'Q'+q,themShown=()=>S.mode==='cpu'&&V.cpu&&!V.cpu.done?V.cpu.th0:S.G.them;
 /* ---------- camera ---------- */
 const filmFrom=new T.Vector3(),tmpV=new T.Vector3();
-function cameraStep(dt){const P=S.P,m=S.mode,asp=camera.aspect,port=asp<1;U.cam.value.copy(camera.position);if(V.rv){viewCam(dt,port);return}
-  if(m==='menu'||m==='over'){const t=V.t*.05;camera.position.set(-6.5+Math.sin(t)*2.5,1.25,3.1+Math.cos(t)*.8);camera.lookAt(port?-1.2:1.0,port?.9:1.35,-1.5);setFov(port?56:38);L.foc.value=camera.position.distanceTo(tmpV.set(pl.ol[1].x,1.2,pl.ol[1].z));L.helmet.value=0;L.blur.value=.2;return}
+function cameraStep(dt){const P=S.P,m=S.mode,asp=camera.aspect,port=asp<1;U.cam.value.copy(camera.position);if(V.aer){V.aer=0;U.fogK.value=WEATHER[wx_].fogK}if(V.rv){viewCam(dt,port);return}
+  if(m==='menu'||m==='over'){if(m==='menu'&&VN.id==='prairie'&&!qs.has('nofly')){const t=V.t*.035+2.45,z=stad.group.position.z;camera.position.set(Math.sin(t)*206,port?150:112,z+Math.cos(t)*206);camera.lookAt(0,port?-4:12,z);setFov(port?62:42);L.helmet.value=0;L.blur.value=0;L.foc.value=200;camera.userData.f=0;U.fogK.value=WEATHER[wx_].fogK*.22;V.aer=1;return}const t=V.t*.05;camera.position.set(-6.5+Math.sin(t)*2.5,1.25,3.1+Math.cos(t)*.8);camera.lookAt(port?-1.2:1.0,port?.9:1.35,-1.5);setFov(port?56:38);L.foc.value=camera.position.distanceTo(tmpV.set(pl.ol[1].x,1.2,pl.ol[1].z));L.helmet.value=0;L.blur.value=.2;return}
   if(V.rp){const q=V.rp,p=all[q.fi].rc,b=ball.position,u=(q.t-q.t0)/(q.t1-q.t0),ty=Math.max(.45,p[1]*.86),k=q.f?1-Math.exp(-dt*7):1;q.f=q.f||[p[0],ty,p[2]];q.f[0]+=(p[0]-q.f[0])*k;q.f[1]+=(ty-q.f[1])*k;q.f[2]+=(p[2]-q.f[2])*k;const a=q.ang+q.spin*(u-.5),d=q.d*(1.06-.20*u);camera.position.set(q.f[0]+Math.sin(a)*d,Math.max(.35,q.h),q.f[2]+Math.cos(a)*d);camera.lookAt(q.f[0],q.f[1]+(port?.1:.05),q.f[2]);setFov(port?50:34);camera.userData.f=0;L.foc.value=camera.position.distanceTo(tmpV.set(p[0],p[1],p[2]));L.helmet.value=0;L.blur.value=.45;return}
   if(V.film){const f=P.car||(P.scr||P.kind==='sack'?{x:P.qb.x,y:Math.max(4,P.qb.y)}:null)||P.ball?.to||{x:0,y:8},d=port?31:23,h=port?22:14.5;const cy=clamp(f.y,6,28)*.5;camera.position.set(wx(f.x)*.18,h,wz(-9)+d*.45);camera.lookAt(wx(f.x)*.28,0,wz(cy+4));setFov(port?62:50);camera.userData.f=0;L.helmet.value=0;L.blur.value=.25;return}
   if(m==='cpu'){const t=V.cpu.t*.045-.55,z=stad.group.position.z;camera.position.set(Math.sin(t)*34,43,z+Math.cos(t)*60);camera.lookAt(0,-6,z-12);setFov(port?66:50);camera.userData.f=0;L.helmet.value=0;L.blur.value=.2;return}
@@ -655,11 +656,15 @@ let walkN=0;function walkOut(){A.audioOn();const aw=season.wk%2===0;X.setAway(aw
 function entrance(aw){A.tunnel(false);if(aw){A.boo(.75);A.level(1.2,.2);X.pa([X.opp(S.G.opp)+'_hi','his'],.6)}else{A.storm(.75);X.music('hymn',{delay:.4});X.pa(['hi1','hi2'],1.6)}setTimeout(()=>{if(S.mode==='pre')A.level(aw?.8:.5,1.5)},5200)}
 $('play').onclick=()=>window.__freeze?begin():walkOut();
 /* settings: the same panel from the menu and in the middle of a game. The game holds still while it is open, and every choice shows at once behind it */
+/* a stadium is built into every shader on the page, so changing it loads the game again */
+function pickVenue(k){if(k===VN.id)return;let ok=true;try{localStorage.setItem('rtd-venue',k);ok=localStorage.getItem('rtd-venue')===k}catch(e){ok=false}if(!ok){$('sw').textContent='This browser blocked saving the choice';return}$('load').hidden=false;$('over').hidden=true;$('set').hidden=true;prog('Going to '+VENUES[k].name+' Stadium',.04);setTimeout(()=>location.reload(),60)}
+$('hn').textContent=VN.name;document.querySelector('.tm.h').style.background=`linear-gradient(${VN.hud})`;
 const keepS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},inGame=()=>S.mode!=='menu'&&S.mode!=='over';let byT=true,qLen=300;try{byT=localStorage.getItem('rtd-teams')!=='';const q=+localStorage.getItem('rtd-qtr');if([120,180,300].includes(q))qLen=q}catch(e){}S.setTeams(byT);S.setQtr(qLen);
 let sound=true,tough=1,show_=true;try{show_=localStorage.getItem('rtd-show')!==''}catch(e){}X.enable(show_);try{const t=localStorage.getItem('rtd-tough');if(t!=null)tough=clamp(+t|0,0,2)}catch(e){}S.setTough(tough);const SETS={
   gw:{o:()=>[['','Random'],...Object.keys(WEATHER).map(k=>[k,WEATHER[k].name.replace(' night','')])],v:()=>wantW&&WEATHER[wantW]?wantW:'',set:k=>{wantW=k||null;try{localStorage.setItem('rtd-weather',k)}catch(e){}busy('Changing the weather',()=>{setWeather(pickWeather());played=false;cut();ui()})}},
   gq:{o:()=>[['auto','Auto'],...TIERS.map((t,i)=>[String(i),t.name])],v:()=>String(saved??'auto'),set:k=>{saved=k;try{localStorage.setItem('rtd-quality',k)}catch(e){}const t=k==='auto'?((coarse||small)?1:2):+k;busy('Changing graphics',()=>{setTier(t);optUi();$('sw').textContent=TIERS[tier].name+' graphics on'})}},
   gd:{o:()=>S.tough.map((n,i)=>[String(i),n]),v:()=>String(tough),set:k=>{tough=+k;S.setTough(tough);try{localStorage.setItem('rtd-tough',k)}catch(e){}}},
+  gs_:{o:()=>Object.values(VENUES).map(v=>[v.id,v.label]),v:()=>VN.id,set:k=>pickVenue(k)},
   gt:{o:()=>[['1','By team'],['','All even']],v:()=>byT?'1':'',set:k=>{byT=!!k;S.setTeams(byT);keepS('rtd-teams',k);nextUp();$('sw').textContent=inGame()?'Starts next game':''}},
   gl:{o:()=>[['120','2 min'],['180','3 min'],['300','5 min']],v:()=>String(qLen),set:k=>{qLen=+k;S.setQtr(qLen);keepS('rtd-qtr',k);$('sw').textContent=inGame()?'Starts next game':''}},
   gv:{o:()=>[['','First person'],['tv','TV camera']],v:()=>V.tv?'tv':'',set:k=>setView(k==='tv')},
@@ -668,9 +673,10 @@ let sound=true,tough=1,show_=true;try{show_=localStorage.getItem('rtd-show')!=='
   gs:{o:()=>[['1','On'],['','Off']],v:()=>sound?'1':'',set:k=>{sound=!!k;A.audioOn();A.mute(!sound)}}};
 for(const id in SETS){const D=SETS[id];$(id).innerHTML=D.o().map(([k,n])=>`<button role="radio" data-k="${k}">${n}</button>`).join('');$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){D.set(b.dataset.k);optUi()}})}
 function optUi(){for(const id in SETS){const v=SETS[id].v();for(const b of $(id).children)b.setAttribute('aria-checked',String(b.dataset.k===v))}}
+optUi();
 const settings=on=>{paused=on;$('set').hidden=!on;$('oh').hidden=!canHdr;$('sw').textContent=(renderer?.backend?.isWebGPUBackend?'WebGPU':'WebGL')+', '+TIERS[tier].name+', '+Math.round(1/dtS)+' fps';V.stickOff?.();drag=aim=null;$('pow').hidden=true;optUi();$('sr').textContent=S.mode==='menu'||S.mode==='over'?'Done':'Resume';if(on)$('sr').focus({preventScroll:true});last=performance.now();settle=0};
 press_('cog',()=>settings(true));$('mset').onclick=()=>settings(true);if($('ver'))$('ver').textContent='v'+VERSION;$('sr').onclick=()=>settings(false);optUi();
-$('copy').onclick=()=>{const G=S.G,s=`Read the Defense, week ${G.wk}: Summit ${G.us}, ${G.opp} ${G.them}. ${G.cmp}/${G.att}, ${G.yds} yards, ${G.td} TD, rating ${S.rating(G).toFixed(0)}.`;try{navigator.clipboard.writeText(s).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent='Copy blocked')}catch(e){$('copy').textContent='Copy blocked'}};
+$('copy').onclick=()=>{const G=S.G,s=`Read the Defense, week ${G.wk}: ${VN.name} ${G.us}, ${G.opp} ${G.them}. ${G.cmp}/${G.att}, ${G.yds} yards, ${G.td} TD, rating ${S.rating(G).toFixed(0)}.`;try{navigator.clipboard.writeText(s).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent='Copy blocked')}catch(e){$('copy').textContent='Copy blocked'}};
 const WKS=10,rec_=()=>season.w+' and '+season.l;
 function nextUp(){$('best').textContent=`Week ${season.wk} of ${WKS}, ${season.wk%2?'home against':'on the road at'} ${S.OPP[(season.wk-1)%S.OPP.length]}. `+(season.w+season.l?'You are '+rec_()+'. ':'')+S.scout(S.OPP[(season.wk-1)%S.OPP.length])}
 function over(){S.setMode('over');cut();const G=S.G,win=G.us>G.them,last=season.wk>=WKS;season[win?'w':'l']++;$('ot').textContent=(win?'You win, ':'You lose, ')+Math.max(G.us,G.them)+' to '+Math.min(G.us,G.them);$('intro').hidden=true;$('stats').hidden=false;$('stats').innerHTML=[[G.cmp+'/'+G.att,'Passing'],[G.yds,'Yards'],[G.td+' / '+G.int,'TD / INT'],[S.rating(G).toFixed(0),'Rating']].map(a=>`<div><b>${a[0]}</b>${a[1]}</div>`).join('');

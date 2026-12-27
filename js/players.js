@@ -4,6 +4,7 @@ import {Fn,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeomet
 import {R,Body,POSE,newPose,copyPose,sample,blend,fingers,qmul,qax,qinv,qrot,spring} from './rig.js';
 import {clamp,mix,dist} from './sim.js';
 import {readPts,NP} from './phys.js';
+import {VN} from './venue.js';
 export const YD=.9144;
 const ang=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 /* one sheet holds the block numerals (top) and every nameplate (below). Red: fill. Blue: outline. */
@@ -38,7 +39,7 @@ export function makeAssets(tx,q){
     const fc=num.w,face=texture(tx.faces,vec2(fc.mod(4).add(tclamp(huv.x,.004,.996)).div(4),float(1).sub(floor(fc.div(4))).add(tclamp(huv.y,.004,.996)).div(2))).grad(vec2(huv.x.dFdx().div(4),huv.y.dFdx().div(2)),vec2(huv.x.dFdy().div(4),huv.y.dFdy().div(2))).rgb;
     const body=alb.rgb.mul(tmix(vec3(1),skin,isSkin.mul(float(1).sub(over))));
     let c=select(isHead,face,tmix(body,glove,over));
-    const C1=team==='off'?vec3(.82,.81,.78):vec3(.82,.81,.78),C2=team==='off'?vec3(.075,.005,.012):vec3(.48,.095,.006),jersey=clothy.and(isSkin.lessThan(.1)).and(P.y.greaterThan(1.0)),nm=ink.mul(select(jersey,1,0));
+    const C1=team==='off'?vec3(.82,.81,.78):vec3(.82,.81,.78),C2=team==='off'?vec3(...VN.num):vec3(.48,.095,.006),jersey=clothy.and(isSkin.lessThan(.1)).and(P.y.greaterThan(1.0)),nm=ink.mul(select(jersey,1,0));
     c=tmix(tmix(c,C2,nm.x),C1,nm.y);
     // skin glows a little where it turns away from you; cloth soaks and darkens on the shoulders first
     const nv=tclamp(normalView.z,0,1),grz=float(1).sub(nv),sk=isSkin.mul(float(1).sub(over)),soak=smoothstep(1.05,1.5,P.y).mul(.16).add(.17).mul(uWet);
