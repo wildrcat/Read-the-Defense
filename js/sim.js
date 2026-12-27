@@ -19,49 +19,93 @@ export const scout=o=>{if(!byTeam)return'';const t=TEAM[o],k=Object.keys(NAMES),
 const TOUGH=[{n:'Rookie',v:.97,lag:.06,read:.07,rush:.5,juke:1.25,hands:.86,lv:-1},{n:'Pro',v:1.03,lag:-.03,read:-.03,rush:-.15,juke:.95,hands:1,lv:0},{n:'All-Pro',v:1.05,lag:-.05,read:-.05,rush:-.35,juke:.72,hands:1.14,lv:3}];
 let D_=TOUGH[1];export const tough=TOUGH.map(t=>t.n),setTough=i=>{D_=TOUGH[i]||TOUGH[1]};
 export const setG=g=>{G=g},setMode=m=>{mode=m};
-/* Playbook, drawn strong side right. Order: X, slot, tight end, Z, back. s = stops at the end */
+/* ---------------- the playbook ----------------
+   A route tree in yards from where the man lines up: first number toward his own sideline (negative is inside), second is depth. 's' means he stops there.
+   A play is a formation, one route for each man, what it is built to beat, and who the quarterback reads */
+const RT={
+ go:[[.6,12],[.8,40]],seam:[[0,40]],bend:[[0,10],[-4.5,30]],fade:[[2.4,8],[4,36]],
+ hitch:[[0,6.2],[-.7,5],'s'],curl:[[0,12.5],[-1.8,10.6],'s'],back:[[0,15.6],[3,12.8],'s'],stop:[[0,9],[-.4,8],'s'],
+ qout:[[0,4.4],[8,5.4]],out:[[0,11.4],[9,12]],slant:[[0,2.8],[-10,12.4]],in5:[[0,5.2],[-14,6]],dig:[[0,12],[-26,13]],basic:[[0,10],[-24,11]],
+ post:[[0,12],[-11,34]],skinny:[[0,8],[-5.5,29]],corner:[[0,10.5],[11,20.5]],corner7:[[0,7.6],[10,16.5]],
+ sluggo:[[0,3],[-2.6,6],[-1,11],[-.4,40]],outup:[[0,5.4],[3.4,6.4],[4,40]],pcorner:[[0,10],[-3,14],[6,27]],
+ drag:[[-3,2.4],[-32,5.4]],under:[[-3,2],[-32,4.4]],over:[[-2.6,4],[-32,6.6]],cross:[[-1.5,7.5],[-28,18.5]],deep:[[-1,13],[-30,21]],
+ stick:[[0,5.8],[1.3,5.6],'s'],sit:[[-1,5.4],[-2.2,5.2],'s'],spot:[[-3.6,4.6],[-6.4,5.8],'s'],hook:[[-1.5,9],[-2.6,8.2],'s'],
+ flat:[[3,1.4],[14,4]],arrow:[[6,2],[15,3.4]],whip:[[-3,3.6],[-3.4,4.4],[8,5.4]],wheel:[[5,1],[9,6],[10.5,36]],
+ bubble:[[1.2,-1.3],[7,-1],[12,3]],stalk:[[0,1.8],[0,2.2],'s'],
+ // he reads it himself: sits down in the window against zone, breaks away from his man against man
+ choice:[[0,5.8],[1.1,5.6],'s'],option:[[0,6.4],[-.6,6],'s']};
+const MANS={choice:[[0,5.6],[9,7]],option:[[0,6.2],[-13,8.4]],stick:[[0,5.6],[8,6.4]],spot:[[-3.6,4.6],[-14,7]],hitch:[[0,5.6],[-7,10]]};
+// the back, from beside the quarterback. Positive is the strong side
+const BK={swing:[[7,-2.6],[17,1.2]],wing:[[-6,-3.4],[-17,.6]],check:[[1,1],[0,4.6],'s'],flat:[[8,-.6],[21,3.2]],wflat:[[-5,-1],[-19,3]],angle:[[7.4,.4],[-7,9.6]],wheel:[[13,-1],[19,7],[20.4,38]],over:[[0,1],[-3,6.2],'s'],leak:[[-1,1.6],[-9,5.4]]};
+const FM={ // X, slot, tight end, Z, and the back when he is split out
+ doubles:[-18,-9,6.4,18],trips:[-18,11.6,6.4,18],bunch:[-18,10.2,8.4,12],stack:[-16.4,-14.4,6.4,18],tight:[-11,-7.4,6.2,11],empty:[-18,-9.6,6.4,18,12.2],slot:[-18,-10.5,-6.2,18]};
+const PB=(n,f,r,b,d,read)=>({n,f,r,b,d,read});
+/* b: what it beats, measured: each play was run against every coverage and these are the ones it gained most on. 2 two deep, 3 three deep, 4 four deep, m man, b blitz. d: 1 quick, 2 medium, 3 deep shot, 0 goal line only */
 export const PLAYS=[
-['Four verticals',[[-18,0],[-18,40]],[[-8,0],[-8,40]],[[7,0],[8,40]],[[18,0],[18,40]],[[3,-5],[2,1],[0,4],'s']],
-['Smash',[[-18,0],[-18,6],[-17,5],'s'],[[-8,0],[-8,11],[-19,22]],[[7,0],[7,11],[18,22]],[[18,0],[18,6],[17,5],'s'],[[3,-5],[1,1],[0,5],'s']],
-['Mesh',[[-18,0],[-18,12],[-7,28]],[[-9,0],[-7,5],[18,6.5]],[[7,0],[5,3.5],[-18,5]],[[18,0],[18,40]],[[3,-5],[11,-1],[20,2]]],
-['Flood',[[-18,0],[-18,13],[4,14]],[[-8,0],[-6,4],[14,5]],[[7,0],[8,11],[22,13]],[[18,0],[18,40]],[[3,-5],[11,-1],[21,3]]],
-['Slant and flat',[[-18,0],[-18,3],[-3,13]],[[-10,0],[-12,2],[-22,4]],[[8,0],[10,2],[21,4]],[[18,0],[18,3],[3,13]],[[3,-5],[6,2],[-4,8]]],
-['Dagger',[[-18,0],[-18,14],[6,15]],[[-8,0],[-6,40]],[[7,0],[4,4],[-14,5.5]],[[18,0],[18,15],[21,12],'s'],[[3,-5],[11,-1],[20,2]]],
-['All curls',[[-18,0],[-18,11],[-17,9],'s'],[[-8,0],[-8,8],[-7,6.5],'s'],[[7,0],[6,8],[5,6.5],'s'],[[18,0],[18,11],[17,9],'s'],[[3,-5],[11,-2],[21,2]]],
-['Post wheel',[[-18,0],[-18,11],[-5,28]],[[-8,0],[-8,6],[-22,7.5]],[[6,0],[4,5],[1,6],'s'],[[18,0],[18,11],[-4,13]],[[4,-5],[13,-1],[18,6],[19,40]]],
-['Stick',[[-18,0],[-18,40]],[[-8,0],[-10,2],[-21,3.5]],[[7,0],[7,6],[9,6],'s'],[[18,0],[18,6],[4,12]],[[3,-5],[0,1],[-5,5],'s']],
-['Spacing',[[-18,0],[-17,5],[-11,6],'s'],[[-8,0],[-6,5],[-4,6],'s'],[[7,0],[5,4],[3,5],'s'],[[18,0],[18,7],[13,6],'s'],[[3,-5],[11,-1],[21,3]]],
-['Y cross',[[-18,0],[-18,13],[-20,12],'s'],[[-8,0],[-9,10],[-2,30]],[[7,0],[4,7],[-20,17]],[[18,0],[18,40]],[[3,-5],[11,-1],[20,2]]],
-['Levels',[[-18,0],[-16,4],[12,6]],[[-8,0],[-8,11],[16,12.5]],[[7,0],[8,40]],[[18,0],[18,15],[14,13],'s'],[[3,-5],[-2,1],[-8,4]]],
-['Drive',[[-18,0],[-18,40]],[[-8,0],[-8,11],[10,13]],[[7,0],[7,9],[19,20]],[[18,0],[15,3],[-18,5]],[[3,-5],[11,-1],[20,2]]],
-['Shallow',[[-18,0],[-14,3],[20,5]],[[-8,0],[-8,14],[6,15]],[[7,0],[7,9],[16,24]],[[18,0],[18,11],[17,9],'s'],[[3,-5],[-9,-1],[-20,3]]],
-['Double post',[[-18,0],[-18,12],[-7,32]],[[-8,0],[-8,10],[1,30]],[[7,0],[8,5],[20,6]],[[18,0],[18,14],[16,12],'s'],[[3,-5],[1,1],[0,4],'s']],
-['Sail',[[-18,0],[-18,11],[-4,28]],[[-8,0],[-5,5],[10,9],'s'],[[7,0],[8,10],[23,14]],[[18,0],[18,40]],[[3,-5],[12,-1],[22,2]]],
-['Corner post',[[-18,0],[-18,11],[-13,15],[-20,30]],[[-8,0],[-8,6],[3,8]],[[7,0],[7,10],[2,28]],[[18,0],[18,8],[16,7],'s'],[[3,-5],[11,-1],[20,2]]],
-['Out and up',[[-18,0],[-18,6],[-22,7],[-22,38]],[[-8,0],[-8,10],[-7,8.5],'s'],[[7,0],[4,4],[-12,6]],[[18,0],[18,6],[22,7],[22,38]],[[3,-5],[1,1],[1,5],'s']],
-['Hank',[[-18,0],[-18,8],[-17,6.5],'s'],[[-8,0],[-10,2],[-21,3]],[[7,0],[2,5],[0,6],'s'],[[18,0],[18,8],[17,6.5],'s'],[[3,-5],[11,-1],[21,3]]],
-['Texas',[[-18,0],[-18,40]],[[-8,0],[-8,11],[-19,20]],[[7,0],[8,13],[22,14]],[[18,0],[18,40]],[[3,-5],[9,-1],[-3,9]]],
-['Scissors',[[-18,0],[-18,9],[-5,28]],[[-8,0],[-8,8],[-22,25]],[[7,0],[5,5],[3,6],'s'],[[18,0],[18,11],[17,9],'s'],[[3,-5],[11,-1],[21,2]]],
-['Deep out',[[-18,0],[-18,13],[-24,13]],[[-8,0],[-7,7],[-5,6],'s'],[[7,0],[7,40]],[[18,0],[18,13],[24,13]],[[3,-5],[-2,1],[-6,5]]],
-['Slot fade',[[-18,0],[-18,5],[-17,4],'s'],[[-8,0],[-12,8],[-21,34]],[[7,0],[11,8],[21,34]],[[18,0],[18,5],[17,4],'s'],[[3,-5],[1,1],[0,6],'s']],
-['Screen look',[[-18,0],[-18,40]],[[-8,0],[-6,4],[12,7]],[[7,0],[8,40]],[[18,0],[17,1],[12,-1],'s'],[[3,-5],[-8,-4],[-14,1]]]];
+PB('Stick','trips',['slant','qout','choice','go','wing'],'b',1,'Watch the outside linebacker. He widens, hit the stick. He sits, throw the out.'),
+PB('Slant flat','doubles',['slant','arrow','arrow','slant','check'],'3',1,'The flat defender decides it. He chases the flat, throw the slant behind him.'),
+PB('Double slants','doubles',['slant','slant','stick','slant','swing'],'34',1,'Inside slant first. If a linebacker jumps it, the outside slant is right behind.'),
+PB('Hitch seam','doubles',['hitch','seam','seam','hitch','check'],'3',2,'Look the middle safety off, then throw the other seam.'),
+PB('Quick outs','doubles',['qout','seam','qout','qout','check'],'34b',1,'Corners are backing up. Ball out before the receiver turns.'),
+PB('All hitches','doubles',['hitch','hitch','hitch','hitch','check'],'4',1,'Take the man with the softest corner.'),
+PB('Snag','bunch',['basic','corner7','flat','spot','wing'],'4b',1,'Corner, flat, then the snag settling inside. One defender cannot cover all three.'),
+PB('Spacing','bunch',['curl','stick','sit','flat','over'],'4m',1,'Five men across the field at five yards. Find the window between linebackers.'),
+PB('Bubble','trips',['hitch','bubble','stalk','stalk','wing'],'4mb',1,'Count them. Three on three out there, throw it now.'),
+PB('Smash','doubles',['hitch','corner','corner','hitch','check'],'3',2,'Read the corner. He sinks, take the hitch. He sits, throw the corner route over him.'),
+PB('Smash divide','trips',['hitch','corner','bend','hitch','wing'],'2',2,'Tight end splits the safeties. If they squeeze him, the corner route is open outside.'),
+PB('China','doubles',['in5','corner','corner','in5','swing'],'3',2,'Corner route over the top, quick in underneath the flat man.'),
+PB('Curl flat','doubles',['curl','arrow','arrow','curl','over'],'mb',2,'Flat defender again. He runs with the flat, the curl is behind him.'),
+PB('Hank','doubles',['curl','flat','hook','curl','swing'],'4mb',2,'Tight end over the ball first, then curl to flat.'),
+PB('Drive','trips',['post','basic','flat','drag','wing'],'4',2,'Drag underneath, dig behind it. Throw off the linebacker.'),
+PB('Shallow cross','doubles',['drag','basic','seam','curl','wing'],'34',2,'Shallow to the dig coming in behind it.'),
+PB('Levels','trips',['go','basic','corner','in5','wing'],'b',2,'Low in route pulls the linebackers up. The dig is over their heads.'),
+PB('Mesh','doubles',['corner','over','under','curl','swing'],'mb',2,'Two men rub off each other underneath. Against man, one runs free.'),
+PB('Mesh wheel','doubles',['post','over','under','go','wheel'],'b',2,'Wheel first if a linebacker has the back. Then the mesh.'),
+PB('Mesh sit','bunch',['drag','sit','corner','over','swing'],'34',2,'Man, take the crosser. Zone, the sit route in the middle.'),
+PB('Y cross','doubles',['go','wheel','cross','dig','check'],'2m',2,'Tight end across the field behind the linebackers.'),
+PB('Dagger','slot',['dig','seam','drag','back','swing'],'34',2,'The seam takes the safety away. The dig comes in underneath him.'),
+PB('Sail','trips',['post','out','flat','go','wing'],'2',2,'Three levels on one side. Out route behind the flat man, in front of the corner.'),
+PB('Flood','doubles',['deep','drag','corner','go','flat'],'23',2,'Deep, middle, flat, all on the strong side. Take the first one open from the top down.'),
+PB('Flood switch','bunch',['basic','corner','flat','go','wing'],'4b',2,'Corner route in the hole between the flat and the deep third.'),
+PB('Comebacks','doubles',['back','bend','drag','back','swing'],'3',2,'He sells deep, then comes back to you at thirteen. Throw it as he turns.'),
+PB('Mills','slot',['post','basic','drag','out','swing'],'4',3,'The dig is bait. The safety steps up on it, the post is over his head.'),
+PB('Scissors','trips',['dig','post','corner','stop','wing'],'3',3,'Corner and post cross. The safeties cannot trade them off cleanly.'),
+PB('Yankee','tight',['post','flat','arrow','deep','check'],'4',3,'Two men, two deep routes. Safety takes the crosser, throw the post.'),
+PB('Four verticals','doubles',['go','seam','seam','go','check'],'23',3,'One safety, two seams. Hold him with your eyes and throw the other one.'),
+PB('Trips verticals','trips',['go','seam','bend','go','over'],'2m',3,'The inside man bends to the empty middle if there are two safeties.'),
+PB('Middle read','doubles',['curl','bend','in5','go','swing'],'m',3,'Two safeties split wide. The slot runs right between them.'),
+PB('Post wheel','doubles',['post','wheel','sit','dig','wing'],'34',3,'The post drags the corner in. The wheel comes up the empty sideline.'),
+PB('Double post','slot',['post','skinny','drag','back','swing'],'3',3,'Inside post holds the safety, the outside one goes behind him.'),
+PB('Corner strike','doubles',['skinny','corner','corner','skinny','check'],'mb',3,'Both corner routes hit the hole behind the corners.'),
+PB('Sluggo seam','doubles',['sluggo','seam','stick','sluggo','check'],'3b',3,'Pump the slant with your eyes. When the corner bites, go over him.'),
+PB('Out and up','doubles',['outup','hook','drag','outup','over'],'2',3,'It looks like the quick out. Wait for the corner to jump it.'),
+PB('Slot fade','stack',['slant','fade','option','go','wing'],'2',2,'Slot runs outside off the stack. Drop it over his shoulder.'),
+PB('Switch','stack',['wheel','post','in5','curl','swing'],'4',3,'They cross at the snap. Somebody has to run around it.'),
+PB('Texas','doubles',['go','curl','flat','go','angle'],'2',2,'The back starts out, then cuts across the linebacker\'s face.'),
+PB('Tight end option','doubles',['go','flat','option','hitch','swing'],'mb',1,'He reads it for you. Zone, he sits. Man, he runs away from it.'),
+PB('Whip','bunch',['slant','whip','corner7','drag','wing'],'34',2,'He sells the inside cut and comes back out. Man coverage loses him.'),
+PB('Pivot dig','trips',['slant','dig','whip','go','wing'],'2',2,'Whip to dig, short to long.'),
+PB('Bench','doubles',['back','stick','flat','corner7','over'],'2',2,'Corner route or the flat, whichever the corner leaves.'),
+PB('Follow','trips',['curl','in5','under','basic','wing'],'4',2,'Three men in at three depths. The second one follows the first into the hole.'),
+PB('Empty stick','empty',['slant','slant','choice','fade','qout'],'2',1,'No back. Count the box, know where you are hot, and get it out.'),
+PB('Empty drive','empty',['hitch','drag','basic','go','flat'],'2m',2,'Five out. Drag, then the dig behind it.'),
+PB('Empty verticals','empty',['go','seam','option','go','seam'],'2',3,'Four up, one sitting underneath. Beat one safety with two seams.'),
+PB('Back wheel','trips',['dig','drag','cross','post','wheel'],'34',3,'Everything drags across. The back sneaks up the sideline behind it.'),
+PB('Fade','doubles',['fade','slant','arrow','fade','check'],'2',0,'One on one outside. Put it where only he can get it.'),
+PB('Pick flat','bunch',['slant','sit','arrow','slant','wing'],'3',0,'Tight end leaks out behind two bodies. Quick.'),
+PB('Back corner','trips',['fade','corner7','drag','stop','wing'],'2',0,'High to low in the corner of the end zone.')];
 const SPD=[7.6,7.2,6.8,7.6,7];
 
 /* Coverages. z = zone landmark [x,y,deep], m = man, b = blitz. x is positive to the strong side */
-/* The rest of the book: a two man concept on each side of the field, paired up, with a job for the back */
-{const C=[['Smash',[[18,0],[18,6],[17,5],'s'],[[7,0],[7,10],[17,24]]],['Curl flat',[[18,0],[18,12],[16,10],'s'],[[7,0],[9,2],[21,3.5]]],['Slant flat',[[18,0],[18,3],[5,12]],[[7,0],[9,2],[21,3]]],['Double slant',[[18,0],[18,3],[6,11]],[[7,0],[7,2],[-3,9]]],['Dagger',[[18,0],[18,14],[-4,15]],[[7,0],[7,40]]],['Post wheel',[[18,0],[18,11],[6,30]],[[7,0],[13,2],[20,8],[21,36]]],['Sail',[[18,0],[18,40]],[[7,0],[7,11],[22,14]]],['Fade out',[[18,0],[18,40]],[[7,0],[7,4],[18,5]]],['China',[[18,0],[18,5],[14,4.5],'s'],[[7,0],[7,9],[19,23]]],['Dig',[[18,0],[18,11],[-2,12]],[[7,0],[5,3],[-16,5]]],['Comeback',[[18,0],[18,15],[21,12.5],'s'],[[7,0],[7,10],[-6,11]]],['Switch',[[18,0],[10,8],[9,40]],[[7,0],[16,8],[19,40]]],['Hitch seam',[[18,0],[18,6],[17,5],'s'],[[7,0],[7,40]]],['Sluggo',[[18,0],[18,3],[14,7],[16,12],[17,40]],[[7,0],[7,6],[9,6],'s']]],
-B=[[[3,-5],[11,-1],[21,2]],[[3,-5],[1,1],[0,4],'s'],[[3,-5],[-9,-1],[-20,3]],[[3,-5],[9,-1],[-3,9]],[[3,-5],[-2,1],[-7,5]]],
-L=(r,x)=>r.map(q=>q==='s'?q:[q[0]===7&&!q[1]?-8:-q[0],q[1]]);let n=0;
-C.forEach((a,i)=>C.forEach((b,j)=>{if(i!==j&&(i*3+j*5)%4)return;PLAYS.push([i===j?'Mirrored '+a[0].toLowerCase():a[0]+' and '+b[0].toLowerCase(),L(a[1]),L(a[2]),b[2],b[1],B[n++%5]])}))}
 export const COV={
-c2:{n:'Cover 2',sh:2,c:5,tip:'Soft spots: deep middle, and the sideline behind the corners.',a:{C1:[-17,5],C2:[17,5],S1:[11,17,1],S2:[-11,17,1],N:[-9,8],M:[0,8],W:[9,8]}},
+c2:{n:'Cover 2',sh:2,c:5,tip:'Soft spots: deep middle, and the sideline behind the corners.',a:{C1:[-17,5],C2:[17,5],S1:[9.5,16,1],S2:[-9.5,16,1],N:[-9,8],M:[0,8],W:[9,8]}},
 c3:{n:'Cover 3',sh:1,c:7,tip:'Soft spots: the flats, and the seams beside the deep safety.',a:{C1:[-17,16,1],C2:[17,16,1],S2:[0,18,1],S1:[13,6],N:[-13,6],M:[-4,8],W:[5,8]}},
 c1:{n:'Cover 1 man',sh:1,c:2,tip:'Beat it with crossers and hard breaks away from the defender.',a:{C1:'m',C2:'m',N:'m',S1:'m',W:'r',S2:[0,17,1],M:[0,7]}},
 c4:{n:'Cover 4',sh:2,c:7,tip:'Four deep. Take the short stuff underneath.',a:{C1:[-17,15,1],C2:[17,15,1],S1:[6,14,1],S2:[-6,14,1],N:[-11,7],M:[0,7],W:[11,7]}},
 m2:{n:'2-Man',sh:2,c:2,tip:'Two deep over tight man. Crossers and the back get free.',a:{C1:'m',C2:'m',N:'m',M:'m',W:'r',S1:[11,17,1],S2:[-11,17,1]}},
 fz:{n:'Zone blitz',sh:1,c:7,tip:'Five rush, only three underneath. Throw short and quick.',a:{C1:[-17,16,1],C2:[17,16,1],S2:[0,18,1],S1:[10,7],M:[-9,7],W:[1,7],N:'b'}},
 c0:{n:'Cover 0 blitz',sh:0,c:3,tip:'Six rush and nobody is deep. Get it out now.',a:{C1:'m',C2:'m',N:'m',S1:'m',S2:'r',M:'b',W:'b'}},
-t2:{n:'Tampa 2',sh:2,c:5,tip:'The middle linebacker runs deep. Attack the seams under him, and the flats.',a:{C1:[-18,5],C2:[18,5],S1:[12,18,1],S2:[-12,18,1],M:[0,15,1],N:[-8,7],W:[8,7]}},
+t2:{n:'Tampa 2',sh:2,c:5,tip:'The middle linebacker runs deep. Attack the seams under him, and the flats.',a:{C1:[-18,5],C2:[18,5],S1:[11,17,1],S2:[-11,17,1],M:[0,15,1],N:[-8,7],W:[8,7]}},
 c6:{n:'Cover 6',sh:2,c:6,tip:'Quarters on one side, two deep on the other. Work the two deep side.',a:{C1:[-17,5],C2:[17,15,1],S1:[6,14,1],S2:[-12,17,1],N:[-8,7],M:[0,8],W:[10,7]}},
 rb:{n:'Robber',sh:2,c:2,tip:'Man with a safety dropping into the middle. Throw outside the numbers.',a:{C1:'m',C2:'m',N:'m',M:'m',W:'r',S2:[0,18,1],S1:[1,9]}},
 sk:{n:'Cover 3 sky',sh:2,c:7,tip:'A late safety takes the flat. Hit the seam he left.',a:{C1:[-17,16,1],C2:[17,16,1],S2:[0,18,1],S1:[14,5],N:[-14,5],M:[-5,9],W:[5,9]}},
@@ -107,26 +151,35 @@ function runRoute(r){
     // progress is the nearest point on the path ahead
     let bl=L,bd=1e9;for(let q=0;q<=.5;q+=.05){const o=at(L+q),e=Math.hypot(o[0]-x,o[1]-y);if(e<bd){bd=e;bl=L+q}}L=bl}
   r.tab=T}
+const mans=new Set(['c1','m2','c0','rb','s1']);
+/* which family a look belongs to, the way a quarterback sorts it before the snap */
+export const fam=k=>{const c=COV[k],b=Object.values(c.a).filter(v=>v==='b').length,q=k.slice(0,2);return(mans.has(q)?'m':q==='c4'?'4z':q==='c6'?'42z':c.sh===1||q==='sk'||q==='cl'||q==='c3'?'3z':'2z')+(b?'b':'')};
+export const suits=(p,k)=>[...fam(k)].some(f=>p.b.includes(f)&&f!=='z');
+/* what a coach would send in: down, distance and field position first, then something that has an answer for the look. An audible always has one */
+function choose(aud){const last=G.hist||(G.hist=[]),go=100-G.yl,t=G.togo;let W=PLAYS.map((p,i)=>{if(last.includes(i))return 0;const need=p.d===0?(go<=8?5:0):p.d===1?(t<=3?3:t<=6?1.6:.8):p.d===2?(t<=3?.7:1.6):(go<18?0:t<=3?.5:t>=9?1.3:1);return need*(suits(p,P.show)?(aud?1:2.2):(aud?0:.7))*(p.f==='empty'?.8:1)});
+  if(!W.some(w=>w>0))W=PLAYS.map((p,i)=>p.d===1||p.d===2?1:0);let x=Math.random()*W.reduce((a,b)=>a+b,0),i=0;for(;i<W.length-1;i++){x-=W[i];if(x<=0)break}last.push(i);if(last.length>9)last.shift();return i}
 export function routeAt(r,t){const f=clamp(t,0,TMAX-.02)*HZ,i=f|0,k=f-i,T=r.tab,j=i*2;return{x:T[j]+(T[j+2]-T[j])*k,y:T[j+1]+(T[j+3]-T[j+1])*k}}
-function setRoutes(){
-  let i;do i=Math.random()*(G.level<2?16:PLAYS.length)|0;while(i===G.lastPlay);
-  G.lastPlay=i;P.name=PLAYS[i][0];P.tw=Math.random()<.25?.76:1; // sometimes everyone lines up tight
-  P.rec=PLAYS[i].slice(1).map((r,k)=>{const stop=r[r.length-1]==='s',pts=(stop?r.slice(0,-1):r).map(q=>[q[0]*P.sg*(k===2||k===4?1:P.tw),q[1]]);
-    return{i:k,pts,stop,sp:SPD[k],x:pts[0][0],y:pts[0][1],vx:0,vy:0,ph:rnd(6)}});
+export function setPlay(i){const L=PLAYS[i],F=FM[L.f],g=P.sg;P.pi=i;P.name=L.n;P.read=L.read;P.fm=L.f;P.tw=L.f==='doubles'&&Math.random()<.22?.78:1;
+  const mk=(k,R)=>{const stop=R[R.length-1]==='s',a=stop?R.slice(0,-1):R,b=k===4&&!F[4],x0=b?3:F[k]*(k===2?1:P.tw),o=b?1:Math.sign(x0),y0=b?-5:k===3||k===0?0:-.6;return{stop,pts:[[x0*g,y0],...a.map(q=>[(b?q[0]>0?Math.max(q[0],0):q[0]:x0+q[0]*o)*g,q[1]])]}};
+  P.rec=L.r.map((n,k)=>{const T_=k===4&&!F[4]?BK:RT,b=mk(k,T_[n]),m=T_===RT&&MANS[n]?mk(k,MANS[n]):null;return{i:k,rn:n,...b,ch:m,sp:SPD[k],x:b.pts[0][0],y:b.pts[0][1],vx:0,vy:0,ph:rnd(6)}});
   // near the goal line there is less room, so every route is shortened to fit in front of the end line
-  const deep=Math.max(...P.rec.flatMap(q=>q.pts.map(p=>p[1]))),k=Math.min(1,(EL()-1.2)/deep);if(k<1)for(const q of P.rec)q.pts=q.pts.map(p=>[p[0],p[1]>0?p[1]*k:p[1]]);
-  P.rec.forEach(runRoute)}
-function align(key){const c=COV[key],g=P.sg,r=P.rec,o={};
+  const deep=Math.max(...P.rec.flatMap(q=>q.pts.map(p=>p[1]))),k=Math.min(1,(EL()-1.2)/deep);if(k<1)for(const q of P.rec)for(const w of[q,q.ch])if(w)w.pts=w.pts.map(p=>[p[0],p[1]>0?p[1]*k:p[1]]);
+  P.rec.forEach(runRoute);
+  // a man in motion. If a defender runs with him it is man coverage, if they only slide over it is zone, unless they are lying
+  P.mo=null;if(phys&&Math.random()<.34&&L.f!=='stack'){const c=L.f==='empty'?[1,4]:L.f==='bunch'?[1]:[1,3],r=P.rec[c[Math.random()*c.length|0]],to=r.pts[0][0],s_=Math.sign(to),from=r.i===3?clamp(to+s_*5.5,-24,24):to-s_*(L.f==='trips'?9:-6.5);if(Math.abs(from-to)>3)P.mo={r,from,to,x:from,lie:Math.random()<.15};if(P.mo)r.x=from}}
+function setRoutes(aud){setPlay(choose(aud))}
+function align(key){const c=COV[key],g=P.sg,r=P.rec.map(q=>({x:q.pts[0][0]})),o={},F_=P.fm==='trips'||P.fm==='bunch'?3:2;
   o.C1=[r[0].x,c.c];o.C2=[r[3].x,c.c];o.N=[r[1].x,4.5];o.M=[-2*g,5];o.W=[4*g,5];
-  if(c.sh===2){o.S1=[10*g,13];o.S2=[-10*g,13]}else if(c.sh===1){o.S2=[0,15];o.S1=[r[2].x+3*g,7]}else{o.S1=[r[2].x,6];o.S2=[2*g,7]}
-  if(c.a.M==='b'){o.M=[-1.5*g,2];o.W=[3*g,2]}
+  if(c.sh===2){o.S1=[10*g,13];o.S2=[-10*g,13]}else if(c.sh===1){o.S2=[0,15];o.S1=[F_===3?r[2].x:r[2].x+3*g,7]}else{o.S1=[r[2].x,6];o.S2=[2*g,7]}
+  if(Math.abs(r[4].x)>8){o.W=[r[4].x-1.2*g,5];o.M=[0,5]}if(P.fm==='trips'&&c.a.N!=='b')o.W=[1.5*g,5],o.M=[-3.6*g,5];if(c.a.M==='b'){o.M=[-1.5*g,2];o.W=[3*g,2]}
   if(c.a.N==='b')o.N=[r[1].x*.8,3];
   return o}
 export function newPlay(){
   if(G.run){G.run=false;const q=G.q,o=G.kn?38:late()&&G.us<=G.them?11:15;G.off=Math.min(o,G.t);tick(o);if(G.q!==q)G.off=0}else G.off=0;G.kn=0;if(G.over||G.poss==='them')return;G.level=clamp((G.wk-1)*.8+Math.min(4,G.q)*.7+D_.lv,0,14);
-  G.aud=2;P={sg:Math.random()<.5?1:-1,t:0,look:0,yl:G.yl};setRoutes();P.call='pass';
+  G.aud=2;P={sg:Math.random()<.5?1:-1,t:0,look:0,yl:G.yl};P.call='pass';
   const l=G.level;P.cov=pick(POOL(l));if(VAR[P.cov]&&Math.random()<Math.min(.8,.55+l*.03))P.cov=pick(VAR[P.cov]);P.show=P.cov;
   if(Math.random()<Math.min(.7,.22+l*.05)){const o=Object.keys(COV).filter(k=>COV[k].sh!==COV[P.cov].sh&&k!=='c0');P.show=pick(o)}
+  setRoutes();
   const c=COV[P.cov];
   const nb=Object.values(c.a).filter(v=>v==='b').length;
   {// pockets vary. League passers get rid of it in just under three seconds, so most pockets last about that long, some collapse at once and a few hold up
@@ -141,12 +194,14 @@ export function newPlay(){
   P.qb={x:0,y:-5,vx:0,vy:0,ix:0,iy:0,moved:false,m:101};P.heat=0;P.scr=false;P.brk=1.9;P.wait=17;
   P.open=P.rec.map(()=>0);
   mode='pre';on.event('huddle');on.ui()}
-function placeDef(){const a=align(P.show),b=align(P.cov);
+function placeDef(){const a=align(P.show),b=align(P.cov),J=COV[P.cov].a;
+  // underneath zones go to whoever is nearest from left to right, so three receivers to one side do not leave a man running across the field to his spot
+  const un=P.def.filter(d=>{d.job=J[d.id];d.mir=null;d.flt=null;d.rbd=0;d.rub=0;return Array.isArray(d.job)&&!d.job[2]&&d.id[0]!=='C'}),L=un.map(d=>d.job).sort((p,q)=>p[0]-q[0]);un.sort((p,q)=>(b[p.id][0]-b[q.id][0])*P.sg).forEach((d,i)=>d.job=L[i]);P.nd=P.def.filter(d=>d.job[2]===1).length;P.isM=mans.has(P.cov.slice(0,2));
   for(const d of P.def){[d.ax,d.ay]=a[d.id];[d.bx,d.by]=b[d.id];d.ax=clamp(d.ax,-SX,SX);d.bx=clamp(d.bx,-SX,SX);d.ay=Math.min(d.ay,EL()-1.5);d.by=Math.min(d.by,EL()-1.5);d.x=d.ax;d.y=d.ay;d.man=null}
   const back=P.rec[4];P.def.filter(d=>d.job==='r').forEach(d=>d.man=back);
   const mm=P.def.filter(d=>d.job==='m').sort((p,q)=>p.bx-q.bx),rr=P.rec.slice(0,4).sort((p,q)=>p.x-q.x);
   mm.forEach((d,i)=>d.man=rr[i])}
-export function snap(){if(mode!=='pre')return;if(P.look<P.brk&&phys){P.ask=true;return}P.nb=box();G.tend=(G.tend||0)*.74+(P.run?.26:0);mode='live';P.t=0;on.event('snap');on.ui()}
+export function snap(){if(mode!=='pre')return;if(phys&&(P.look<P.brk||P.mo&&!P.mo.dn)){P.ask=true;return}if(P.mo)P.mo.r.x=P.mo.to;if(P.isM&&!P.run)for(const r of P.rec)if(r.ch){r.pts=r.ch.pts;r.stop=r.ch.stop;runRoute(r)}P.nb=box();G.tend=(G.tend||0)*.74+(P.run?.26:0);mode='live';P.t=0;on.event('snap');on.ui()}
 const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()*.9999))*Math.cos(6.2832*Math.random());
 // where the receiver will be when a ball thrown now gets there
 export const lead=(r,touch)=>{const q=P.qb;let T=.5,l;for(let i=0;i<12;i++){l=routeAt(r,P.t+T);T=Math.max(.32,dist(q,l)/(touch?15:l.y>16?20.5:24))}return{x:l.x,y:l.y,T}};
@@ -168,15 +223,29 @@ function moveDef(d,dt){if(d.phys)return;if(reads(d,dt))return;
   // the throw is in the air: everybody sees it and goes. The close ones play the ball, the rest rally to where the runner will be
   if(b&&b.t>Math.max(.08,.24-.008*L_+D_.read+(3-tm().cov)*.022)+(d.rx||0)){const D=dist(d,b.to),left=Math.max(.05,b.T-b.t);if(D<13||D<left*9.5)return steer(d,b.to.x,b.to.y+(d.job[2]&&D>2.4?.7:0),(8.4+L_*.02)*v,dt,26);return steer(d,b.to.x*.85+d.x*.15,b.to.y+3.2,8.0*v,dt,22)}
   if(d.job==='b')return;
-  if(d.man){const g=routeAt(d.man,P.t-d.lag),now=d.man,over=now.y>9?.9:.1,in_=clamp(-now.x*.02,-.4,.4);return steer(d,g.x+in_,Math.max(g.y+over,Math.min(d.by,now.y+3)),8.6*v,dt,25)}
-  const z=d.job,zx=z[0]*P.sg,zy=z[1];let tx=zx,ty=zy;
+  const R_=P.rec,dn=(a)=>Math.abs(a.vy||0);
+  if(d.man){const now=d.man;
+    // two receivers crossing close together: the man chasing has to run around the traffic
+    if(d.rub>0)d.rub-=dt;else if(now.y<9&&P.t>.5&&!d.rbd)for(const r of R_)if(r!==now&&Math.hypot(r.x-d.x,r.y-d.y)<1.5&&Math.sign(r.vx||0)!==Math.sign(now.vx||0)&&Math.abs(now.vx||0)>3){d.rub=.42;d.rbd=1;break}
+    const g=routeAt(now,P.t-d.lag*(P.nd<2?.80:1)),over=now.y>9?.9:.1,lev=P.nd===1?.85:.55,in_=clamp(-now.x*.05,-lev,lev);return steer(d,g.x+in_,Math.max(g.y+over,Math.min(d.by,now.y+3)),(d.rub>0?3.6:8.6)*v,dt,d.rub>0?12:25)}
+  const z=d.job,zx=z[0]*P.sg,zy=z[1],sd=Math.sign(zx)||1;let tx=zx,ty=zy;
   // zone defenders read the passer's eyes, and cheat toward whatever he stares at
   const gz=P.gaze!=null&&P.t>.6?clamp(P.qb.x+P.gaze*(d.y-P.qb.y)-zx,-6,6)*Math.min(1,(P.t-.6)*1.4)*(z[2]?.30:.26)*(1+L_*.02):0;
-  if(z[2]){let h=null;for(const r of P.rec)if(Math.abs(r.x-zx)<11&&r.y>6&&(!h||r.y>h.y))h=r;
-    if(h){tx=mix(zx,h.x,.72);ty=Math.max(zy,h.y+2.4)}
+  if(z[2]){ // deep: nobody gets behind him. One man, he stays over the top of him. Two at once, he has to split them
+    const cb=d.id[0]==='C',w=cb?7:P.nd>=4?7:P.nd===3?(Math.abs(zx)<6?11:8):P.nd===2?14:15,T=R_.filter(r=>r.y>6.5&&Math.abs(r.x-zx)<w&&((r.vy||0)>2.2||r.y>10)).sort((a,b)=>b.y-a.y),h=T[0],h2=T[1];
+    // quarters safety: the inside man breaking at ten to twelve is his to drive on, and that is what the post behind him is for
+    if(P.nd>=4&&d.id[0]==='S'){const q=R_.find(r=>r.i>0&&r.i<3&&r.y>8.5&&r.y<15&&(r.vy||0)<2.4&&Math.abs(r.x-d.x)<9);if(q&&d.mir==null)d.mir=Math.random()<.62-L_*.012?1:0;if(q&&d.mir)return steer(d,q.x,q.y+1.2,7.6*v,dt,21)}
+    if(h){const both=!cb&&h2&&h.y-h2.y<8&&Math.abs(h.x-h2.x)>4;tx=both?mix(zx,(h.x+h2.x)/2,.7):mix(zx,h.x,P.nd===2&&!P.isM&&h.x*sd>Math.abs(zx)+1?.42:.74);ty=Math.max(zy,h.y+(both?1.6:2.4))}
     return steer(d,tx+gz,ty,8.0*v,dt,21)}
-  let h=null,m=9;for(const r of P.rec){const q=Math.hypot(r.x-zx,(r.y-zy)*1.1);if(q<m&&r.y>-1){m=q;h=r}}
-  if(h){tx=mix(zx,h.x,.64);ty=mix(zy,h.y,.52)}
+  if(d.id[0]==='C'){ // flat corner in two deep: sink under the outside man until somebody threatens the flat, then come up and hit it
+    const F_=R_.filter(r=>r.y>-1.5&&r.y<7.5&&r.x*sd>9.5&&(P.t>.9)&&((r.vy||0)<3.4)).sort((a,b)=>dist(a,d)-dist(b,d))[0],up=R_.filter(r=>r.y>7&&r.x*sd>9).sort((a,b)=>b.y-a.y)[0];
+    if(F_)return steer(d,mix(zx,F_.x,.82),F_.y+.9,7.4*v,dt,21);if(up)return steer(d,mix(zx,up.x,.6)+gz,Math.min(12.5,up.y-1),7.2*v,dt,20);return steer(d,zx+gz,zy,6.4*v,dt,18)}
+  if(Math.abs(zx)>=10.4){ // curl to flat: wall off the slot, get under the curl, and drive on the flat only when it is thrown at or nothing is behind him
+    const lo=R_.filter(r=>r.y>-1.5&&r.y<6.6&&r.x*sd>8.5&&P.t>.8).sort((a,b)=>Math.abs(b.x)-Math.abs(a.x))[0],hi=R_.filter(r=>r.y>=6.6&&r.y<17&&r.x*sd>7&&Math.abs(r.x-zx)<9&&(r.vy||0)<4.5).sort((a,b)=>dist(a,d)-dist(b,d))[0];
+    if(d.flt==null&&lo)d.flt=Math.random()<.74-L_*.012?1:0;if(lo&&(!hi||d.flt))return steer(d,mix(zx,lo.x,.78),lo.y+1,7.1*v,dt,20);if(hi)return steer(d,mix(zx,hi.x,.66)+gz,Math.min(11,hi.y-1),7.1*v,dt,20);return steer(d,zx+gz,Math.min(10,zy+P.t*1.4),6.4*v,dt,18)}
+  // hook and middle: carry a seam to twelve, get under anything breaking in behind, and let the shallow crosser go to the next man
+  const S_=R_.filter(r=>r.y>5.5&&r.y<17.5&&Math.abs(r.x-zx)<7.5).sort((a,b)=>dist(a,d)-dist(b,d))[0],lo=R_.filter(r=>r.y>1&&r.y<=5.5&&Math.abs(r.x-zx)<6.5&&r!==S_).sort((a,b)=>dist(a,d)-dist(b,d))[0],bite=lo&&(!S_||dist(lo,d)+1.2<dist(S_,d));
+  if(bite){tx=mix(zx,lo.x,.55);ty=mix(zy,lo.y+1,.62)}else if(S_){tx=mix(zx,S_.x,.62);ty=clamp(S_.y-.8,zy-1,12.5)}
   steer(d,tx+gz,ty,7.0*v,dt,20)}
 /* The quarterback goes where you push him. Without input he takes his drop. */
 function moveQB(dt){const q=P.qb;if(q.phys||P.run&&!P.scr&&mode==='live')return;const m=Math.hypot(q.ix,q.iy);if(m>.12)q.moved=true;let tx=0,ty=0;
@@ -266,7 +335,7 @@ export function step(dt){
   if(mode==='pre'){P.look+=dt;
     {const u=clamp(P.look/P.brk,0,1),e=u*u*(3-2*u);P.qb.y=mix(-7.6,-5,phys?e:1)}
     if(P.look>P.brk&&!P.ran){P.ran=true;on.ui()}if(G.t>0&&P.look>P.brk*.5&&!P.stop)G.t=Math.max(.1,G.t-dt);
-    const k=P.wait?clamp((P.look-(P.wait-.8))/.8,0,1)*.3:0;for(const d of P.def){d.x=mix(d.ax,d.bx,k);d.y=mix(d.ay,d.by,k)}if(P.want&&P.look>=P.brk+.25){const f=P.want;P.want=null;f();return}if(P.ask&&P.look>=P.brk+.25||P.wait&&P.look>=P.wait)snap();
+    const k=P.wait?clamp((P.look-(P.wait-.8))/.8,0,1)*.3:0;for(const d of P.def){d.x=mix(d.ax,d.bx,k);d.y=mix(d.ay,d.by,k)}const M_=P.mo;if(M_){if(!M_.dn&&P.look>P.brk-.2){const s_=Math.sign(M_.to-M_.x);M_.x+=s_*dt*Math.min(6.4,2+(P.look-P.brk+.2)*14);if((M_.to-M_.x)*s_<=.05){M_.x=M_.to;M_.dn=1}}M_.r.x=M_.x;const off=M_.x-M_.to,fol=P.isM!==M_.lie;M_.dx=mix(M_.dx??off,off,Math.min(1,dt*3.2));let w=null;if(fol){w=P.def.find(d=>d.man===M_.r)||P.def.filter(d=>d.id!=='M'&&d.id!=='S2').sort((p,q)=>Math.abs(p.x-M_.to)-Math.abs(q.x-M_.to))[0]}for(const d of P.def)d.x=clamp(d.x+(d===w?M_.dx:d.job[2]||d.job==='b'?0:M_.dx*.10),-SX,SX)}if(P.want&&P.look>=P.brk+.25){const f=P.want;P.want=null;f();return}if(P.ask&&P.look>=P.brk+.25||P.wait&&P.look>=P.wait)snap();
     return}
   if(mode==='kick')return kickStep(dt);
   if(mode==='done')return after(dt);
@@ -375,7 +444,7 @@ function kickStep(dt){const k=P.k;k.t+=dt;if(k.hit==null&&k.type==='punt'&&k.t>1
 export function kicked(o){const k=P.k;if(mode!=='kick')return;mode='done';P.kind='kick';G.run=false;let t;if(k.type==='fg'){if(o.good){G.us+=3;t=k.d+' yard field goal is good';kickoff('them')}else{t=(o.why||'Missed')+' from '+k.d;turn(Math.min(80,Math.max(20,G.yl-7)))}}else{const y=o.y>=100?80:clamp(Math.round(o.y),1,99);t=o.y>=100?'Punt into the end zone, touchback':(y-G.yl)+' yard punt';turn(y)}
   P.made=!!o.good;P.gain=0;P.lost=!o.good;P.msg=[t,''];P.at=performance.now();quarter();settle();on.event('kicked',o);on.ui()}
 
-export function audible(){if(mode==='pre'&&G.aud){G.aud--;if(P.run)setRun(P.call,-P.run.dir);else{setRoutes();placeDef()}if(P.wait)P.look=Math.min(P.look,P.wait-3);on.event('audible');on.ui()}}
+export function audible(){if(mode==='pre'&&G.aud){G.aud--;if(P.run)setRun(P.call,-P.run.dir);else{setRoutes(true);placeDef()}if(P.wait)P.look=Math.min(P.look,P.wait-3);on.event('audible');on.ui()}}
 export function throwAway(){if(mode!=='live'||P.qb.phys||P.run&&!P.scr)return;if(P.scr){P.slide=true;return end('rush',Math.max(0,Math.floor(P.qb.y)))}G.att++;end('away',0)}
 export function start(g){G=g&&typeof g==='object'?g:fresh(g||1);newPlay()}
 
@@ -428,3 +497,5 @@ function runLive(dt){const R_=P.run,b=P.rec[4],q=P.qb;if(!P.scr&&!q.phys){q.ix=q
   if(R_.give==null){const mx=q.x+(-R_.dir)*.15,my=q.y+.62,u=P.t/R_.mesh;if(P.t<.18)steer(b,b.x,b.y,.5,dt,10);else{const D=Math.hypot(mx-b.x,my-b.y),tl=Math.max(.05,R_.mesh-P.t);if(!b.phys)steer(b,mx,my,clamp(D/tl*1.15,1.2,6),dt,34)}
     if(P.t>=R_.mesh){if(b.phys||q.phys)return;handOff()}}
   else if(P.scr&&!b.phys){steer(b,b.x+R_.dir*3,b.y+4,5.6,dt,14)}}
+// for checking the book: this play against this coverage
+export function forceNew(i,c){newPlay();P.cov=P.show=c;const a=COV[c].a;for(const d of P.def){d.job=a[d.id];d.blk=undefined}setPlay(i);P.mo=null;placeDef()}
