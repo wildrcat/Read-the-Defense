@@ -1,6 +1,8 @@
 // Everyone who is not playing: both teams, coaches, medics, security, photographers, television crews and guests.
 // Twelve scanned people and the players' own bodies, posed once, dressed differently and merged into a few large meshes so a phone can draw hundreds of them.
 import {VN,sq} from './venue.js';
+// people behind the end lines keep inside the wall, wherever this stadium has it
+const zin=(z,e)=>{const h=VN.hz?.[e>0?1:0];return !h||h>61.4||z<55.6?z:55.6+(z-55.6)*(h-55.6)/(61.4-55.6)};
 import * as T from 'three/webgpu';
 import {Fn,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeometry,uniform,attribute,length,max,sin,clamp as tclamp,time,dot,step as tstep,varying} from 'three/tsl';
 import {R,Body,POSE,author} from './rig.js';
@@ -110,11 +112,11 @@ export class Sideline{
       // two big fans at the bench ends
       for(const z of[-23.6,23.8]){const x=s*sq(31.9);this.at(x,z,fc+(z>0?.5:-.5));this.tube([0,1.35,-.16],[0,1.35,.16],.52,.52,[.05,.05,.055],20,false);this.tube([0,1.35,.16],[0,1.35,-.16],.50,.50,[.05,.05,.055],20,false);for(let k=0;k<6;k++){const a=k*1.047;this.box(.10,.46,.015,Math.sin(a)*.24,1.35+Math.cos(a)*.24,0,GRY)}this.tube([0,1.35,-.1],[0,1.35,.1],.09,.09,BLK,8);this.tube([0,.84,0],[0,.05,0],.03,.03,GRY,6);this.box(.7,.05,.6,0,.05,0,BLK);this.people.push({x,z,r:.4,h:1.7,m:9999});this.shade(x,z,0,.6)}}
     // behind each end zone
-    for(const e of[-1,1]){const f=e>0?Math.PI:0;for(let i=0;i<33;i++){const x=-25.6+i*1.6+rn(.45,-.45);if(Math.abs(x)<1.9)continue;const z=e*(i%3===1?rn(58.9,58.2):rn(57.7,56.9));if(!free(x,z,.72))continue;const st=i%3===1||rn()<.18;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,f+Math.atan2(-x,60)*-e*.6+rn(.2,-.2),{tint:pick([GRN,BLK,ORG,GRY,GRN]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
+    for(const e of[-1,1]){const f=e>0?Math.PI:0;for(let i=0;i<33;i++){const x=-25.6+i*1.6+rn(.45,-.45);if(Math.abs(x)<1.9)continue;const z=e*zin(i%3===1?rn(58.9,58.2):rn(57.7,56.9),e);if(!free(x,z,.72))continue;const st=i%3===1||rn()<.18;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,f+Math.atan2(-x,60)*-e*.6+rn(.2,-.2),{tint:pick([GRN,BLK,ORG,GRY,GRN]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
       // the corners: shooters angled in at the pylon, and a hand-held crew on each side with a cable man
-      for(const s of[-1,1]){for(let i=0;i<5;i++){const x=s*sq(rn(31.2,27.4)),z=e*rn(56.2,48.8);if(!free(x,z,.9))continue;const st=rn()<.5;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,Math.atan2(s*20-x,e*44-z),{tint:pick([GRN,BLK,ORG,GRY]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
+      for(const s of[-1,1]){for(let i=0;i<5;i++){const x=s*sq(rn(31.2,27.4)),z=e*zin(rn(56.2,48.8),e);if(!free(x,z,.9))continue;const st=rn()<.5;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,Math.atan2(s*20-x,e*44-z),{tint:pick([GRN,BLK,ORG,GRY]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
         const x=s*19.5,z=e*57.2;if(free(x,z,1)){this.person(3,'s_cam',x,z,Math.atan2(-x*.6,-e*20),{tint:BLK,cap:BLK,gear:q=>q.still(1.60,true)});this.person(pick([1,4,5]),'stand',x+s*.9,z+e*.9,f,{tint:BLK})}}
-      for(let i=0;i<30;i++){const x=rn(26,-26),z=e*rn(61.3,59.5);if(Math.abs(x)<1.6||!free(x,z,.8))continue;const w=pick([1,3,4,5,7,9,10,11,2]);this.person(w,pick(['stand','s_cross','hips','s_guard','s_clip']),x,z,f+rn(.7,-.7),{tint:w<6&&rn()<.7?pick([WHT,GRY,BLU,KHK,BLK]):null,badge:rn()<.8?pick([WHT,ORG]):null})}
+      for(let i=0;i<30;i++){const x=rn(26,-26),z=e*zin(rn(61.3,59.5),e);if(Math.abs(x)<1.6||!free(x,z,.8))continue;const w=pick([1,3,4,5,7,9,10,11,2]);this.person(w,pick(['stand','s_cross','hips','s_guard','s_clip']),x,z,f+rn(.7,-.7),{tint:w<6&&rn()<.7?pick([WHT,GRY,BLU,KHK,BLK]):null,badge:rn()<.8?pick([WHT,ORG]):null})}
       for(let i=0;i<5;i++){const x=-20+i*10+rn(2,-2),z=e*61.7;if(free(x,z,.7))this.person(i%2?8:1,'s_guard',x,z,f+Math.PI,i%2?{}:{tint:HI,cap:BLK})}
       for(const x of[-15.5,-7,7,15.5]){const z=e*59.0;if(free(x,z,1.2)){this.tripod(x,z,f);this.person(3,'s_op',x,z+e*.62,f,{tint:BLK,set:true})}}}}
   /* the cart that comes out when somebody stays down */

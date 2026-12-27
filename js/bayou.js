@@ -2,7 +2,7 @@
 // both sides with ramps at their ends, and a stack of club levels and suites across the south between two corner boards. 102,321 seats.
 // Traced from two aerial photographs and one from the seats: each camera was solved from the yard lines, and every edge was read off against the plan.
 import * as T from 'three/webgpu';
-import {texture,uv,vec2,vec3,float,mix,smoothstep,fract,floor,abs,step,max,rand,hash,instanceIndex,normalWorldGeometry,positionLocal} from 'three/tsl';
+import {texture,uv,vec2,vec3,float,mix,smoothstep,fract,floor,abs,step,max,rand,fwidth,hash,instanceIndex,normalWorldGeometry,positionLocal} from 'three/tsl';
 import {plan,flip,pt,kit} from './plan.js';
 const XE=36.3,XW=-33.4;
 // front of the seats, back of the seats. From the south end of the east stand, north round the closed end, and back down the west
@@ -68,6 +68,11 @@ export function build(c){const{add,sweep,led,dark,q,tx,U,VN,conc,canvas,scan,amb
   for(const[a,m,b]of[[[XE,42.9],[60.5,43.4],[84.3,41.9]],[[XW,50.9],[-58.3,51.4],[-84.2,52.1]]]){const P=[];for(let i=0;i<=16;i++){const t=i/16,q=t<.5?[a[0]+(m[0]-a[0])*t*2,a[1]+(m[1]-a[1])*t*2]:[m[0]+(b[0]-m[0])*(t-.5)*2,m[1]+(b[1]-m[1])*(t-.5)*2],d=48*t,hB=1.45+.2*d+.0059*d*d,hS=t<.5?1.45+d*.30:10.3+(d-24)*.58;P.push([q[0],q[1],Math.max(hB,hS)+1.0,0])}sheet(P,rail)}
   // mouths of the concourse tunnels, three deep up the sides, two deep in the south
   {const L=[];for(let n=Math.ceil(BOWL.s0);n<BOWL.s1-1;n++){const o=((n%2)+2)%2;L.push([n,o?11:25]);if(!o)L.push([n,46]);else L.push([n,39])}mouths(BOWL,K.bowl,L.filter(([n,r])=>!(n>=0&&n<=2&&r<34)),dk,grey);const S1=[],S2=[];for(let n=Math.ceil(LOW.s0);n<LOW.s1-1;n+=2)S1.push([n,14]);for(let n=Math.ceil(UPS.s0);n<UPS.s1-1;n++)S2.push([n,((n%2)+2)%2?9:21]);mouths(LOW,K.low,S1,dk,grey);mouths(UPS,K.ups,S2,dk,grey)}
+  /* ---- what keeps the crowd off the field: a black iron fence standing just in front of the seats all the way round, with solid gold panels on the four corners */
+  {const ring=RING(1.5),iron=new T.MeshBasicNodeMaterial({side:T.DoubleSide,transparent:true,depthWrite:false}),u=uv().x,v=uv().y,far=smoothstep(.04,.16,fwidth(u)),pk=smoothstep(.024,.014,abs(fract(u.div(.125)).sub(.5)).mul(.125)),post=step(abs(fract(u.div(2.4)).sub(.5)).mul(2.4),.045),rl=max(step(abs(v.sub(1.42)),.035),step(abs(v.sub(.16)),.03));
+    iron.colorNode=vec3(.012,.012,.014).mul(U.crowdHi.add(.3));iron.opacityNode=max(max(rl,post),mix(pk,float(.34),far));const h=add(sweep(ring,[[-1.15,0],[-1.15,1.46]]),iron);h.name='fence';h.renderOrder=1;
+    const pad=(()=>{const m=new T.MeshStandardNodeMaterial({side:T.DoubleSide}),a=uv().x,b=uv().y,sl=step(.10,fract(a.div(.30))),ps=step(abs(fract(a.div(2.4)).sub(.5)).mul(2.4),.06);m.colorNode=mix(mix(vec3(.30,.155,.008),vec3(.80,.44,.016),sl),vec3(.02,.02,.022),ps).mul(step(1.36,b).mul(.25).add(.95));m.roughnessNode=float(.6);return amb(m)})();
+    for(const[f,a,b]of[[BOWL,[34.6,-53.4],[17,-64.5]],[BOWL,[-15,-64.6],[-32.2,-53]],[LOW,[35.4,51.2],[19,59.4]],[LOW,[-17,59.3],[-32.6,53.4]]]){let p=f.sOf(...a)/12.4,q_=f.sOf(...b)/12.4;if(p>q_)[p,q_]=[q_,p];add(sweep(f.cut(p,q_)(1.2),[[-1.0,0],[-1.0,1.5],[-1.12,1.5],[-1.12,0]]),pad)}}
   // ---- under the upper decks: a dark band with the section numbers, club rows in the shade, ribbon boards on the lip, suites behind
   const rl=['#f7d25a','#5a2a91'],rt=[VN.NAME+' FOOTBALL','GET LOUD','PURPLE AND GOLD','DEFENSE','SATURDAY NIGHT'],rib=led(rt,rl,96,1.4),ribW=led(rt,rl,-96,1.4),num=print(4096,64,(g,w,h)=>{g.fillStyle='#17101f';g.fillRect(0,0,w,h);g.fillStyle='#f4f1ea';g.font='600 46px "Saira Condensed",Arial';g.textBaseline='middle';for(let i=0;i<14;i++)g.fillText(String(100+i%7),60+i*w/14,h/2+3)},{glow:.3});
   const nb=(p,d,h0,h1)=>{const g=sweep(p,[[d,h0],[d,h1]]),a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)/150*(p===Wc?-1:1),a.getY(i)/(h1-h0));add(g,num)};
@@ -131,7 +136,7 @@ export const OPT={five:true,ais:[.105,.10,.095],emRot:Math.PI/2,emK:17,em:[[.045
  apron:{e:32.6,w:30.4,n:-49,s:49,c:[.060,.050,.085]},
  band:{x:[-60,60],z:[-100,-66],y:20,s:[6.2,31],join:18.6,rows:29.4,row0:13.6,sou:27.5,coat:[.85,.50,.03],sash:[.13,.035,.30],sw:.85,hat:[.82,.81,.78],plume:[.13,.035,.30]},
  towel:[[.90,.52,.03],[.80,.80,.78]],flags:[[.10,.025,.24],[.86,.50,.03]],post:0xf4f4f0,postH:12.6,twoPost:true,pads:[.055,.014,.14],ribbon:['#46166b','#fdc52b'],conf:[[.13,.03,.32],[.95,.62,.05],[.95,.95,.93]],
- wallH:1.35,wallMat:({wall,x,y,n})=>{const g=step(48,abs(x.sub(0)));wall.colorNode=mix(vec3(.045,.014,.105),vec3(.80,.47,.015),step(1.08,y)).mul(n.mul(.35).add(.8));wall.roughnessNode=float(.6)},
+ wallH:1.95,wallMat:({wall,x,y,n})=>{const g=step(48,abs(x.sub(0)));wall.colorNode=mix(vec3(.045,.014,.105),vec3(.80,.47,.015),step(1.68,y)).mul(n.mul(.35).add(.8));wall.roughnessNode=float(.6)},
  lights:[...[31.7,-2.8,-24,-52].map(z=>({x:-116.6,y:69.5,z,w:4.6,h:9.6,base:56,aim:[0,0,z*.4]})),...[33,-1,-24,-47].map(z=>({x:118.6,y:68.5,z,w:4.6,h:9.6,base:55,aim:[0,0,z*.4]}))],glow:[44,36],
  boards:()=>[[21.6,13.4,69.5-.0,50.6,103.6,0,-12,-1],[21.6,13.4,-69,50.6,103.6,0,-12,-1],[24.4,8.0,0,30.6,-113.2,0,20,-1]].map(([w,h,x,y,z,a,b,l])=>x?[w,h,x-Math.sign(x)*.4,y,z-.5,x*.38,-12,l]:[w,h,x,y,z,a,b,l]),
  flagAt:i=>{const f=[];for(let k=0;k<7;k++){const p=BOWL.at((k-3)*12.4*2.9+18),[x,z]=pt(p,48.6);if(Math.abs(x)>21)f.push([x,25.6,z])}for(let k=0;k<9;k++){const p=EU.at((k-4)*12.4*1.5),[x,z]=pt(p,i.ed+.8);f.push([x,i.eh+1,z])}return f},
