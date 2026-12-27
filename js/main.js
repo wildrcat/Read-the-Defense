@@ -7,7 +7,7 @@ import * as S from './sim.js';
 import {clamp,mix,rnd} from './sim.js';
 import {loadRig,R,POSE,newPose,copyPose,fingers,qax,qmul,qrot,qinv,add,sub as v3sub,mul,norm,len,lerp3,spring} from './rig.js';
 import {makeAssets,Player,bakeStatic,YD,uWet,TONE} from './players.js';
-import {U,WEATHER,makeField,makeTurf,makeBlades,makeStadium,makeRain,makeSplash,makeFog,makeContacts,makeSky,makeSnow,makeBreath,makeSun,makeConfetti,makeKick,makeProps,sunMask,fuse} from './world.js';
+import {U,WEATHER,makeField,makeTurf,makeBlades,makeStadium,makeRain,makeSplash,makeFog,makeContacts,makeSky,makeSnow,makeBreath,makeSun,makeConfetti,makeKick,makeProps,sunMask,fuse,FLY,ROOM} from './world.js';
 import {makePost,L} from './post.js';
 import {World,PI,Ball,Prop,Cloth,KG} from './phys.js';
 import {Gear,Tracks} from './gear.js';
@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='2.4';
+const VERSION='2.5';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -29,7 +29,7 @@ const auto=qs.get('q')==null&&(saved==null||saved==='auto');
 let tier=qs.get('q')!=null?+qs.get('q'):saved!=null&&saved!=='auto'?+saved:(coarse||small)?1:2;tier=clamp(tier|0,0,2);if(window.__lite&&auto)tier=0;
 let Q=TIERS[tier]
 /* ---------- loading with real progress ---------- */
-const FILES={rig:['player.json',1346],far:['lod.json',20],off:[VN.off,307],def:['p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.png',411],brick:['m_brick.webp',306],conc:['m_conc.webp',65],crowd:['crowd.webp',168],people:['staff3d.json',211],side3:['side3d.json',338],cheer:['cheer.json',974],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',136],skGold:['s_gold.webp',18],skGold2:['s_gold2.webp',12],skGrey:['s_grey.webp',20],skStar:['s_star.webp',32],skStorm:['s_storm.webp',35]};
+const FILES={rig:['player.json',1346],far:['lod.json',20],off:[VN.off,307],def:[VN.away||'p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.png',411],brick:['m_brick.webp',306],conc:['m_conc.webp',65],crowd:['crowd.webp',168],people:['staff3d.json',211],side3:['side3d.json',338],cheer:['cheer.json',974],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',136],skGold:['s_gold.webp',18],skGold2:['s_gold2.webp',12],skGrey:['s_grey.webp',20],skStar:['s_star.webp',32],skStorm:['s_storm.webp',35]};
 const total=Object.values(FILES).reduce((a,b)=>a+b[1],0);let got=0;/* The bar counts work that is really done: bytes that arrived, pictures unpacked, parts built, and then every surface as the graphics chip gets it ready. */
 let shown=0;const prog=(t,f)=>{shown=Math.max(shown,f);window.__beat=performance.now();$('ld').style.width=(shown*100).toFixed(1)+'%';$('lt').textContent=t+', '+Math.round(shown*100)+'%'};
 async function grab(k){const r=await fetch('a/'+FILES[k][0]);if(!r.ok)throw new Error('Could not load '+FILES[k][0]);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Downloading',Math.min(1,got/total)*.42)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(!FILES[k][0].endsWith('.json'))return o.buffer;const J=JSON.parse(new TextDecoder().decode(o));if(!J.b64)return J;const bs=atob(J.b64),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);return u.buffer}
@@ -496,7 +496,7 @@ const qName=q=>q>4?'OT':'Q'+q,themShown=()=>S.mode==='cpu'&&V.cpu&&!V.cpu.done?V
 /* ---------- camera ---------- */
 const filmFrom=new T.Vector3(),tmpV=new T.Vector3();
 function cameraStep(dt){const P=S.P,m=S.mode,asp=camera.aspect,port=asp<1;U.cam.value.copy(camera.position);if(V.aer){V.aer=0;U.fogK.value=WEATHER[wx_].fogK}if(V.rv){viewCam(dt,port);return}
-  if(m==='menu'||m==='over'){if(m==='menu'&&VN.id==='prairie'&&!qs.has('nofly')){const t=V.t*.035+2.45,z=stad.group.position.z;camera.position.set(Math.sin(t)*206,port?150:112,z+Math.cos(t)*206);camera.lookAt(0,port?-4:12,z);setFov(port?62:42);L.helmet.value=0;L.blur.value=0;L.foc.value=200;camera.userData.f=0;U.fogK.value=WEATHER[wx_].fogK*.22;V.aer=1;return}const t=V.t*.05;camera.position.set(-6.5+Math.sin(t)*2.5,1.25,3.1+Math.cos(t)*.8);camera.lookAt(port?-1.2:1.0,port?.9:1.35,-1.5);setFov(port?56:38);L.foc.value=camera.position.distanceTo(tmpV.set(pl.ol[1].x,1.2,pl.ol[1].z));L.helmet.value=0;L.blur.value=.2;return}
+  if(m==='menu'||m==='over'){if(m==='menu'&&FLY&&!qs.has('nofly')){const t=V.t*.035+2.45,z=stad.group.position.z,j=port?1:0;camera.position.set(Math.sin(t)*FLY.r,FLY.y[j],z+Math.cos(t)*FLY.r);camera.lookAt(0,FLY.at[j],z);setFov(FLY.fov[j]);L.helmet.value=0;L.blur.value=0;L.foc.value=200;camera.userData.f=0;U.fogK.value=WEATHER[wx_].fogK*.22;V.aer=1;return}const t=V.t*.05;camera.position.set(-6.5+Math.sin(t)*2.5,1.25,3.1+Math.cos(t)*.8);camera.lookAt(port?-1.2:1.0,port?.9:1.35,-1.5);setFov(port?56:38);L.foc.value=camera.position.distanceTo(tmpV.set(pl.ol[1].x,1.2,pl.ol[1].z));L.helmet.value=0;L.blur.value=.2;return}
   V.hide=-1;if(V.rp){const q=V.rp;shoot(V.rec,q.c[q.i],q.t,port);return}
   if(V.film){const f=P.car||(P.scr||P.kind==='sack'?{x:P.qb.x,y:Math.max(4,P.qb.y)}:null)||P.ball?.to||{x:0,y:8},d=port?31:23,h=port?22:14.5;const cy=clamp(f.y,6,28)*.5;camera.position.set(wx(f.x)*.18,h,wz(-9)+d*.45);camera.lookAt(wx(f.x)*.28,0,wz(cy+4));setFov(port?62:50);camera.userData.f=0;L.helmet.value=0;L.blur.value=.25;return}
   if(m==='cpu'){const t=V.cpu.t*.045-.55,z=stad.group.position.z;camera.position.set(Math.sin(t)*34,43,z+Math.cos(t)*60);camera.lookAt(0,-6,z-12);setFov(port?66:50);camera.userData.f=0;L.helmet.value=0;L.blur.value=.2;return}

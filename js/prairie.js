@@ -4,7 +4,6 @@
 import * as T from 'three/webgpu';
 import {texture,uv,vec2,vec3,float,mix,smoothstep,positionWorld,positionLocal,fract,floor,abs,mod,step,max,min,select,rand,hash,instanceIndex,normalWorld,normalWorldGeometry,cameraPosition,dot,normalize} from 'three/tsl';
 import {HX} from './venue.js';
-import {scan,glassy} from './world.js';
 const HZ=62.4,C=4.2;
 const V8=[[HX,-(HZ-C)],[HX,HZ-C],[HX-C,HZ],[-(HX-C),HZ],[-HX,HZ-C],[-HX,-(HZ-C)],[-(HX-C),-HZ],[HX-C,-HZ]],r2=Math.SQRT1_2,
   EN=[[1,0],[r2,r2],[0,1],[-r2,r2],[-1,0],[-r2,-r2],[0,-1],[r2,-r2]]; // outward normal of the edge that starts at each corner
@@ -41,7 +40,7 @@ export const PATTERN=[
 /* Heights come from two photographs. The camera behind each was solved from the yard lines and the goalposts, then every edge was read off against the plan;
    the results agree with the published 154 feet for the east side and 168 for the press box, counted from the street, which lies five metres above the grass */
 const LO={dp:.7231,rise:.2455,rows:67,skip:r=>r===26},W0=LO.rows*LO.dp;
-export const PDECKS=[
+export const DECKS=[
  {id:'ew',path:s=>[EAST(s),WEST(s)],d:.7,h:1.95,...LO,ld:r=>r>57?.24+(r-57)*.02:.02},
  {id:'n',path:s=>[NORTH(s)],d:.7,h:1.95,...LO,skip:r=>r===26||r===27,ld:()=>.02},
  {id:'s0',path:s=>[S3(s,4)],d:.7,h:1.95,rows:10,dp:.82,rise:.26,ld:()=>.02},
@@ -61,7 +60,7 @@ export const PDECKS=[
  {id:'eu',path:s=>[line(1,1.2,63.9,s,13.7,1.7,6)],d:58.9,h:38.9,rows:20,dp:.785,rise:.61,ld:r=>.02+r*.002}];
 /* the sun over the plains: the home emblem, drawn once and used on the field, the pylons and the back of the board */
 export function emblem(g,x,y,r,a,b){g.save();g.translate(x,y);const sun=(k)=>{g.beginPath();for(let i=0;i<32;i++){const t=i/32*6.2832,q=(i%2?.68:1)*k;g[i?'lineTo':'moveTo'](Math.cos(t)*q,Math.sin(t)*q)}g.closePath();g.fill()};g.fillStyle=b;sun(r*1.09);g.beginPath();g.arc(0,0,r*.80,0,7);g.fill();g.fillStyle=a;sun(r);g.fillStyle=b;g.beginPath();g.arc(0,0,r*.60,0,7);g.fill();g.fillStyle=a;g.beginPath();g.arc(0,0,r*.52,0,7);g.fill();g.fillStyle=b;for(const[h,w]of[[.05,.50],[.21,.46],[.36,.36]])g.fillRect(-r*w,r*h,r*w*2,r*.075);g.restore()}
-export function buildPrairie(c){const{S,add,sweep,at,conc,led,glass,dark,cnc,canvas,D,q,tx,U,VN}=c,K=Object.fromEntries(D.map(k=>[k.id,k])),end=k=>[k.d+k.rows*k.dp,k.h+k.rows*k.rise];
+export function build(c){const{scan,glassy,S,add,sweep,at,conc,led,glass,dark,cnc,canvas,D,q,tx,U,VN}=c,K=Object.fromEntries(D.map(k=>[k.id,k])),end=k=>[k.d+k.rows*k.dp,k.h+k.rows*k.rise];
   const cream=conc([.47,.42,.33]),creamD=conc([.27,.24,.19]),soff=conc([.050,.050,.052]),metal=conc([.040,.045,.055],{r:.5,e:1}),steel=conc([.34,.35,.37],{r:.4,e:1}),crim=conc(VN.paint,{r:.55});
   // brick with pale stone courses, and tall window bays where o.win asks for them
   const brick=(o={})=>{const m=new T.MeshStandardNodeMaterial({side:T.DoubleSide}),u=uv().x,v=uv().y,n=texture(tx.noise,vec2(u,v).div(7)).r,f=texture(tx.noise,vec2(u,v.mul(3)).div(1.9)).g,B=vec3(.235,.066,.036).mul(n.mul(.5).add(.72)).mul(f.mul(.35).add(.82)),st=vec3(.47,.42,.33).mul(n.mul(.3).add(.82));
@@ -169,3 +168,18 @@ export function buildPrairie(c){const{S,add,sweep,at,conc,led,glass,dark,cnc,can
     const rf=conc([.33,.25,.17]);for(let i=0;i<26;i++){const a=i/26*6.283+rn()*.2,r=205+rn()*150,w=22+rn()*34,d=16+rn()*20,h=9+rn()*11,x=Math.cos(a)*r,z=Math.sin(a)*r;if(z>90&&Math.abs(x)<175||x<-100&&z>-85&&z<115)continue;bbox(w,h,d,x,h/2,z,bkW);box(w+1,.8,d+1,x,h+.3,z,rf)}}
   return{sh,sd,bh,bd,uh,ud,rfh,bz}}
 const add_=(S,o)=>S.add(o);
+
+/* everything the renderer needs to know that is particular to this ground */
+export const OPT={seat:[[.135,.135,.1395],[.09,.0081,.0108]],seatHi:[[.44,.44,.45],[.24,.020,.026]],
+ // how the crowd dresses in the two kinds of section: [share, colour] in order, the rest wear their own clothes
+ fans:[[[.84,[.88,.87,.82]]],[[.84,[.74,.030,.036]]]],ez:{size:372,ls:92,stroke:1},
+ band:{x:[20,46],z:[-24.6,-11.3],y:9.5,rows:15.4,sou:13.5,coat:[.36,.013,.017],sash:[.74,.73,.68],sw:.42,hat:[.36,.012,.016],plume:[.74,.73,.68]},
+ wall:'brick',cityTrees:1,flags:[[.60,.035,.05],[.80,.80,.78]],pads:null,post:0xf2b705,ribbon:['#c4141f','#fff'],conf:[[.72,.035,.05],[.95,.95,.93],[.95,.70,.22]],
+ holes:({max,step,abs,p,ax})=>{const ca=ax.sub(HX-2.1),cb=abs(p.z).sub(HZ-2.1),pit=(step(.2,ca.add(cb).mul(.7071))).mul(step(ca.add(cb).mul(.7071),9.7)).mul(step(abs(ca.sub(cb).mul(.7071)),1.9));return max(pit,step(87.7,p.z).mul(step(p.z,95.7)).mul(step(15.75,p.y).oneMinus()).mul(step(10.25,p.y)).mul(max(step(ax,2.98),step(abs(ax.sub(14.3)),2.98))))},
+ clear:({max,step,abs,p,ax})=>max(step(94.4,p.z.add(6.4)).mul(step(p.z,95)).mul(max(step(ax,3.3),step(abs(ax.sub(14.3)),3.3))),step(ax.sub(HX-2.1).add(abs(p.z).sub(HZ-2.1)).mul(.7071),9.9).mul(step(abs(ax.sub(HX-2.1).sub(abs(p.z).sub(HZ-2.1)).mul(.7071)),2.3))),
+ wallGap:({abs,p})=>abs(abs(p.x).sub(HX).sub(abs(p.z).sub(HZ))).mul(.7071).greaterThan(1.85),
+ lights:[-1,1].flatMap(sx=>[-1,1].map(sz=>({x:sx*(HX+(sz<0?47:52)),y:60,z:sz*(HZ+(sz<0?47:49)),w:9,h:10.6,pole:59}))),
+ boards:i=>[[51.8,15.24,0,i.rfh+11.4,HZ+i.bz-1.4,0,-20],[13.4,7.6,0,i.bh+6.4,-(HZ+i.bd-1.1),0,20]],
+ flagAt:i=>{const f=[];for(let k=0;k<10;k++)f.push([HX+i.ud+.9,i.uh+1.2,-62.4+k*14.2]);for(let k=0;k<9;k++)f.push([-22+k*5.5,i.rfh+20.3,HZ+i.bz]);return f},
+ // what cuts off a low sun: [axis, how far out, how high, half width]
+ shade:[['x',104,48,64],['x',79,18.4,200],['z',111,18.6,200]],fly:{r:206,y:[112,150],at:[12,-4],fov:[42,62]}};

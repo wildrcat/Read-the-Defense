@@ -6,7 +6,7 @@ import {OPP} from './sim.js';
 const J={},cache=new Map();let B=null,on=true,away=false;
 export const enable=v=>{on=v;if(!v){paStop();stopMusic(.2);coachStop()}};
 export const has=n=>!!J[n];
-export async function load(){for(const f of['show_a.json','show_b.json','show_c.json',...(VN.id==='prairie'?['show_p.json']:[])])try{Object.assign(J,await(await fetch('a/'+f)).json())}catch(e){console.warn('sound pack',f,e)}}
+export async function load(){for(const f of['show_a.json','show_b.json','show_c.json',...(VN.show?[VN.show]:[])])try{Object.assign(J,await(await fetch('a/'+f)).json())}catch(e){console.warn('sound pack',f,e)}}
 async function buf(n){const C=A.bus().C;if(!C||!J[n])return null;let p=cache.get(n);if(p){cache.delete(n);cache.set(n,p);return p}const t=atob(J[n]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);p=C.decodeAudioData(u.buffer).catch(()=>null);cache.set(n,p);if(cache.size>36)cache.delete(cache.keys().next().value);return p}
 const node=(C,k,v,to)=>{const n=C['create'+k]();for(const q in v)n[q]&&typeof n[q]==='object'&&'value'in n[q]?n[q].value=v[q]:n[q]=v[q];if(to)n.connect(to);return n};
 const pan3=(C,[x,y,z],to,far)=>{const p=C.createPanner();p.panningModel=far?'HRTF':'equalpower';p.distanceModel='inverse';p.refDistance=far?1:3.2;p.rolloffFactor=far?0:1.05;if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z}else p.setPosition(x,y,z);p.connect(to);return p};
