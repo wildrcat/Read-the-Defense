@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='2.0';
+const VERSION='2.1';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -23,13 +23,13 @@ const TIERS=[
  {name:'Medium',taa:true,up:true,ao:true,blur:0,bloom:true,dpr:2,scale:.68,aoN:8,blades:22000,rad:4.8,shadow:1536,key2:false,shafts:6,rain:1700,splash:260,clear:true,lodD:11,tex:2048,sharp:.75,drops:true,folk:.88},
  {name:'High',taa:true,up:true,ao:true,blur:8,bloom:true,dpr:2,scale:.86,blades:62000,rad:7.5,shadow:2048,key2:true,shafts:10,rain:3200,splash:520,clear:true,lodD:18,tex:2048,sharp:.7,drops:true,folk:1}];
 /* Phones draw without any memory of earlier frames: hardware edge smoothing instead, which their chips do almost for free. Nothing left over from one frame can flash in the next. */
-if(coarse||qs.has('phone'))for(const t of TIERS)Object.assign(t,{taa:false,up:false,ao:false,blur:0,sharp:0,glow:.36,scale:t===TIERS[0]?1:t===TIERS[1]?.88:1,lodD:t===TIERS[2]?6:t===TIERS[1]?4.4:4});
+if(coarse||qs.has('phone'))for(const t of TIERS)Object.assign(t,{phone:true,taa:false,up:false,ao:false,blur:0,sharp:0,glow:.36,scale:t===TIERS[0]?1:t===TIERS[1]?.88:1,lodD:t===TIERS[2]?6:t===TIERS[1]?4.4:4});
 let saved=null,season={wk:1,w:0,l:0};try{saved=localStorage.getItem('rtd-quality');const q=JSON.parse(localStorage.getItem('rtd-season')||'null');if(q&&q.wk>0)season=q}catch(e){}
 const auto=qs.get('q')==null&&(saved==null||saved==='auto');
 let tier=qs.get('q')!=null?+qs.get('q'):saved!=null&&saved!=='auto'?+saved:(coarse||small)?1:2;tier=clamp(tier|0,0,2);if(window.__lite&&auto)tier=0;
 let Q=TIERS[tier]
 /* ---------- loading with real progress ---------- */
-const FILES={rig:['player.json',1346],off:[VN.off,307],def:['p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.png',411],brick:['m_brick.webp',306],conc:['m_conc.webp',65],crowd:['crowd.webp',168],people:['staff3d.json',211],side3:['side3d.json',338],cheer:['cheer.json',974],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',136],skGold:['s_gold.webp',18],skGold2:['s_gold2.webp',12],skGrey:['s_grey.webp',20],skStar:['s_star.webp',32],skStorm:['s_storm.webp',35]};
+const FILES={rig:['player.json',1346],far:['lod.json',20],off:[VN.off,307],def:['p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.png',411],brick:['m_brick.webp',306],conc:['m_conc.webp',65],crowd:['crowd.webp',168],people:['staff3d.json',211],side3:['side3d.json',338],cheer:['cheer.json',974],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',136],skGold:['s_gold.webp',18],skGold2:['s_gold2.webp',12],skGrey:['s_grey.webp',20],skStar:['s_star.webp',32],skStorm:['s_storm.webp',35]};
 const total=Object.values(FILES).reduce((a,b)=>a+b[1],0);let got=0;/* The bar counts work that is really done: bytes that arrived, pictures unpacked, parts built, and then every surface as the graphics chip gets it ready. */
 let shown=0;const prog=(t,f)=>{shown=Math.max(shown,f);window.__beat=performance.now();$('ld').style.width=(shown*100).toFixed(1)+'%';$('lt').textContent=t+', '+Math.round(shown*100)+'%'};
 async function grab(k){const r=await fetch('a/'+FILES[k][0]);if(!r.ok)throw new Error('Could not load '+FILES[k][0]);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Downloading',Math.min(1,got/total)*.42)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(!FILES[k][0].endsWith('.json'))return o.buffer;const J=JSON.parse(new TextDecoder().decode(o));if(!J.b64)return J;const bs=atob(J.b64),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);return u.buffer}
@@ -41,7 +41,7 @@ let canHdr=false,wantHdr=false;
 async function boot(){
   await Promise.race([Promise.all(['700 40px "Saira Condensed"','500 40px "Saira Condensed"','800 40px "Saira Condensed"'].map(f=>document.fonts.load(f,'SUMMIT PRAIRIE 0123456789'))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
   const b=Object.fromEntries(await Promise.all(Object.keys(FILES).map(async k=>[k,await grab(k)])));
-  await loadRig(b.rig);const ts=Q.tex<2048?Q.tex:0;
+  await loadRig(b.rig,b.far);const ts=Q.tex<2048?Q.tex:0;
   [tx.off,tx.def,tx.nor,tx.orm,tx.mask,tx.turf,tx.turfN,tx.noise,tx.crowd,tx.side,tx.ball,tx.ballN,tx.faces,tx.knit,tx.ref,tx.coach,tx.brick,tx.conc]=await Promise.all([img(b.off,'image/webp',1,0,ts),img(b.def,'image/webp',1,0,ts),img(b.nor,'image/webp',0,0,ts),img(b.orm,'image/webp',0,0),img(b.mask,'image/webp',0,0),img(b.turf,'image/webp',1,1),img(b.turfN,'image/webp',0,1),img(b.noise,'image/png',0,1),img(b.crowd,'image/webp',1,0),img(b.side,'image/webp',1,0),img(b.ball,'image/webp',1,0),img(b.ballN,'image/webp',0,0),img(b.faces,'image/webp',1,0),img(b.knit,'image/webp',0,1),img(b.ref,'image/webp',1,0),img(b.coach,'image/webp',1,0),img(b.brick,'image/webp',0,1),img(b.conc,'image/webp',0,1)]);
   for(const[k,f]of[['day','skDay'],['gold','skGold'],['gold2','skGold2'],['grey','skGrey'],['star','skStar'],['storm','skStorm']]){const t=await img(b[f],'image/webp',0,0,tier?0:[2048,532]);t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;(tx.sky||(tx.sky={}))[k]=t}
   prog('Turning on the lights',.53);await paint();

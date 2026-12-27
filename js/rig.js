@@ -37,12 +37,14 @@ function yoke(l){const nv=l.P.length/3,[,s0,c0]=l.parts.find(p=>p[0]==='jersey')
   {const N=new Float32Array(add*3);for(let i=0;i<I.length;i+=3){const[a,b,c]=[I[i]-nv,I[i+1]-nv,I[i+2]-nv].map(q=>q*3),u=[0,1,2].map(j=>np[b+j]-np[a+j]),v=[0,1,2].map(j=>np[c+j]-np[a+j]),m=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const q of[a,b,c])for(let j=0;j<3;j++)N[q+j]+=m[j]}
     for(let i=0;i<add;i++){let q=[N[i*3],N[i*3+1],N[i*3+2]];const m=Math.hypot(...q)||1;q=q.map(x=>x/m);if(i<n){const v=loop[i];q=q.map((x,j)=>x*.4+l.N[v*4+j]/127*.6);const g=Math.hypot(...q)||1;q=q.map(x=>x/g)}for(let j=0;j<3;j++)nn[i*4+j]=Math.round(q[j]*127)}}
   const cat=(a,b)=>{const o=new a.constructor(a.length+b.length);o.set(a);o.set(b,a.length);return o};l.parts=[...l.parts,['yoke',l.I.length,I.length]];l.I=cat(l.I,I);l.P=cat(l.P,np);l.N=cat(l.N,nn);l.U=cat(l.U,nu);l.U2=cat(l.U2,nu2);l.J=cat(l.J,nj);l.W=cat(l.W,nw);if(l.nv!=null)l.nv=nv+add;if(l.ni!=null)l.ni=l.I.length}
-export async function loadRig(buf){
+export async function loadRig(buf,far){
   const hl=new Uint32Array(buf,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),o=4+hl;
   const f32=([a,n])=>new Float32Array(buf,o+a,n),i16=([a,n])=>new Int16Array(buf,o+a,n),u8=([a,n])=>new Uint8Array(buf,o+a,n),i8=([a,n])=>new Int8Array(buf,o+a,n),u16=([a,n])=>new Uint16Array(buf,o+a,n);
   const n=h.bones.length,ix=Object.fromEntries(h.bones.map((b,i)=>[b,i]));
   R={n,ix,par:Int16Array.from(h.parent),main:h.main.map(b=>ix[b]),rq:f32(h.restQ),rp:f32(h.restP),off:new Float32Array(n*3),lq:new Float32Array(n*4),ibq:new Float32Array(n*4),ax:new Float32Array(n*3),lods:h.lods.map(l=>({...l,P:f32(l.P),N:i8(l.N),U:f32(l.U),U2:f32(l.U2),J:u8(l.J),W:u8(l.W),I:u16(l.I)})),clips:{},names:h.bones};
   R.lods.forEach(yoke);
+  // a third as many triangles over the same points, for men a long way off
+  if(far){const s=atob(far.idx),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);R.far={parts:far.parts,I:new Uint16Array(u.buffer)}}
   const q=i=>[...R.rq.subarray(i*4,i*4+4)],p=i=>[...R.rp.subarray(i*3,i*3+3)];R.restQ=q;R.restP=p;
   for(let i=0;i<n;i++){const a=R.par[i];R.off.set(a<0?p(i):qrot(qinv(q(a)),sub(p(i),p(a))),i*3);R.lq.set(a<0?q(i):qmul(qinv(q(a)),q(i)),i*4);R.ibq.set(qinv(q(i)),i*4);R.ax.set(norm(qrot(q(i),[1,0,0])),i*3)}{const e=ix.Head*3;for(let j=0;j<3;j++)R.off[e+j]*=.76} // the helmet sits down on the pads
   

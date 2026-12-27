@@ -6,7 +6,7 @@ import {taau} from './taau.js';
 import {clean4,clean3,clean1} from './clean.js';
 import {ao} from 'three/addons/tsl/display/GTAONode.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-export const L={blur:uniform(.3),helmet:uniform(1),fade:uniform(0),asp:uniform(1.8),hit:uniform(0),dizzy:uniform(0),mud:uniform(0),exp:uniform(1),px:uniform(new T.Vector2(1/800,1/400)),drops:uniform(1),peak:uniform(1),cut:uniform(0),dof:uniform(0),thr:uniform(1.3),glo:uniform(.46),ray:uniform(new T.Vector3()),aces:uniform(1),foc:uniform(5)};
+export const L={blur:uniform(.3),helmet:uniform(1),fade:uniform(0),asp:uniform(1.8),hit:uniform(0),dizzy:uniform(0),mud:uniform(0),exp:uniform(1),px:uniform(new T.Vector2(1/800,1/400)),drops:uniform(1),peak:uniform(1),cut:uniform(0),dof:uniform(0),thr:uniform(1.3),glo:uniform(.46),ray:uniform(new T.Vector3()),foc:uniform(5)};
 /* filmic curve with a real toe, a straight middle and a shoulder that lands on the display's peak. Peak 1 is a normal screen; above 1 the lights go brighter than white on HDR screens. */
 const film=Fn(([x,P])=>{const m=.20,l=.38,c=1.30,a=1.06,l0=P.sub(m).mul(l).div(a),S0=l0.add(m),S1=l0.mul(a).add(m),C=P.mul(a).div(P.sub(S1)),t=smoothstep(0,m,x),w0=float(1).sub(t),w2=step(S0,x),w1=float(1).sub(w0).sub(w2);
   const toe=pow(max(x,1e-5).div(m),c).mul(m),lin=x.sub(m).mul(a).add(m),sh=P.sub(P.sub(S1).mul(exp(C.negate().div(P).mul(x.sub(S0)))));return toe.mul(w0).add(lin.mul(w1)).add(sh.mul(w2))});
@@ -49,8 +49,8 @@ export function makePost(renderer,scene,camera,q,tx){
   const gr=hash(screenCoordinate.x.add(screenCoordinate.y.mul(1931.7)).add(time.mul(60).floor().mul(71.3))).sub(.5);o=o.mul(gr.mul(.05).div(l.mul(3).add(1)).add(1));
   o=mix(o,vec3(.55,.05,.04).mul(l.add(.05)),L.hit.mul(smoothstep(.2,.9,r)));
   // film response: mostly per channel like real stock, partly on brightness alone so colours keep their hue
-  o=max(o,vec3(0));const P=L.peak,ll=max(dot(o,vec3(.2126,.7152,.0722)),1e-5),ch=vec3(film(o.x,P),film(o.y,P),film(o.z,P)),hu=min(o.mul(film(ll,P).div(ll)),vec3(P));
-  o=mix(mix(ch,hu,.38),aces(o.mul(1.18)),L.aces.mul(step(P,1.01))).mul(float(1).sub(L.fade)).mul(float(1).sub(L.cut));
+  o=max(o,vec3(0));if(L.peak.value<=1)o=aces(o.mul(1.18)).mul(float(1).sub(L.fade)).mul(float(1).sub(L.cut));else{const P=L.peak,ll=max(dot(o,vec3(.2126,.7152,.0722)),1e-5),ch=vec3(film(o.x,P),film(o.y,P),film(o.z,P)),hu=min(o.mul(film(ll,P).div(ll)),vec3(P));
+  o=mix(ch,hu,.38).mul(float(1).sub(L.fade)).mul(float(1).sub(L.cut))}
   pp.outputNode=vec4(clean3(o),1);
   // on a camera cut the picture's history is thrown away, so the last shot never ghosts into the next
   return{pp,sp,hist,cut(){hist?._historyRenderTarget?.setSize(1,1)}}}

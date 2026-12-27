@@ -18,9 +18,9 @@ export const uWet=uniform(1);
 export function makeAssets(tx,q){
   const geo=R.lods.map(l=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(l.P,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(l.N),4,true));g.setAttribute('uv',new T.BufferAttribute(l.U,2));g.setAttribute('huv',new T.BufferAttribute(l.U2,2));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Uint16Array(l.J),4));g.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(l.W),4,true));g.setIndex(new T.BufferAttribute(new Uint16Array(l.I),1));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2.5);return g});
   const without=(l,skip)=>{const g=geo[l].clone(),I=[];for(const[n,s,c]of R.lods[l].parts)if(!skip.includes(n))for(let i=s;i<s+c;i++)I.push(R.lods[l].I[i]);g.setIndex(new T.BufferAttribute(new Uint16Array(I),1));g.boundingSphere=geo[0].boundingSphere;return g};
-  const bare=[without(0,['visor']),without(1,['visor'])],headless=without(0,['yoke','head','shell','mask','strap','visor']),dg=sheet();
+  const thin=skip=>{const g=new T.BufferGeometry(),I=[];for(const n in geo[1].attributes)g.setAttribute(n,geo[1].attributes[n]);for(const[n,s,c]of R.far.parts)if(!skip.includes(n))for(let i=s;i<s+c;i++)I.push(R.far.I[i]);g.setIndex(new T.BufferAttribute(new Uint16Array(I),1));g.boundingSphere=geo[0].boundingSphere;return g},thins=[thin([]),thin(['visor'])],bare=[without(0,['visor']),without(1,['visor'])],headless=without(0,['yoke','head','shell','mask','strap','visor']),dg=sheet();
   // cr: the version for the men on the sideline, whose number, face and skin travel with each vertex
-  const mat=(team,cr,far)=>{const m=cr||far?new T.MeshStandardNodeMaterial():new T.MeshPhysicalNodeMaterial();
+  const mat=(team,cr,far)=>{const coat=q.clear&&!q.phone,m=cr||far||!coat?new T.MeshStandardNodeMaterial():new T.MeshPhysicalNodeMaterial();
     const obj=(k,t)=>uniform(t).onObjectUpdate(({object},self)=>{const v=object.userData[k];if(v===undefined)return;if(self.value?.copy)self.value.copy(v);else return v});
     const pn=cr&&attribute('pn','vec4').mul(255).add(.5).floor(),ps=cr&&attribute('ps','vec4'),bp=cr&&attribute('bp','vec4');
     const num=cr?vec4(select(ps.w.greaterThan(.5),pn.x,-1),pn.y,pn.z,pn.w):obj('num',new T.Vector4(1,2,0,0)),skin=cr?ps.xyz.mul(2):obj('skin',new T.Color(1,1,1)),glove=cr?vec3(.03,.03,.03):obj('glove',new T.Color(.1,.1,.1)),flags=cr?vec2(1,0):obj('flags',new T.Vector2(0,0)); // num: tens, ones, name row, face
@@ -54,9 +54,9 @@ export function makeAssets(tx,q){
     // open mesh knit over the baked folds
     const n0=texture(tx.nor).xyz.mul(2).sub(1),side=abs(N.x).greaterThan(.72),kn=texture(tx.knit,select(side,P.zy,P.xy).mul(q.clear?20:14)).xyz.mul(2).sub(1),ks=select(clothy,select(nm.y.greaterThan(.4),float(.05),float(.42)),float(0));
     m.normalNode=normalMap(vec3(n0.xy.mul(1.55).add(kn.xy.mul(ks)),n0.z).mul(.5).add(.5));
-    if(q.clear){m.clearcoatNode=select(hard,1,sk.mul(uWet).mul(.30));m.clearcoatRoughnessNode=select(hard,.045,.30)}
+    if(q.clear&&!coat){const rn_=m.roughnessNode;m.roughnessNode=select(hard,rn_.mul(.5),rn_.sub(sk.mul(uWet).mul(.12)).max(.06))}if(coat){m.clearcoatNode=select(hard,1,sk.mul(uWet).mul(.30));m.clearcoatRoughnessNode=select(hard,.045,.30)}
     m.envMapIntensity=1.1;return m};
-  return{geo,bare,headless,mats:{off:mat('off'),def:mat('def')},far:{off:mat('off',0,1),def:mat('def',0,1)},bench:{off:mat('off',1),def:mat('def',1)},shadowMat:new T.MeshBasicNodeMaterial()}}
+  return{geo,bare,thins,headless,mats:{off:mat('off'),def:mat('def')},far:{off:mat('off',0,1),def:mat('def',0,1)},bench:{off:mat('off',1),def:mat('def',1)},shadowMat:new T.MeshBasicNodeMaterial()}}
 class Skel{constructor(){this.bones=Array.from({length:R.n},()=>null);this.boneMatrices=new Float32Array(R.n*16);this.next=new Float32Array(R.n*16);this.previousBoneMatrices=null;this.boneTexture=null;this.previousBoneTexture=null;this.boneInverses=[];for(let i=0;i<R.n;i++)for(let j=0;j<4;j++)this.boneMatrices[i*16+j*5]=this.next[i*16+j*5]=1}
   update(){this.boneMatrices.set(this.next)}dispose(){}}
 // skin tone of each face, measured from its own photo, applied to that player's arms
@@ -71,7 +71,7 @@ export class Player{
     this.sk=new Skel();const ud={num:new T.Vector4(num>9?Math.floor(num/10):-1,num%10,id%25,0),skin:new T.Color(),glove:team==='off'?new T.Color(...(rs()<.5?[.012,.012,.014]:[.62,.6,.58])):new T.Color(...(rs()<.6?[.55,.6,.66]:[.012,.014,.02])),flags:new T.Vector2(role==='QB'?0:1,rs()<.45?1:0)};
     const mk=(g,m)=>{const o=new T.SkinnedMesh(g,m);o.skeleton=this.sk;o.bindMode='attached';o.bindMatrix=new T.Matrix4();o.bindMatrixInverse=new T.Matrix4();o.updateMatrixWorld=T.Mesh.prototype.updateMatrixWorld;o.matrixAutoUpdate=false;o.boundingSphere=new T.Sphere(new T.Vector3(),1.7);o.userData=ud;scene.add(o);return o};
     const fc=role==='QB'?2:[0,1,7,2,5,0,3,6,1,4,7,2,0,5,1,7,3,0,6,2,7,4][id%22];ud.num.w=fc;ud.skin.setRGB(...TONE[fc]);const vz=/WR|CB|RB|^S$|LB/.test(role)&&id%3!==1,G=vz?A.geo:A.bare;
-    this.lod=[mk(G[0],A.mats[team]),mk(G[1],(A.far||A.mats)[team])];this.shadow=mk(A.geo[2],A.shadowMat);this.shadow.castShadow=true;this.shadow.layers.set(3);
+    this.lod=[mk(G[0],A.mats[team]),mk(G[1],(A.far||A.mats)[team]),mk(A.thins?A.thins[vz?0:1]:G[1],(A.far||A.mats)[team])];this.shadow=mk(A.geo[2],A.shadowMat);this.shadow.castShadow=true;this.shadow.layers.set(3);
     if(team==='off'&&role!=='OL'){this.fp=mk(A.headless,A.mats.off);this.fp.visible=false}
     for(const o of this.lod)o.receiveShadow=true;if(this.fp)this.fp.receiveShadow=true;
     this.x=this.z=0;this.gt=newPose();this.sp=newPose();this.idle=rs();this.t=rs()*10;this.ph=rs();this.vis=true;this.tw=(rs()-.5);this.f=[{o:0,x:0,z:0,ox:0,oz:0},{o:0,x:0,z:0,ox:0,oz:0}];this.feet=[[0,0,0],[0,0,0]];this.chest=[0,1.3,0];this.S={};this.place(0,0,team==='off'?Math.PI:0)}
@@ -155,13 +155,13 @@ export class Player{
   unrag(d,yaw){const g=this.rag,B=this.body;this.rag=null;this.ragOn=0;this.gh0=0;this.gx=this.gz=null;const f=g.frame(0),v=g.vel();this.x=g.x[0];this.z=g.x[2];if(yaw==null){const hx=f[3],hz=f[5];yaw=Math.hypot(hx,hz)<.55?Math.atan2(f[6],f[8]):f[7]>.15?Math.atan2(-hx,-hz):Math.atan2(hx,hz)}
     const S=this.S;S.yaw=yaw;S.yaw_v=0;this.yaw=yaw;S.vx=v[0];S.vz=v[1];S.vx_v=S.vz_v=0;for(const k of['jx','jz','jx_v','jz_v','hy','hp','hip','lx','lz'])S[k]=0;this.rise={t:0,d,q:Float32Array.from(B.pose.q),qw:B.Q(0),y:B.p[1],dx:B.p[0]-this.x,dz:B.p[2]-this.z};this.snapSt=d>.6;this.pqOn=0;this.prevPts=null;for(const q of this.f){q.o=0;q.ox=q.oz=0}this.fallA=0}
   finish(){const B=this.body,I=R.ix;if(this.gh)return;B.matrices(this.sk.next);
-    const c=I.Spine2*3,p=B.p;this.chest[0]=p[c];this.chest[1]=p[c+1];this.chest[2]=p[c+2];for(const o of[this.lod[0],this.lod[1],this.shadow,this.fp])if(o)o.boundingSphere.center.set(p[c],p[c+1],p[c+2]);
+    const c=I.Spine2*3,p=B.p;this.chest[0]=p[c];this.chest[1]=p[c+1];this.chest[2]=p[c+2];for(const o of[...this.lod,this.shadow,this.fp])if(o)o.boundingSphere.center.set(p[c],p[c+1],p[c+2]);
     for(let i=0;i<2;i++){const k=this.rag?(i?I.Pelvis:I.Spine2)*3:R.limb[i?'Rleg':'Lleg'].C*3,f=this.feet[i];f[0]=p[k];f[1]=p[k+1];f[2]=p[k+2]}}
   /* physics owns the body now: joints come from the simulation, eased in over the first few frames */
   updateRag(dt,a){const B=this.body,P=B.pose,g=this.rag,pq=this.pq;if(g.live&&!g.fell)this.ghost(dt,{...a,x:g.x[0],z:g.x[2]});if(!this.ragOn){this.ragOn=1;pq.set(P.q);for(let i=0;i<4;i++)pq[i]=B.q[i];this.rr=[B.p[0]/B.k,B.p[1]/B.k,B.p[2]/B.k];this.gx=this.gz=null}
     g.write(B);const k=1-Math.exp(-dt*Math.min(55,16+g.t*190));const cap=this.cap||(this.cap=(()=>{const c=new Float32Array(R.n).fill(23);for(const n in R.ix)if(/Foot|Toe|Hand|Finger/.test(n))c[R.ix[n]]=10;return c})());for(let i=0;i<R.n;i++){const e=i*4,dq=pq[e]*P.q[e]+pq[e+1]*P.q[e+1]+pq[e+2]*P.q[e+2]+pq[e+3]*P.q[e+3],an=2*Math.acos(Math.min(1,Math.abs(dq))),k_=an>.01?Math.min(k,cap[i]*dt/an):k,s=dq<0?-k_:k_,u=1-k_,x=pq[e]*u+P.q[e]*s,y=pq[e+1]*u+P.q[e+1]*s,z=pq[e+2]*u+P.q[e+2]*s,w=pq[e+3]*u+P.q[e+3]*s,l=1/Math.sqrt(x*x+y*y+z*z+w*w);pq[e]=P.q[e]=x*l;pq[e+1]=P.q[e+1]=y*l;pq[e+2]=P.q[e+2]=z*l;pq[e+3]=P.q[e+3]=w*l}
     const kp=1-Math.exp(-dt*Math.min(70,30+g.t*200));for(let z=0;z<3;z++){this.rr[z]+=(P.r[z]-this.rr[z])*kp;P.r[z]=this.rr[z]}B.fk();this.x=B.p[0];this.z=B.p[2];this.fallA=1;this.sp_=g.speed();this.finish()}
-  show(cam,fpMode){const d=Math.hypot(cam.x-this.x,cam.z-this.z),near=d<(this.A.lodD||13)*(this.lod[0].visible?1.12:1),v=this.vis;this.lod[0].visible=v&&near&&!fpMode;this.lod[1].visible=v&&!near&&!fpMode;if(this.fp)this.fp.visible=v&&!!fpMode;this.shadow.visible=v}
+  show(cam,fpMode){const d=Math.hypot(cam.x-this.x,cam.z-this.z),near=d<(this.A.lodD||13)*(this.lod[0].visible?1.12:1),v=this.vis;this.lod[0].visible=v&&near&&!fpMode;const thin=!near&&d>(this.A.lodD||13)*2.5*(this.lod[2].visible?.94:1);this.lod[1].visible=v&&!near&&!thin&&!fpMode;this.lod[2].visible=v&&thin&&!fpMode;if(this.fp)this.fp.visible=v&&!!fpMode;this.shadow.visible=v}
 }
 /* Bake a posed body into a static geometry, used for the bench */
 export function bakeStatic(A,pose,build,lod=1){const b=new Body();b.pose=pose;const g0=BUILD[build];b.k=g0[0];b.fk();const M=new Float32Array(R.n*16);b.matrices(M);const l=typeof lod==='object'?lod:R.lods[lod],n=l.nv,P=new Float32Array(n*3),N=new Float32Array(n*3);
