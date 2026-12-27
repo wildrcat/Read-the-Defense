@@ -33,9 +33,11 @@ function paintTextures(){
   const F='600 170px "Barlow Condensed","Arial Narrow",Impact,sans-serif';
   const NC=O.five?10:5,nums=canvas(256*NC,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='700 230px "Saira Condensed","Arial Narrow",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';for(let i=0;i<NC;i++){const v=O.five?(i+1)*5:(i+1)*10,a=v<10?'':String(v)[0];g.fillText(a,i*256+66,h/2+10);g.fillText(String(v).slice(-1),i*256+190,h/2+10)}});nums.colorSpace=T.NoColorSpace;
   const end=canvas(2048,384,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='800 330px "Saira Condensed","Arial Narrow",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';const E_=O.ez||{size:330,ls:70},ls=E_.ls;g.font=`800 ${E_.size}px "Saira Condensed","Arial Narrow",Arial,sans-serif`;g.letterSpacing=ls+'px';if(E_.stroke){g.lineWidth=12;g.strokeStyle='#fff';g.strokeText(VN.NAME,w/2+ls/2,h/2+20)}if(E_.out){g.lineJoin='round';g.lineWidth=E_.out;g.strokeStyle='#0f0';g.strokeText(VN.NAME,w/2+ls/2,h/2+18);g.fillStyle='#f00'}g.fillText(VN.NAME,w/2+ls/2,h/2+18)});end.colorSpace=T.NoColorSpace;
+  const end2=O.ez?.guest?canvas(2048,384,()=>{}):null;if(end2){end2.colorSpace=T.NoColorSpace;const cv=end2.image;setGuest.f=name=>{const g=cv.getContext('2d'),w=2048,h=384,E_=O.ez;g.fillStyle='#000';g.fillRect(0,0,w,h);let z=E_.size;do{g.font=`800 ${z}px "Saira Condensed","Arial Narrow",Arial,sans-serif`;g.letterSpacing=E_.ls+'px';z-=12}while(g.measureText(name).width>1900&&z>150);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=E_.out;g.strokeStyle='#0f0';g.strokeText(name,w/2+E_.ls/2,h/2+18);g.fillStyle='#f00';g.fillText(name,w/2+E_.ls/2,h/2+18);end2.needsUpdate=true};setGuest.f('VISITORS')}
   // red: crimson, green: cream
   const em=canvas(512,512,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);if(O.emRot){g.translate(w/2,h/2);g.rotate(O.emRot);g.translate(-w/2,-h/2)}M_&&M_.emblem(g,w/2,h/2,226,'#f00','#0f0')});em.colorSpace=T.NoColorSpace;
-  return{nums,end,em,NC}}
+  return{nums,end,end2,em,NC}}
+export const setGuest=n=>setGuest.f&&setGuest.f(n);
 // the two colours of an end zone: O.ez.n and O.ez.s are [ground, letters, outline]
 const ezOf=k=>{const w=[.74,.76,.74],e=O.ez||{};return(e[k]||[VN.paint,w,w]).map(c=>vec3(...c))};
 export function makeField(tx){
@@ -60,7 +62,7 @@ export function makeField(tx){
     w=max(w,select(okN,nt,0));
     // end zones
     const ez=max(fy.negate(),fy.sub(100)),inE=O.ez?.check?clamp(ez.sub(5/3).div(wy).add(.5),0,1).mul(clamp(float(25/3).sub(ez).div(wy).add(.5),0,1)).mul(clamp(float(25).sub(abs(fx)).div(wx).add(.5),0,1)):clamp(ez.div(wy),0,1).mul(clamp(float(10).sub(ez).div(wy),0,1)).mul(inX),fl=select(fy.greaterThan(50),1,-1);
-    const et=texture(pt.end,vec2(fx.mul(fl).div(46).add(.5),ez.sub(5).div(8.6).mul(float(1)).add(.5))).grad(vec2(wx.div(46),0),vec2(0,wy.div(8.6))).rg.mul(step(ez,9.3)).mul(step(.7,ez));
+    const eT=t=>texture(t,vec2(fx.mul(fl).div(46).add(.5),ez.sub(5).div(8.6).mul(float(1)).add(.5))).grad(vec2(wx.div(46),0),vec2(0,wy.div(8.6))).rg,et=(pt.end2?mix(eT(pt.end),eT(pt.end2),step(50,fy)):eT(pt.end)).mul(step(ez,9.3)).mul(step(.7,ez));
     // midfield emblem
     const mx=fx,my=fy.sub(50),rr=length(vec2(mx,my)),slash=max(max(cov(mx.sub(my.mul(.45)).add(3),float(1.7),wx),cov(mx.sub(my.mul(.45)),float(1.7),wx)),cov(mx.sub(my.mul(.45)).sub(3),float(1.7),wx)).mul(clamp(float(4.2).sub(abs(my)).div(wy),0,1)),disc=clamp(float(7.4).sub(rr).div(wx),0,1),rim=cov(rr.sub(7),float(.8),wx);
     const red=vec3(...VN.paint),white=vec3(.74,.76,.74);
@@ -126,6 +128,8 @@ export function makeBlades(tx,F,count,rad){
    four sides with open corners between them, long roofs over both sidelines, and light towers standing in the corners. */
 // afternoon kickoff at Prairie: the sun stands high in the south, so both long sides and the north end are in full light
 WEATHER.day.sun[0]=O.sunAz??86;
+// under a roof there is one kind of day: every light on, no wind, nothing falling
+if(O.indoor){for(const k in WEATHER)delete WEATHER[k];WEATHER.dome={name:'Indoors, roof closed',wind:[0,0],temp:[70,72],sky:'grey',peak:3.42,mul:[.10,.105,.115],texAz:30,wet:0,rain:0,snow:0,haze:0,fogK:.05,fogA:[.07,.075,.085],fogB:[.09,.095,.105],lamp:1,key:3.5,key2:1.9,rim:.8,env:.50,lo:[.085,.088,.098],hi:[.70,.71,.73],exp:.98,drops:0,grip:1,drop:0,w:1}}
 const HZ=62.4,RC=7;
 function ringPath(step){const pts=[];const add=(x,z,nx,nz)=>pts.push({x,z,nx,nz});
   const cor=(cx,cz,a0)=>{const n=Math.max(7,Math.round(RC*Math.PI/2/step));for(let i=0;i<=n;i++){const a=a0+i/n*Math.PI/2;add(cx+Math.cos(a)*RC,cz+Math.sin(a)*RC,Math.cos(a),Math.sin(a))}};
@@ -188,7 +192,7 @@ export function makeStadium(tx,q){
   const rib=led(['HOME OF THE SUMMIT','EARN IT','SUMMIT FOOTBALL'],['#f2f4f8','#4d0f1c'],96,1.3);
   D.forEach((k,i)=>{if(k.sec==='ring')return;const e=i===3?eS:eE;for(const p of secs(k,6)){const w=(pr,m)=>add(sweep(p,pr,k.slant,k.d),m);w([[k.d-.4,k.h-1.2],[k.d-.4,k.h+.1]],k.sec==='side'?rib:tan);w([[k.d-.4,k.h+.1],[k.d-.4,k.h+.8]],tan);w([[k.d-.4,k.h-1.2],[e[0]+.6,e[1]-2.6]],soff);add(sweep(p,[[eC[0]+3.2,eC[1]-1],[eC[0]+3.2,eC[1]+1.6],[eC[0]+3.2,eC[1]+7]],k.slant,k.d),cnc);w([[e[0]+.6,e[1]+.1],[e[0]+.6,e[1]+1.3],[e[0]+1.1,e[1]+1.3],[e[0]+1.1,e[1]-8]],tanD);
     for(const pt of[p[0],p[p.length-1]]){const a=at(pt,k.d-.4,k.slant,k.d),b=at(pt,e[0]+1.1,k.slant,k.d),g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([a.x,k.h+.8,a.z,b.x,e[1]+1.3,b.z,a.x,k.h-2.6,a.z,b.x,e[1]-12,b.z],3));g.setAttribute('uv',new T.Float32BufferAttribute([0,3,26,9,0,0,26,0],2));g.setIndex([0,2,1,1,2,3]);g.computeVertexNormals();add(g,tan)}}})}
-  const px_=PR?M_.build({scan,glassy,seat,time,vb:(...a)=>vb(...a),S,add,sweep,at,conc,led,glass,dark,cnc,canvas,D,q,tx,U,VN,amb}):null;
+  M_?.init?.();const px_=PR?M_.build({scan,glassy,seat,time,vb:(...a)=>vb(...a),S,add,sweep,at,conc,led,glass,dark,cnc,canvas,D,q,tx,U,VN,amb}):null;
   // ---- crowd: one strip per row, the shader seats a different person in each place and leaves the stairways clear
   SEATS=0;const crowd=()=>{const P=[],A=[],Bq=[],Rw=[],Kc=[],I=[];let b=0,row=0;
     D.forEach((k,di)=>{for(const cp of secs(k,6)){for(let r=0;r<k.rows;r++){if(k.skip&&k.skip(r)){row++;continue}const d=k.d+r*k.dp+.35,h=(k.y?k.y(r):k.h+r*k.rise)-.02;let u=0,s=0,pa,pm;const ld=k.ld(r);row++;

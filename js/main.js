@@ -7,7 +7,7 @@ import * as S from './sim.js';
 import {clamp,mix,rnd} from './sim.js';
 import {loadRig,R,POSE,newPose,copyPose,fingers,qax,qmul,qrot,qinv,add,sub as v3sub,mul,norm,len,lerp3,spring} from './rig.js';
 import {makeAssets,Player,bakeStatic,YD,uWet,TONE} from './players.js';
-import {U,WEATHER,makeField,makeTurf,makeBlades,makeStadium,makeRain,makeSplash,makeFog,makeContacts,makeSky,makeSnow,makeBreath,makeSun,makeConfetti,makeKick,makeProps,sunMask,fuse,FLY,ROOM} from './world.js';
+import {U,WEATHER,makeField,makeTurf,makeBlades,makeStadium,makeRain,makeSplash,makeFog,makeContacts,makeSky,makeSnow,makeBreath,makeSun,makeConfetti,makeKick,makeProps,sunMask,fuse,FLY,ROOM,setGuest} from './world.js';
 import {makePost,L} from './post.js';
 import {World,PI,Ball,Prop,Cloth,KG} from './phys.js';
 import {Gear,Tracks} from './gear.js';
@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='2.8';
+const VERSION='2.9';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -55,7 +55,7 @@ async function boot(){
   scene.fogNode=makeFog();
   sky=makeSky(tx.sky.storm);scene.backgroundNode=sky.node;
   field=makeField(tx);turf=makeTurf(tx,field,Q);scene.add(turf);
-  prog('Building '+VN.name+' Stadium',.56);await paint();stad=makeStadium(tx,Q);scene.add(stad.group);prog('Building '+VN.name+' Stadium',.61);await paint();
+  prog('Building '+(VN.place||VN.name+' Stadium'),.56);await paint();stad=makeStadium(tx,Q);scene.add(stad.group);prog('Building '+(VN.place||VN.name+' Stadium'),.61);await paint();
   key=new T.DirectionalLight(new T.Color(1,.965,.91),3.3);key2=new T.DirectionalLight(new T.Color(.86,.93,1),1.8);
   // two far banks behind the defense rim everyone in light
   const rim=[new T.DirectionalLight(new T.Color(.82,.91,1),1.25),new T.DirectionalLight(new T.Color(1,.97,.92),.95)];
@@ -78,8 +78,8 @@ async function boot(){
   last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true}
 /* ---------- weather: one per game ---------- */
 const uKey=uniform(new T.Color(1,1,1));let wantW=null;try{wantW=localStorage.getItem('rtd-weather')}catch(e){}if(qs.get('w'))wantW=qs.get('w');
-function pickWeather(){if(wantW&&WEATHER[wantW])return wantW;let last=wx_;if(!last)try{last=localStorage.getItem('rtd-lastw')}catch(e){}const k=Object.keys(WEATHER).filter(q=>q!==last),t=k.reduce((a,q)=>a+WEATHER[q].w,0);let r=Math.random()*t;for(const q of k){r-=WEATHER[q].w;if(r<=0)return q}return k[0]}
-function setWeather(k){if(!WEATHER[k])k='storm';const W=WEATHER[k],D=Math.PI/180;wx_=k;W.t=Math.round(rnd(W.temp[1],W.temp[0]));
+function pickWeather(){if(ROOM)return Object.keys(WEATHER)[0];if(wantW&&WEATHER[wantW])return wantW;let last=wx_;if(!last)try{last=localStorage.getItem('rtd-lastw')}catch(e){}const k=Object.keys(WEATHER).filter(q=>q!==last),t=k.reduce((a,q)=>a+WEATHER[q].w,0);let r=Math.random()*t;for(const q of k){r-=WEATHER[q].w;if(r<=0)return q}return k[0]}
+function setWeather(k){if(!WEATHER[k])k=WEATHER.storm?'storm':Object.keys(WEATHER)[0];const W=WEATHER[k],D=Math.PI/180;wx_=k;W.t=Math.round(rnd(W.temp[1],W.temp[0]));
   const C=(u,c)=>u.value.setRGB(...c);U.wet.value=uWet.value=W.wet;U.rain.value=W.rain;U.snow.value=W.snow;U.fog.value=W.haze;U.fogK.value=W.fogK;C(U.fogA,W.fogA);C(U.fogB,W.fogB);U.lamp.value=W.lamp;C(U.crowdLo,W.lo);C(U.crowdHi,W.hi);U.skyMul.value.setRGB(...W.mul.map(v=>v*W.peak));sky.tex.value=tx.sky[W.sky];
   const s=W.sun,az=s?s[0]:W.az??-60,el=s?s[1]:30;U.sun.value.set(Math.cos(az*D)*Math.cos(el*D),Math.sin(el*D),Math.sin(az*D)*Math.cos(el*D));U.sunOn.value=s?1:0;L.thr.value=s?2.6:1.3;L.glo.value=s?.34:.46;U.sunC.value.setRGB(...(s?s[2]:[0,0,0]));U.skyRot.value=(W.texAz-az)/360+1;
   if(s){key.userData.p=U.sun.value.toArray().map(v=>v*46);uKey.value.setRGB(...s[2].map(v=>v*s[3]));sun.visible=true;sun.userData.c.value.setRGB(...s[2]);sun.material.opacity=1}else{key.userData.p=[30,29,3];uKey.value.setRGB(W.key,W.key*.965,W.key*.91);sun.visible=false}
@@ -489,7 +489,7 @@ function event(e,k){
     if(k==='sack'){for(let i=0;i<4;i++)call(one(pl.dl),['yeah','lets'],.9,.5+i*.3);A.roar(.12,.3);setTimeout(A.whistle,700)}
     if(k==='pick'||k==='tip'||k==='inc'){A.hit(180,.4,.07);A.roar(.12,.25);U.hype.value=.1}if(k==='pick'||k==='fum')setTimeout(A.whistle,300);
     board()}}
-function board(){const G=S.G,{ctx:g,tex}=stad.board,td=S.mode==='done'&&S.P.kind==='td',F=(w,s)=>g.font=`${w} ${s}px "Saira Condensed","Arial Narrow",Arial,sans-serif`,t=(s,x,y,z,c,a='center')=>{F(500,z);g.fillStyle=c;g.textAlign=a;g.fillText(s,x,y)},op=G.opp.toUpperCase();g.fillStyle='#070a12';g.fillRect(0,0,1024,640);g.textBaseline='middle';
+let guest_='';function board(){const G=S.G;if(G.opp&&G.opp!==guest_)setGuest((guest_=G.opp).toUpperCase());const {ctx:g,tex}=stad.board,td=S.mode==='done'&&S.P.kind==='td',F=(w,s)=>g.font=`${w} ${s}px "Saira Condensed","Arial Narrow",Arial,sans-serif`,t=(s,x,y,z,c,a='center')=>{F(500,z);g.fillStyle=c;g.textAlign=a;g.fillText(s,x,y)},op=G.opp.toUpperCase();g.fillStyle='#070a12';g.fillRect(0,0,1024,640);g.textBaseline='middle';
   g.fillStyle=VN.css;g.fillRect(0,0,506,300);g.fillStyle=VN.opp?.css||'#b9560f';g.fillRect(518,0,506,300);t(VN.NAME,253,62,78,'#fff');t(op,771,62,op.length>8?62:78,'#fff');t(G.us,253,196,190,'#fff');t(themShown(),771,196,190,'#fff');
   t(td?'TOUCHDOWN':G.poss==='them'?op+' BALL':S.ord(G.down)+' & '+(G.yl+G.togo>=100?'GOAL':G.togo),512,408,td?170:150,'#ffe9c4');g.fillStyle='#1a2233';g.fillRect(0,510,1024,130);t(qName(G.q)+'  '+S.clockText(G.t),44,578,86,'#9fc6e6','left');t(S.spotName(G.yl).toUpperCase(),980,578,72,'#9fc6e6','right');tex.needsUpdate=true}
 const qName=q=>q>4?'OT':'Q'+q,themShown=()=>S.mode==='cpu'&&V.cpu&&!V.cpu.done?V.cpu.th0:S.G.them;
