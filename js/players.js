@@ -1,6 +1,6 @@
 // The 22 athletes: skinned meshes, uniform materials and the animation layer that turns simulation movement into body motion.
 import * as T from 'three/webgpu';
-import {Fn,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeometry,normalMap,normalGeometry,uniform,step as tstep,floor,abs,color,attribute,positionWorld,normalView,max,clamp as tclamp,select} from 'three/tsl';
+import {Fn,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeometry,normalMap,normalGeometry,uniform,step as tstep,floor,abs,color,attribute,positionWorld,normalView,max,clamp as tclamp,select,If} from 'three/tsl';
 import {R,Body,POSE,newPose,copyPose,sample,blend,fingers,qmul,qax,qinv,qrot,spring} from './rig.js';
 import {clamp,mix,dist} from './sim.js';
 import {readPts,NP} from './phys.js';
@@ -20,7 +20,7 @@ export function makeAssets(tx,q){
   const without=(l,skip)=>{const g=geo[l].clone(),I=[];for(const[n,s,c]of R.lods[l].parts)if(!skip.includes(n))for(let i=s;i<s+c;i++)I.push(R.lods[l].I[i]);g.setIndex(new T.BufferAttribute(new Uint16Array(I),1));g.boundingSphere=geo[0].boundingSphere;return g};
   const bare=[without(0,['visor']),without(1,['visor'])],headless=without(0,['yoke','head','shell','mask','strap','visor']),dg=sheet();
   // cr: the version for the men on the sideline, whose number, face and skin travel with each vertex
-  const mat=(team,cr)=>{const m=cr?new T.MeshStandardNodeMaterial():new T.MeshPhysicalNodeMaterial();
+  const mat=(team,cr,far)=>{const m=cr||far?new T.MeshStandardNodeMaterial():new T.MeshPhysicalNodeMaterial();
     const obj=(k,t)=>uniform(t).onObjectUpdate(({object},self)=>{const v=object.userData[k];if(v===undefined)return;if(self.value?.copy)self.value.copy(v);else return v});
     const pn=cr&&attribute('pn','vec4').mul(255).add(.5).floor(),ps=cr&&attribute('ps','vec4'),bp=cr&&attribute('bp','vec4');
     const num=cr?vec4(select(ps.w.greaterThan(.5),pn.x,-1),pn.y,pn.z,pn.w):obj('num',new T.Vector4(1,2,0,0)),skin=cr?ps.xyz.mul(2):obj('skin',new T.Color(1,1,1)),glove=cr?vec3(.03,.03,.03):obj('glove',new T.Color(.1,.1,.1)),flags=cr?vec2(1,0):obj('flags',new T.Vector2(0,0)); // num: tens, ones, name row, face
@@ -34,9 +34,9 @@ export function makeAssets(tx,q){
       const pu=P.x.negate().div(.27).add(.5),pv=P.y.sub(1.416).div(.042),q1=vec2(floor(num.z.mod(5)).add(tclamp(pu,.004,.996)).div(5),float(.625).sub(floor(num.z.div(5)).add(float(1).sub(tclamp(pv,.02,.98))).mul(.125)));
       const okD=u.greaterThan(0).and(u.lessThan(select(two,2,1))).and(v.greaterThan(0)).and(v.lessThan(1)).and(top.or(abs(P.x).lessThan(.22).and(P.y.greaterThan(1.0)))),okP=pu.greaterThan(0).and(pu.lessThan(1)).and(pv.greaterThan(0)).and(pv.lessThan(1)).and(abs(N.z).greaterThan(.3));
       const gd=vec4(u.dFdx().div(10),v.dFdx().mul(.375),u.dFdy().div(10),v.dFdy().mul(.375)),gp=vec4(pu.dFdx().div(5),pv.dFdx().mul(.125),pu.dFdy().div(5),pv.dFdy().mul(.125)),gg=select(plate,gp,gd);
-      const s=texture(dg,select(plate,q1,q0)).grad(gg.xy,gg.zw);return select(plate,select(okP,vec2(s.r,s.r),vec2(0,0)),select(okD,vec2(s.b,s.r),vec2(0,0)))})();
+      const at_=select(plate,q1,q0).toVar(),gv=vec4(gg).toVar(),s=vec4(0).toVar();If(select(plate,okP,okD).and(P.y.greaterThan(1.0)),()=>{s.assign(texture(dg,at_).grad(gv.xy,gv.zw))});return select(plate,select(okP,vec2(s.r,s.r),vec2(0,0)),select(okD,vec2(s.b,s.r),vec2(0,0)))})();
     const clothy=orm.g.greaterThan(.52),isSkin=msk.r,over=tclamp(max(msk.g.mul(flags.x),msk.b.mul(flags.y)),0,1),isHead=huv.x.greaterThan(-.25);
-    const fc=num.w,face=texture(tx.faces,vec2(fc.mod(4).add(tclamp(huv.x,.004,.996)).div(4),float(1).sub(floor(fc.div(4))).add(tclamp(huv.y,.004,.996)).div(2))).grad(vec2(huv.x.dFdx().div(4),huv.y.dFdx().div(2)),vec2(huv.x.dFdy().div(4),huv.y.dFdy().div(2))).rgb;
+    const fc=num.w,face=Fn(()=>{const c_=vec3(0).toVar(),u_=vec2(fc.mod(4).add(tclamp(huv.x,.004,.996)).div(4),float(1).sub(floor(fc.div(4))).add(tclamp(huv.y,.004,.996)).div(2)).toVar(),gx=huv.dFdx().div(vec2(4,2)).toVar(),gy=huv.dFdy().div(vec2(4,2)).toVar();If(isHead,()=>{c_.assign(texture(tx.faces,u_).grad(gx,gy).rgb)});return c_})();
     const body=alb.rgb.mul(tmix(vec3(1),skin,isSkin.mul(float(1).sub(over))));
     let c=select(isHead,face,tmix(body,glove,over));
     const C1=team==='off'?vec3(.82,.81,.78):vec3(.82,.81,.78),C2=team==='off'?vec3(...VN.num):vec3(.48,.095,.006),jersey=clothy.and(isSkin.lessThan(.1)).and(P.y.greaterThan(1.0)),nm=ink.mul(select(jersey,1,0));
@@ -49,12 +49,14 @@ export function makeAssets(tx,q){
     const hard=orm.g.lessThan(.27);
     m.metalnessNode=select(hard.and(orm.g.greaterThan(.14)),.28,0); // flake under the helmet lacquer
     m.aoNode=orm.r;if(cr){m.envMapIntensity=1.1;return m}
+    // past the first few metres the weave of the cloth and the second coat of lacquer are finer than a pixel: keep the folds, let the shell itself carry the shine
+    if(far){m.normalNode=normalMap(vec3(texture(tx.nor).xy.mul(2).sub(1).mul(1.55),texture(tx.nor).z.mul(2).sub(1)).mul(.5).add(.5));if(q.clear){const rn_=m.roughnessNode;m.roughnessNode=select(hard,rn_.mul(.55),rn_)}m.envMapIntensity=1.1;return m}
     // open mesh knit over the baked folds
     const n0=texture(tx.nor).xyz.mul(2).sub(1),side=abs(N.x).greaterThan(.72),kn=texture(tx.knit,select(side,P.zy,P.xy).mul(q.clear?20:14)).xyz.mul(2).sub(1),ks=select(clothy,select(nm.y.greaterThan(.4),float(.05),float(.42)),float(0));
     m.normalNode=normalMap(vec3(n0.xy.mul(1.55).add(kn.xy.mul(ks)),n0.z).mul(.5).add(.5));
     if(q.clear){m.clearcoatNode=select(hard,1,sk.mul(uWet).mul(.30));m.clearcoatRoughnessNode=select(hard,.045,.30)}
     m.envMapIntensity=1.1;return m};
-  return{geo,bare,headless,mats:{off:mat('off'),def:mat('def')},bench:{off:mat('off',1),def:mat('def',1)},shadowMat:new T.MeshBasicNodeMaterial()}}
+  return{geo,bare,headless,mats:{off:mat('off'),def:mat('def')},far:{off:mat('off',0,1),def:mat('def',0,1)},bench:{off:mat('off',1),def:mat('def',1)},shadowMat:new T.MeshBasicNodeMaterial()}}
 class Skel{constructor(){this.bones=Array.from({length:R.n},()=>null);this.boneMatrices=new Float32Array(R.n*16);this.next=new Float32Array(R.n*16);this.previousBoneMatrices=null;this.boneTexture=null;this.previousBoneTexture=null;this.boneInverses=[];for(let i=0;i<R.n;i++)for(let j=0;j<4;j++)this.boneMatrices[i*16+j*5]=this.next[i*16+j*5]=1}
   update(){this.boneMatrices.set(this.next)}dispose(){}}
 // skin tone of each face, measured from its own photo, applied to that player's arms
@@ -69,7 +71,7 @@ export class Player{
     this.sk=new Skel();const ud={num:new T.Vector4(num>9?Math.floor(num/10):-1,num%10,id%25,0),skin:new T.Color(),glove:team==='off'?new T.Color(...(rs()<.5?[.012,.012,.014]:[.62,.6,.58])):new T.Color(...(rs()<.6?[.55,.6,.66]:[.012,.014,.02])),flags:new T.Vector2(role==='QB'?0:1,rs()<.45?1:0)};
     const mk=(g,m)=>{const o=new T.SkinnedMesh(g,m);o.skeleton=this.sk;o.bindMode='attached';o.bindMatrix=new T.Matrix4();o.bindMatrixInverse=new T.Matrix4();o.updateMatrixWorld=T.Mesh.prototype.updateMatrixWorld;o.matrixAutoUpdate=false;o.boundingSphere=new T.Sphere(new T.Vector3(),1.7);o.userData=ud;scene.add(o);return o};
     const fc=role==='QB'?2:[0,1,7,2,5,0,3,6,1,4,7,2,0,5,1,7,3,0,6,2,7,4][id%22];ud.num.w=fc;ud.skin.setRGB(...TONE[fc]);const vz=/WR|CB|RB|^S$|LB/.test(role)&&id%3!==1,G=vz?A.geo:A.bare;
-    this.lod=[mk(G[0],A.mats[team]),mk(G[1],A.mats[team])];this.shadow=mk(A.geo[2],A.shadowMat);this.shadow.castShadow=true;this.shadow.layers.set(3);
+    this.lod=[mk(G[0],A.mats[team]),mk(G[1],(A.far||A.mats)[team])];this.shadow=mk(A.geo[2],A.shadowMat);this.shadow.castShadow=true;this.shadow.layers.set(3);
     if(team==='off'&&role!=='OL'){this.fp=mk(A.headless,A.mats.off);this.fp.visible=false}
     for(const o of this.lod)o.receiveShadow=true;if(this.fp)this.fp.receiveShadow=true;
     this.x=this.z=0;this.gt=newPose();this.sp=newPose();this.idle=rs();this.t=rs()*10;this.ph=rs();this.vis=true;this.tw=(rs()-.5);this.f=[{o:0,x:0,z:0,ox:0,oz:0},{o:0,x:0,z:0,ox:0,oz:0}];this.feet=[[0,0,0],[0,0,0]];this.chest=[0,1.3,0];this.S={};this.place(0,0,team==='off'?Math.PI:0)}

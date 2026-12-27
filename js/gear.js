@@ -5,13 +5,14 @@ import {R,POSE,newPose,copyPose} from './rig.js';
 import {YD,bakeStatic} from './players.js';
 import {Prop,Cloth} from './phys.js';
 import {TRACK} from './world.js';
+import {sq} from './venue.js';
 import {shove} from './sideline.js';
 const none=[0,0];
 const std=(c,r=.55)=>new T.MeshStandardNodeMaterial({color:c,roughness:r});
 export class Gear{
   constructor(stad,scene,P3,folk){this.S=stad.group;this.goals=stad.goals;this.boxes=[];this.cyl=[];this.props=[];this.acc=0;
     // what is bolted down, in metres on the stadium's own axes: benches, camera carts, goalpost bases
-    for(const s of[-1,1]){for(let i=-2;i<3;i++)this.boxes.push({x:s*32.3,z:i*8.6,hx:.30,hz:3.6,h:.95});for(const z of[-18,20])this.boxes.push({x:s*30.2,z,hx:.75,hz:1.2,h:.72})}
+    for(const s of[-1,1]){for(let i=-2;i<3;i++)this.boxes.push({x:s*sq(32.3),z:i*8.6,hx:.30,hz:3.6,h:.95});for(const z of[-18,20])this.boxes.push({x:s*(sq(30.2)>29?30.2:27.9),z,hx:.75,hz:1.2,h:.72})}
     for(const e of[-1,1])this.cyl.push({x:0,z:e*(60*YD+1.9),r:.27,h:2,m:9999});
     // people who stand on the sideline are as solid as anyone else
     this.cyl.push(...folk);
@@ -21,7 +22,7 @@ export class Gear{
     this.sticks=[mk(1),mk(1),mk(0)].map(g=>{g.position.set(-26.9,1.1,0);const q=new Prop(g,.05,1.1,.05,2.6);q.tall=1;this.props.push(q);return q});
     const p=newPose();copyPose(p,POSE.stand);const o=new T.InstancedMesh(bakeStatic({},p,'REF',P3.lods[1]),P3.coach,3);o.userData={tint:new T.Color(.72,.25,.02)};o.frustumCulled=false;o.receiveShadow=true;this.S.add(o);this.men=o;this.menC=[0,1,2].map(()=>{const c={x:-27.4,z:0,r:.21,h:1.5,m:88};this.cyl.push(c);return c});
     this.rope=new Cloth(26,1,9.144+.30,0,i=>i===0||i===25);this.rope.floor=.02;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(26*2*3),3).setUsage(T.DynamicDrawUsage));const I=[];for(let i=0;i<25;i++)I.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);g.setIndex(I);g.setAttribute('normal',new T.BufferAttribute(new Float32Array(26*2*3).map((_,i)=>i%3===1?1:0),3));const m=new T.MeshStandardNodeMaterial({color:0xd9dbe0,roughness:.35,metalness:.6,side:T.DoubleSide});this.chain=new T.Mesh(g,m);this.chain.frustumCulled=false;this.S.add(this.chain)}
-  coolers(){const org=std(0xff6a13,.45),wht=std(0xf2f2ee,.5);for(const s of[-1,1])for(const z of[-12.6,-4.2,4.4,13]){const g=new T.Group(),b=new T.Mesh(new T.CylinderGeometry(.17,.155,.42,18),org),l=new T.Mesh(new T.CylinderGeometry(.18,.18,.07,18),wht);l.position.y=.235;g.add(b,l);g.traverse(o=>{o.castShadow=true;o.layers.enable(3)});g.position.set(s*31.15,.245,z);this.S.add(g);const q=new Prop(g,.15,.245,.15,11);this.props.push(q)}}
+  coolers(){const org=std(0xff6a13,.45),wht=std(0xf2f2ee,.5);for(const s of[-1,1])for(const z of[-12.6,-4.2,4.4,13]){const g=new T.Group(),b=new T.Mesh(new T.CylinderGeometry(.17,.155,.42,18),org),l=new T.Mesh(new T.CylinderGeometry(.18,.18,.07,18),wht);l.position.y=.235;g.add(b,l);g.traverse(o=>{o.castShadow=true;o.layers.enable(3)});g.position.set(s*sq(31.15),.245,z);this.S.add(g);const q=new Prop(g,.15,.245,.15,11);this.props.push(q)}}
   /* a strip of ribbon on each upright: the only honest wind gauge on the field */
   streamers(scene){const NX=2,NY=9,n=2,P=new Float32Array(n*NX*NY*3),I=[];for(let k=0;k<n;k++)for(let j=0;j<NY-1;j++){const a=k*NX*NY+j*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage));g.setIndex(I);const o=new T.Mesh(g,new T.MeshBasicNodeMaterial({color:0xff5a10,side:T.DoubleSide}));o.frustumCulled=false;scene.add(o);this.str={o,NX,NY,c:[-1,1].map(s=>({s,c:new Cloth(NX,NY,.10,1.15,(i,j)=>j===0)}))}}
   /* set for the next down. from: where this set of downs began, to: the line to gain, ball: where it is now. All in yards from our goal line */

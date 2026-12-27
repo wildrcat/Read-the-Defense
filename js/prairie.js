@@ -3,7 +3,8 @@
 // Axes: north is downfield at the start of a game (-z), east is +x, the home bench is on the west (-x).
 import * as T from 'three/webgpu';
 import {texture,uv,vec2,vec3,float,mix,smoothstep,positionWorld,positionLocal,fract,floor,abs,mod,step,max,min,select,rand,hash,instanceIndex,normalWorld} from 'three/tsl';
-const HX=35.5,HZ=62.4,C=4.2;
+import {HX} from './venue.js';
+const HZ=62.4,C=4.2;
 const V8=[[HX,-(HZ-C)],[HX,HZ-C],[HX-C,HZ],[-(HX-C),HZ],[-HX,HZ-C],[-HX,-(HZ-C)],[-(HX-C),-HZ],[HX-C,-HZ]],r2=Math.SQRT1_2,
   EN=[[1,0],[r2,r2],[0,1],[-r2,r2],[-1,0],[-r2,-r2],[0,-1],[r2,-r2]]; // outward normal of the edge that starts at each corner
 const miter=i=>{const a=EN[(i+7)%8],b=EN[i],k=1+a[0]*b[0]+a[1]*b[1];return[(a[0]+b[0])/k,(a[1]+b[1])/k]};
@@ -23,7 +24,7 @@ export const SOUTH=(s,k=4)=>[...edge([HX,SE],V8[1],[1,0],miter(1),0,s,{...Z,t0:1
 // the same run in pieces: the straight middle with its two short sides, and the two corners, where the seats stop for an open deck
 const SIDES=s=>[edge([HX,SE],V8[1],[1,0],miter(1),0,s,{...Z,t0:1.7,k:3}),full(2,s,{...X_,t0:6.55,k:4}),edge(V8[4],[-HX,SE],miter(4),[-1,0],4,s,{...Z,t0:-1.8,k:3})],CORN=s=>[full(1,s,cor(1,3)),full(3,s,cor(3,3))];
 export const RING=s=>{const o=[];for(let e=0;e<8;e++)o.push(...full(e,s,{k:3}));return o};
-const line=(side,zc,half,step,A,t0)=>{const n=Math.max(2,Math.round(half*2/step)),o=[];for(let i=0;i<=n;i++)o.push({x:side*HX,z:zc+(i/n*2-1)*half,nx:side,nz:0,fx:side,fz:0,tx:0,tz:1,t0,A,k:5});return o};
+const line=(side,zc,half,step,A,t0,k=5)=>{const n=Math.max(2,Math.round(half*2/step)),o=[];for(let i=0;i<=n;i++)o.push({x:side*HX,z:zc+(i/n*2-1)*half,nx:side,nz:0,fx:side,fz:0,tx:0,tz:1,t0,A,k});return o};
 export const sAt=(p,q)=>((q.x*p.tx+q.z*p.tz-p.t0)/p.A+.5)*12.4;
 /* seat colour and crowd colour by section, read off the same pictures. Rows: east, west, north, corners, south, upper decks. 1 is crimson, counted from section -8 */
 export const PATTERN=[
@@ -32,21 +33,24 @@ export const PATTERN=[
  [[-4,0],[-3,0],[-2,0],[-1,1],[0,0],[1,1],[2,0],[3,0],[4,0]],
  null,
  [[-3,0],[-2,1],[-1,0],[0,1],[1,0],[2,1],[3,0]],
+ null,
  null];
-const LO={dp:.757,rise:.272,rows:64,skip:r=>r===25},W0=LO.rows*LO.dp;
+/* Heights come from two photographs. The camera behind each was solved from the yard lines and the goalposts, then every edge was read off against the plan;
+   the results agree with the published 154 feet for the east side and 168 for the press box, counted from the street, which lies five metres above the grass */
+const LO={dp:.7231,rise:.2455,rows:67,skip:r=>r===26},W0=LO.rows*LO.dp;
 export const PDECKS=[
- {id:'ew',path:s=>[EAST(s),WEST(s)],d:.7,h:1.95,...LO,ld:r=>r>53?.24+(r-53)*.02:.02},
+ {id:'ew',path:s=>[EAST(s),WEST(s)],d:.7,h:1.95,...LO,ld:r=>r>57?.24+(r-57)*.02:.02},
  {id:'n',path:s=>[NORTH(s)],d:.7,h:1.95,...LO,ld:()=>.02},
  {id:'s0',path:s=>[S3(s,4)],d:.7,h:1.95,rows:10,dp:.82,rise:.26,ld:()=>.02},
  {id:'s1',path:SIDES,d:9.3,h:5.0,rows:12,dp:.80,rise:.31,ld:()=>.02},
- {id:'s2',path:s=>[SOUTH(s,5)],d:20.4,h:10.2,rows:24,dp:.72,rise:.37,skip:r=>r===9,ld:r=>r>14?.08+(r-14)*.03:.03},
+ {id:'s2',path:s=>[SOUTH(s,5)],d:20.4,h:10.2,rows:24,dp:.72,rise:.37,skip:r=>r===9||r===10,ld:r=>r>14?.08+(r-14)*.03:.03},
  // sixty open boxes in two rows under the roof
  {id:'l1',lo:.45,path:s=>[SOUTH(s,5)],d:38.35,h:19.27,rows:1,dp:2.5,rise:0,ld:()=>.30},
  {id:'l2',lo:.45,path:s=>[SOUTH(s,5)],d:41.65,h:20.27,rows:1,dp:2.5,rise:0,ld:()=>.42},
- {id:'w',path:s=>[line(-1,2.5,59.78,s,13.05,-1.8)],d:39.3,h:22.0,rows:43,dp:.784,rise:.50,ld:r=>.02+r*.002},
- {id:'ec',path:s=>[line(1,1.7,63.4,s,11,1.7)],d:45.3,h:21.7,rows:12,dp:.735,rise:.40,ld:r=>r>6?.26+(r-6)*.05:.08},
- {id:'e1',path:s=>[line(1,1.7,63.4,s,13.7,1.7)],d:54.2,h:30.8,rows:5,dp:.91,rise:.30,ld:()=>.02},
- {id:'eu',path:s=>[line(1,1.7,63.4,s,13.7,1.7)],d:58.8,h:32.4,rows:20,dp:.785,rise:.54,ld:r=>.02+r*.002}];
+ {id:'w',path:s=>[line(-1,2.5,59.116,s,13.05,-1.8)],d:39.3,h:21.3,rows:43,dp:.784,rise:.50,ld:r=>.02+r*.002},
+ {id:'ec',path:s=>[line(1,1.2,63.6,s,11,1.7)],d:45.3,h:22.9,rows:12,dp:.735,rise:.415,ld:r=>r>7?.20+(r-7)*.05:.05},
+ {id:'e1',path:s=>[line(1,1.2,63.9,s,13.7,1.7,6)],d:54.2,h:35.2,rows:5,dp:.90,rise:.44,ld:()=>.02},
+ {id:'eu',path:s=>[line(1,1.2,63.9,s,13.7,1.7,6)],d:58.9,h:38.9,rows:20,dp:.785,rise:.61,ld:r=>.02+r*.002}];
 /* the sun over the plains: the home emblem, drawn once and used on the field, the pylons and the back of the board */
 export function emblem(g,x,y,r,a,b){g.save();g.translate(x,y);const sun=(k)=>{g.beginPath();for(let i=0;i<32;i++){const t=i/32*6.2832,q=(i%2?.68:1)*k;g[i?'lineTo':'moveTo'](Math.cos(t)*q,Math.sin(t)*q)}g.closePath();g.fill()};g.fillStyle=b;sun(r*1.09);g.beginPath();g.arc(0,0,r*.80,0,7);g.fill();g.fillStyle=a;sun(r);g.fillStyle=b;g.beginPath();g.arc(0,0,r*.60,0,7);g.fill();g.fillStyle=a;g.beginPath();g.arc(0,0,r*.52,0,7);g.fill();g.fillStyle=b;for(const[h,w]of[[.05,.50],[.21,.46],[.36,.36]])g.fillRect(-r*w,r*h,r*w*2,r*.075);g.restore()}
 export function buildPrairie(c){const{S,add,sweep,at,conc,led,glass,dark,cnc,canvas,D,q,tx,U,VN}=c,K=Object.fromEntries(D.map(k=>[k.id,k])),end=k=>[k.d+k.rows*k.dp,k.h+k.rows*k.rise];
@@ -62,7 +66,7 @@ export function buildPrairie(c){const{S,add,sweep,at,conc,led,glass,dark,cnc,can
   const nP=NORTH(4),sP=SOUTH(4),wl=K.w.path(6)[0],el=K.ec.path(6)[0],[bd,bh]=end(K.ew),[wd,wh]=end(K.w),[cd,ch]=end(K.ec),[ud,uh]=end(K.eu),[ad,ah]=end(K.s1),[sd,sh]=end(K.s2),rake=d=>1.95+(d-.7)/LO.dp*LO.rise;
   // ---- lower bowl: parapet, walk along the top, and the brick outside
   add(sweep(nP,[[bd+.5,bh],[bd+.5,bh+1.2],[bd+.9,bh+1.2],[bd+.9,bh+.1],[bd+4.6,bh+.1],[bd+4.6,bh+1.3],[bd+5,bh+1.3]]),cream);add(sweep(nP,[[bd+5,0],[bd+5,bh+1.3]]),bkA);
-  for(const p of[EAST(4),WEST(4)])add(sweep(p,[[bd+.5,bh],[bd+.5,bh+3.6]]),cnc);
+  add(sweep(wl,[[bd+.5,bh],[bd+.5,bh+3.4]]),dark);for(const p of[EAST(4),WEST(4)])add(sweep(p,[[bd+.5,bh],[bd+.5,bh+1.1]]),cream);
   // square end walls where the long side stands stop and the lower south end begins, a crimson tunnel mouth at the foot of each
   for(const sx of[1,-1]){const P=[],Uu=[],I=[],n=20,lo=d=>d<8.9?0:d<18.9?5+(d-9.3)/.8*.31-.5:d<40?10.2+(d-20.4)/.82*.37-.8:0;for(let k=0;k<=n;k++){const d=.7+(bd-.7)*k/n,h=rake(d)+.95;P.push(sx*(HX+d),h,SE+.05,sx*(HX+d),Math.min(h,lo(d)),SE+.05);Uu.push(d,h,d,lo(d));if(k){const b=k*2;I.push(b-2,b-1,b,b,b-1,b+1)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(Uu,2));g.setIndex(I);g.computeVertexNormals();add(g,cream);
     box(6.2,3.4,1.2,sx*(HX+5),2.1,SE+1.6,crim,sx*.5);box(3.6,2.6,1.3,sx*(HX+4.9),1.3,SE+1.55,dark,sx*.5)}
@@ -73,24 +77,44 @@ export function buildPrairie(c){const{S,add,sweep,at,conc,led,glass,dark,cnc,can
   {const N=170,q=new T.Object3D(),cm=conc([.32,.33,.35],{r:.35}),im=new T.InstancedMesh(new T.BoxGeometry(1.8,1.35,4.4),cm,N);for(let i=0;i<N;i++){const rw=Math.floor(i/43),k=i%43;q.position.set(-(HX+101)+[-12.5,-4.5,2.5,11][rw],11.95,-55+k*3.25);q.rotation.y=Math.PI/2;q.scale.setScalar((i*7919%11)<2?.001:1);q.updateMatrix();im.setMatrixAt(i,q.matrix)}im.frustumCulled=false;add_(S,im)}
   // ways in from the concourse: dark openings beside the stairs, a third of the way up the long sides and at the foot of the upper decks
   {const open=(sx,d,z,h,w=4.2,t=2.2)=>{box(w,1.5,t,sx*(HX+d),h+.15,z,dark);box(.3,1.1,t+.5,sx*(HX+d+w/2),h+1.0,z,cream)};for(let k=-5;k<=4;k++){open(1,21.6,1.7+13.1*k+1.9,rake(21.6));open(-1,21.6,-1.8+13.05*k+1.9,rake(21.6))}
-    for(let k=-4;k<=4;k++){open(1,60.2,1.7+13.7*k+1.9,33.2,3.4,2.4);open(-1,48,-1.8+13.05*k+(k<0?0:1.9),22+(48-39.3)/.784*.5,3.6,2.2)}}
+    for(let k=-4;k<=4;k++){open(-1,48,-1.8+13.05*k+(k<0?0:1.9),21.3+(48-39.3)/.784*.5,3.6,2.2)}}
   // ---- west: upper deck, ribbon on its lip, press box along the top with a crimson pylon at each end
   const rib=led([VN.NAME,'MAKE SOME NOISE','EVERY DOWN','DEFENSE'],['#f2f4f8',VN.css],96,1.35);
   const deck=(p,k,e,lip,un)=>{const w=(pr,m)=>add(sweep(p,pr,k.slant||0,k.d),m);w([[k.d-.4,k.h-1.3],[k.d-.4,k.h+.05]],lip);w([[k.d-.4,k.h+.05],[k.d-.4,k.h+.85]],cream);w([[k.d-.4,k.h-1.3],[e[0]+.6,un]],soff);
     for(const pt of[p[0],p[p.length-1]]){const a=at(pt,k.d-.4,k.slant||0,k.d),b=at(pt,e[0]+1,k.slant||0,k.d),g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([a.x,k.h+.85,a.z,b.x,e[1]+1.3,b.z,a.x,k.h-1.3,a.z,b.x,un-1,b.z],3));g.setAttribute('uv',new T.Float32BufferAttribute([0,3,26,9,0,0,26,0],2));g.setIndex([0,2,1,1,2,3]);g.computeVertexNormals();add(g,cream)}return w};
-  {const w=deck(wl,K.w,[wd,wh],rib,wh-3.2),zc=-2.4;w([[wd+.6,wh+.1],[wd+.6,wh+1.4],[wd+1.1,wh+1.4],[wd+1.1,wh-9]],creamD);
-    // three floors of glass between pale stone bands
-    const px=-(HX+wd+1.4);bbox(7.4,14.4,47,px,wh+6.6,zc,cream);for(let i=0;i<3;i++){for(const s of[1,-1]){const g=add(new T.PlaneGeometry(45.4,2.6),glass);g.position.set(px+s*3.76,wh+3.5+i*4.1,zc);g.rotation.y=s*Math.PI/2}box(7.9,.7,47.6,px,wh+5.4+i*4.1,zc,creamD)}
-    for(let i=0;i<=12;i++)box(.35,12.6,.35,px+3.86,wh+7,zc-22.8+i*3.8,cream);box(8.6,.6,48.4,px,wh+14,zc,metal);
-    const pt=canvas(256,640,(g,W,H)=>{g.fillStyle=VN.css;g.fillRect(0,0,W,H);emblem(g,W/2,H*.40,92,'#f6f1e4',VN.css)}),pm=new T.MeshStandardNodeMaterial();pm.colorNode=texture(pt).rgb;pm.emissiveNode=texture(pt).rgb.mul(U.lamp).mul(.55);pm.roughnessNode=float(.6);for(const s of[-1,1]){box(8.0,18.6,7.0,px,wh+8.8,zc+s*27,crim);for(const f of[1,-1]){const o=add(new T.PlaneGeometry(6.8,18),pm);o.position.set(px+f*4.06,wh+8.8,zc+s*27);o.rotation.y=f*Math.PI/2}}
+  {const w=deck(wl,K.w,[wd,wh],rib,wh-3.2),zc=-2.4;w([[wd+.6,wh+.1],[wd+.6,wh+1.2],[wd+1.1,wh+1.2],[wd+1.1,wh-9]],creamD);
+    /* the press box, floor by floor: pale base, a balcony with a blue green glass rail, the long working row of dark windows, a second row broken by pale shutters,
+       an open deck in the middle of the top floor, and the roof with its plant room */
+    const y0=39,y1=54.2,W_=46.6,fx=-(HX+66.6),ck=[],M_=44,face=(em)=>canvas(2048,Math.round(2048*(y1-y0)/W_),(g,W,H)=>{const m=W/W_,Y=v=>H-v*m;let sd=7;const rn=()=>(sd=sd*48271%2147483647)/2147483647,R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x*m,Y(y+h),w*m,h*m)};
+      const pane=(x,y,w,h,k)=>{if(em){const l=k==='s'?.05:rn()<.72?.35+rn()*.65:.06;R(`rgb(${255*l|0},${205*l|0},${140*l|0})`,x,y,w,h);return}if(k==='s'){R('#b9b6ab',x,y,w,h);R('#a3a196',x,y+h*.48,w,.05);return}const t=rn();R(k==='t'?`rgb(${70+t*18|0},${112+t*20|0},${118+t*20|0})`:`rgb(${26+t*12|0},${32+t*13|0},${38+t*14|0})`,x,y,w,h);R(k==='t'?'#8fb4b8':'#4a555e',x,y+h*(.62+t*.2),w,h*.07);R('#12161a',x,y+h*.34,w,.05)};
+      if(em){g.fillStyle='#000';g.fillRect(0,0,W,H)}else{R('#cdbfa6',0,0,W_,20);R('#3a3a38',0,3.0,W_,.75);R('#bfb197',0,3.72,W_,.16);R('#b4a68c',0,6.3,W_,.10);R('#b4a68c',0,7.7,W_,.10);R('#b4a68c',0,10.2,W_,.10);R('#b4a68c',0,11.4,W_,.10);R('#a89b82',0,13.35,W_,.16);R('#e2d6bf',0,14.9,W_,.3)}
+      const n=30,w=W_/n;for(let i=0;i<n;i++)pane(i*w+.13,3.95,w-.26,2.25,'d');
+      for(let i=0;i<n;i++)pane(i*w+(i%4===0?.30:.11),7.92,w-(i%4===3?.41:i%4===0?.41:.22),2.2,i>=8&&i<12||i===19||i>=28?'s':'d');
+      if(!em)R('#1b1c1c',0,11.55,W_,1.8);for(let i=0;i<n;i++)if(i<4||i>=23)pane(i*w+.08,11.62,w-.16,1.66,i<4||i<26?'t':'d');if(!em){for(let i=5;i<23;i+=3)R('#8d8271',i*w,11.55,.22,1.8);R('#6f675a',4*w,11.55,19*w,.14)}
+      if(!em){g.textAlign='center';g.textBaseline='middle';g.fillStyle=VN.css;const T_=(t,y,h,sp)=>{g.font=`600 ${h*m}px "Saira Condensed",Arial`;g.letterSpacing=sp+'px';g.fillText(t,W/2,Y(y))};T_(VN.NAME+' STADIUM',14.2,.95,14);T_('HOME OF THE '+VN.NAME,10.82,.80,10);T_('EVERY DOWN. EVERY YARD. EVERY SATURDAY.',7.05,.78,8)}});
+    {const m=new T.MeshStandardNodeMaterial(),a=texture(face(false)),e=texture(face(true));m.colorNode=a.rgb.mul(.62);m.roughnessNode=mix(float(.75),float(.12),step(a.r,.10));m.emissiveNode=e.rgb.mul(e.rgb).mul(U.lamp).mul(.9);c.amb(m);const o=add(new T.PlaneGeometry(W_,y1-y0),m);o.position.set(fx+.02,(y0+y1)/2,zc);o.rotation.y=Math.PI/2}
+    box(9.6,y1-y0,W_,fx-4.82,(y0+y1)/2,zc,cream);for(const[y,d]of[[6.45,.55],[7.6,.55],[10.35,.45],[11.3,.45]])box(d,.14,W_,fx+d/2,y0+y,zc,cream);box(1.5,.5,W_+.4,fx+.45,y1-.05,zc,cream);box(1.0,.4,W_,fx+.5,y0+13.5,zc,creamD);
+    // the balcony in front: pale floor, glass rail in long panels
+    box(1.9,1.0,W_,fx+.95,y0+.5,zc,cream);{const m=new T.MeshStandardNodeMaterial({side:T.DoubleSide}),p_=fract(uv().x.mul(30)),q_=floor(uv().x.mul(30));m.colorNode=mix(vec3(.30,.31,.30),mix(vec3(.075,.165,.175),vec3(.12,.22,.235),rand(vec2(q_,3))),step(.045,p_).mul(step(p_,.955)).mul(step(.05,uv().y)).mul(step(uv().y,.94)));m.roughnessNode=float(.14);c.amb(m);const o=add(new T.PlaneGeometry(W_,1.75),m);o.position.set(fx+1.88,y0+1.86,zc);o.rotation.y=Math.PI/2}
+    // plant room, antennas and cameras on the roof
+    box(5,2.3,9,fx-4,y1+1.15,zc+3,steel);box(5.4,.3,9.4,fx-4,y1+2.4,zc+3,cream);for(let i=0;i<16;i++)if(i<6||i>8)box(.5,.7+(i%3)*.25,.5,fx-1.4,y1+.5,zc-21+i*2.7,dark);
+    const pt=canvas(256,860,(g,W,H)=>{g.fillStyle=VN.css;g.fillRect(0,0,W,H);emblem(g,W/2,H*.47,96,'#f6f1e4',VN.css);g.strokeStyle='#f6f1e4';g.lineWidth=16;for(const[a,b,c_,d]of[[W*.80,20,W*.62,150],[W*.38,H-150,W*.20,H-20]]){g.beginPath();g.moveTo(a,b);g.lineTo(c_,d);g.stroke()}}),pm=new T.MeshStandardNodeMaterial();pm.colorNode=texture(pt).rgb;pm.colorNode=texture(pt).rgb.mul(.55);pm.emissiveNode=texture(pt).rgb.mul(U.lamp).mul(.5);pm.roughnessNode=float(.6);c.amb(pm);
+    for(const s of[-1,1]){const z=zc+s*(W_/2+2.8);box(10.4,17.2,5.6,fx-4.4,39.2+8.6,z,cream);const o=add(new T.PlaneGeometry(4.5,14.4),pm);o.position.set(fx+.83,48.6,z);o.rotation.y=Math.PI/2;const b=add(new T.PlaneGeometry(4.5,14.4),pm);b.position.set(fx-9.63,48.6,z);b.rotation.y=-Math.PI/2;box(.1,1.9,1.5,fx+.84,40.3,z-s*.6,dark)}
     // legs, ramps and stair towers behind
     for(let i=0;i<10;i++)box(1.4,wh-5,1.4,-(HX+wd-3),(wh-5)/2,-52+i*12,creamD);for(const z of[-50,-22,20,55]){bbox(10,wh+2,11,-(HX+wd+6),wh/2+1,z,bkW);box(10.6,1.1,11.6,-(HX+wd+6),wh+2.3,z,cream)}}
-  // ---- east: suites, twelve rows of club seats, more suites, the upper deck, flags on top, and the four brick towers outside
-  {const w=deck(el,K.ec,[cd,ch],led([VN.NAME+' FOOTBALL','LOUD AND PROUD','EARN IT'],['#f2f4f8',VN.css],96,1.35),K.ec.h-1.6);w([[cd+.5,ch],[cd+.5,ch+3.6]],glass);
-    const v=deck(el,{...K.e1},[ud,uh],led([VN.NAME,'MAKE SOME NOISE'],['#f2f4f8',VN.css],96,1.35),uh-3.2);v([[ud+.6,uh+.1],[ud+.6,uh+1.4],[ud+1.1,uh+1.4],[ud+1.1,uh-7]],creamD);add(sweep(el,[[bd+.7,bh-2],[bd+.7,K.e1.h-2]]),cnc);
-    for(let i=0;i<10;i++)box(1.2,uh-4,1.2,HX+ud-2,(uh-4)/2,-55+i*12.6,creamD);const x=HX+ud+5;for(const z of[-54,-21.7,26.4,59]){bbox(11.5,uh+1.5,13.5,x,(uh+1.5)/2,z,bkW);for(const s of[-1,1])box(3.4,5.4,3.4,x+4.6,uh+3.2,z+s*5.6,cream);box(12.2,1.2,14.2,x,uh+1.9,z,cream);box(12,1,14,x,12.5,z,cream)}
-    for(const[z,w,h]of[[-37.8,19,uh-13],[2.4,35,uh-6],[42.7,19,uh-13]]){bbox(8,h,w,x-1,h/2,z,bkW);box(8.8,1.1,w,x-1,h+.4,z,cream);const n=Math.round(w/5);for(let i=0;i<=n;i++)box(.7,h-13,.7,x+3.3,13+(h-13)/2,z-w/2+w*i/n,cream)}
-    for(const y of[14,22,30,37])box(9,.8,112,x-1.5,y,2.5,creamD);bbox(9,11,120,x-1,5.5,2.5,bkA)}
+  /* ---- east, bottom to top: glass suites over the back of the bowl, twelve rows of club seats, two floors of suites with a solid band between them,
+     then the upper deck: five rows, a walk with pale portals, twenty steep rows, a rail with flags, 52 metres up */
+  {const cf=K.ec,uf=K.e1,suite=conc([.120,.132,.155],{r:.5}),sg=(()=>{const m=new T.MeshStandardNodeMaterial({side:T.DoubleSide}),u=uv().x,v=uv().y,b=fract(u.div(4.7)),k=rand(vec2(floor(u.div(4.7)),floor(positionLocal.y.div(3)))),fr=step(.03,b).mul(step(.02,fract(u.div(1.567)))),p=mix(vec3(.012,.015,.019),vec3(.030,.036,.043),k);m.colorNode=mix(vec3(.10,.105,.11),p,fr);m.emissiveNode=vec3(.9,.64,.36).mul(fr).mul(k.mul(.5).add(.12)).mul(U.lamp).mul(.8);m.roughnessNode=float(.32);return c.amb(m)})();const w=deck(el,cf,[cd,ch],led([VN.NAME+' FOOTBALL','LOUD AND PROUD','EARN IT'],['#f2f4f8',VN.css],96,1.35),cf.h-1.5);
+    add(sweep(el,[[bd+.5,bh],[bd+.5,cf.h-1.3]]),sg);w([[cd+.4,ch],[cd+.4,30.5]],sg);w([[cd-.6,30.5],[cd-.6,32.5]],suite);w([[cd-.6,30.5],[cd+.5,30.5]],soff);w([[cd-.6,32.5],[cd+.5,32.5]],cream);w([[cd+.4,32.5],[cd+.4,uf.h-1.2]],sg);
+    const v=deck(el,uf,[ud,uh],led([VN.NAME,'MAKE SOME NOISE'],['#f2f4f8',VN.css],96,1.35),uh-4.5),e1d=uf.d+uf.rows*uf.dp,e1h=uf.h+uf.rows*uf.rise;v([[e1d-.1,e1h],[K.eu.d-.25,e1h],[K.eu.d-.25,K.eu.h+.30]],creamD);v([[ud+.6,uh+.1],[ud+.6,uh+1.25],[ud+1.0,uh+1.25],[ud+1.0,uh-7]],creamD);
+    // the portals people come up through, standing proud of the upper rows
+    for(let k=-4;k<=4;k++){const z=1.7+13.7*k+2.1,h=e1h;if(Math.abs(z-1.2)>62)continue;for(const e of[-1,1])box(2.6,3.4,.34,HX+K.eu.d+.9,h+1.6,z+e*1.75,cream);box(2.8,.36,3.9,HX+K.eu.d+.95,h+3.3,z,cream);box(.2,3.0,3.3,HX+K.eu.d+.5,h+1.5,z,dark)}
+    // frame underneath: raking concrete bents every fourteen metres
+    for(let i=0;i<10;i++){const z=-61.6+i*13.95;box(1.3,40,1.3,HX+64,20,z,creamD);box(1.3,46,1.3,HX+ud-1,23,z,creamD);const L=Math.hypot(ud-54,uh-4-33.5),o=box(L,1.5,.9,HX+(54+ud)/2,(33+uh-4.5)/2,z,creamD);o.rotation.z=Math.atan2(uh-4.5-33,ud-54)}
+    // outside: four stair and lift towers, brick bays of glass between them, open ramps behind
+    const x=HX+ud+5.2,tH=45.5;for(const z of[-58,-21.7,26.4,61]){bbox(11.5,tH,13.5,x,tH/2,z,bkW);for(const s of[-1,1])box(3.4,4.6,3.4,x+4.4,tH+1.8,z+s*5.4,cream);box(12.2,1.2,14.2,x,tH+.3,z,cream);box(12,1,14,x,12.5,z,cream);box(12,.8,14,x,33,z,cream)}
+    for(const[z,w,h]of[[-39.8,22.8,31],[2.4,34.6,39],[43.7,21,31]]){bbox(8,h,w,x-1,h/2,z,bkW);box(8.8,1.1,w,x-1,h+.4,z,cream);const n=Math.round(w/5);for(let i=0;i<=n;i++)box(.7,h-13,.7,x+3.3,13+(h-13)/2,z-w/2+w*i/n,cream)}
+    for(const y of[14,22,30,38])box(9,.8,118,x-1.5,y,1.5,creamD);bbox(9,11,126,x-1,5.5,1.5,bkA)}
   // ---- south: low tiers with open concrete decks in the corners, then the premium level under the roof
   const pave=conc([.215,.205,.18]),dkb=conc([.030,.024,.020],{r:.5}),wood=(()=>{const m=new T.MeshStandardNodeMaterial({side:T.DoubleSide}),v=uv().y,u=uv().x,sl=smoothstep(.10,.16,abs(fract(v.div(.24)).sub(.5)).mul(2).oneMinus()),n=texture(tx.noise,vec2(u.div(2.3),v.mul(3))).r;m.colorNode=mix(vec3(.020,.016,.013),vec3(.074,.033,.017).mul(n.mul(.7).add(.6)),sl);m.roughnessNode=float(.62);return c.amb(m)})();
   const mid=SIDES(4),cn=CORN(4),fr=K.s2.d-.4,wl2=(p,m,lo)=>{add(sweep(p,[[fr,lo],[fr,K.s2.h+.85]]),m);add(sweep(p,[[fr-.02,K.s2.h+.85],[fr+.2,K.s2.h+.85]]),cream)};
@@ -99,7 +123,7 @@ export function buildPrairie(c){const{S,add,sweep,at,conc,led,glass,dark,cnc,can
     // low brick walls down both edges of the deck, where the seats begin again
     for(const e of[p[0],p[p.length-1]]){const P=[],Uu=[],I=[];for(let k=0;k<=6;k++){const d=9.2+(fr-9.2)*k/6,q=at(e,d),h=5+Math.min(ad-9.3,d-9.3)/.8*.31+.95;P.push(q.x,h,q.z,q.x,4.9,q.z);Uu.push(d,h,d,4.9);if(k){const b=k*2;I.push(b-2,b-1,b,b,b-1,b+1)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(Uu,2));g.setIndex(I);g.computeVertexNormals();add(g,bk)}}
   // two rows of open boxes: slatted wood fronts with a dark ledge, a divider every three metres, then the walk, brick piers and the glass of the suites
-  const rfh=24.4,L1=K.l1,L2=K.l2;for(const l of[L1,L2]){add(sweep(sP,[[l.d-.32,l.h-1.15],[l.d-.32,l.h+.92]]),wood);add(sweep(sP,[[l.d-.42,l.h+.92],[l.d+.02,l.h+.95],[l.d+.02,l.h+.87]]),dkb);add(sweep(sP,[[l.d-.3,l.h-.06],[l.d+3,l.h-.06]]),pave)}
+  const rfh=25.2,L1=K.l1,L2=K.l2;for(const l of[L1,L2]){add(sweep(sP,[[l.d-.32,l.h-1.15],[l.d-.32,l.h+.92]]),wood);add(sweep(sP,[[l.d-.42,l.h+.92],[l.d+.02,l.h+.95],[l.d+.02,l.h+.87]]),dkb);add(sweep(sP,[[l.d-.3,l.h-.06],[l.d+3,l.h-.06]]),pave)}
   add(sweep(sP,[[L2.d+2.9,L2.h-.06],[51,L2.h-.06]]),pave);add(sweep(sP,[[L2.d+2.9,L2.h-.06],[L2.d+2.9,L2.h+.95]]),wood);add(sweep(sP,[[51,L2.h],[51,rfh+.6]]),glass);
   {const ps=SOUTH(3),N=ps.length*2,im=new T.InstancedMesh(new T.BoxGeometry(.13,1.5,2.75),dkb,N),o=new T.Object3D(),cp=SOUTH(9),pm=new T.InstancedMesh(new T.BoxGeometry(1.5,rfh-L2.h+.8,1.1),conc([.20,.062,.036]),cp.length);
     ps.forEach((p,i)=>[L1,L2].forEach((l,j)=>{const a=at(p,l.d+1.15);o.position.set(a.x,l.h+.66,a.z);o.rotation.y=Math.atan2(p.nx,p.nz);o.updateMatrix();im.setMatrixAt(i*2+j,o.matrix)}));cp.forEach((p,i)=>{const a=at(p,46.6);o.position.set(a.x,(L2.h+rfh)/2,a.z);o.rotation.y=Math.atan2(p.fx,p.fz);o.updateMatrix();pm.setMatrixAt(i,o.matrix)});for(const q_ of[im,pm]){q_.frustumCulled=false;S.add(q_)}}
@@ -122,7 +146,7 @@ export function buildPrairie(c){const{S,add,sweep,at,conc,led,glass,dark,cnc,can
   // ---- the town around it: lawns and lots, streets of trees, campus brick
   {const g=new T.RingGeometry(66,415,64,3);g.rotateX(-Math.PI/2);const m=new T.MeshStandardNodeMaterial(),p=positionWorld,n=texture(tx.noise,p.xz.div(160)).r,n2=texture(tx.noise,p.xz.div(31)).g,lot=step(.56,n),gx=max(step(abs(fract(p.x.div(118)).sub(.5)).mul(118),4.5),step(abs(fract(p.z.div(134)).sub(.5)).mul(134),4.5));m.colorNode=mix(mix(vec3(.060,.095,.030),vec3(.21,.205,.19),lot),vec3(.12,.12,.125),gx).mul(n2.mul(.5).add(.72));m.roughnessNode=float(.95);c.amb(m);const o=add(g,m);o.position.y=-.25;
     let sd_=7;const rn=()=>(sd_=(sd_*16807)%2147483647)/2147483647,N=q.taa?620:300,tg=new T.IcosahedronGeometry(1,1),tm=new T.MeshStandardNodeMaterial();{const a=tg.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=1+.16*Math.sin(x*7+y*5)+.12*Math.sin(z*9-y*4);a.setXYZ(i,x*k,y*k*.92,z*k)}tg.computeVertexNormals()}tm.colorNode=mix(vec3(.030,.056,.018),vec3(.075,.115,.032),hash(instanceIndex)).mul(normalWorld.y.mul(.35).add(.75));tm.roughnessNode=float(.95);c.amb(tm);
-    const im=new T.InstancedMesh(tg,tm,N),o3=new T.Object3D();for(let i=0;i<N;i++){let r,a,x,z;do{a=rn()*6.283;r=138+Math.pow(rn(),.75)*262;x=Math.cos(a)*r;z=Math.sin(a)*r}while(Math.abs(x)<132&&z>-134&&z<215||x<-110&&x>-160&&z>-66&&z<95);const s=4+rn()*4.5+(r>300?2:0);o3.position.set(x,s*.85,z);o3.scale.set(s,s*(.9+rn()*.35),s);o3.rotation.y=rn()*6;o3.updateMatrix();im.setMatrixAt(i,o3.matrix)}im.frustumCulled=false;add_(S,im);
+    const im=new T.InstancedMesh(tg,tm,N),o3=new T.Object3D();for(let i=0;i<N;i++){let r,a,x,z;do{a=rn()*6.283;r=138+Math.pow(rn(),.75)*262;x=Math.cos(a)*r;z=Math.sin(a)*r}while(Math.abs(x)<128&&z>-134&&z<215||x<-106&&x>-156&&z>-66&&z<95);const s=4+rn()*4.5+(r>300?2:0);o3.position.set(x,s*.85,z);o3.scale.set(s,s*(.9+rn()*.35),s);o3.rotation.y=rn()*6;o3.updateMatrix();im.setMatrixAt(i,o3.matrix)}im.frustumCulled=false;add_(S,im);
     // parking structure on the west, practice fields to the south, as they sit in the overhead pictures
     for(let i=0;i<4;i++){box(31,1.3,143,-(HX+101),1.6+i*3,14,creamD);if(i<3)box(30,1.7,142,-(HX+101),3.1+i*3,14,dark)}{const gm=new T.MeshStandardNodeMaterial(),q=uv(),w5=step(abs(fract(q.y.mul(12)).sub(.5)),.035);gm.colorNode=mix(vec3(.050,.110,.030),vec3(.6,.62,.6),w5.mul(step(.06,q.x)).mul(step(q.x,.94)));gm.roughnessNode=float(.95);c.amb(gm);for(const[x,z,w,d]of[[-133,158,52,100],[-82,166,50,86],[74,160,34,70]]){const o=add(new T.PlaneGeometry(w,d),gm);o.rotation.x=-Math.PI/2;o.position.set(x,-.1,z)}}
     const rf=conc([.33,.25,.17]);for(let i=0;i<26;i++){const a=i/26*6.283+rn()*.2,r=205+rn()*150,w=22+rn()*34,d=16+rn()*20,h=9+rn()*11,x=Math.cos(a)*r,z=Math.sin(a)*r;if(z>90&&Math.abs(x)<175||x<-100&&z>-85&&z<115)continue;bbox(w,h,d,x,h/2,z,bkW);box(w+1,.8,d+1,x,h+.3,z,rf)}}

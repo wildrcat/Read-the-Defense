@@ -1,6 +1,6 @@
 // Everyone who is not playing: both teams, coaches, medics, security, photographers, television crews and guests.
 // Twelve scanned people and the players' own bodies, posed once, dressed differently and merged into a few large meshes so a phone can draw hundreds of them.
-import {VN} from './venue.js';
+import {VN,sq} from './venue.js';
 import * as T from 'three/webgpu';
 import {Fn,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeometry,uniform,attribute,length,max,sin,clamp as tclamp,time,dot,step as tstep,varying} from 'three/tsl';
 import {R,Body,POSE,author} from './rig.js';
@@ -80,39 +80,39 @@ export class Sideline{
   dish(){const g=[.42,.43,.45],k=[.02,.02,.023];this.tube([0,1.24,.40],[0,1.24,.46],.04,.17,g,14,false);this.tube([0,1.24,.46],[0,1.24,.58],.17,.31,g,14,false);this.tube([0,1.24,.58],[0,1.24,.46],.31,.17,g,14,false);this.tube([0,1.24,.46],[0,1.24,.40],.17,.04,g,14,false);this.tube([0,1.24,.40],[0,1.24,.62],.014,.014,k,5)}
   /* ---- who stands where. Metres on the stadium's axes: x across, z along ---- */
   place(){const taken=[],free=(x,z,r)=>{for(const p of taken)if(Math.hypot(p[0]-x,p[1]-z)<r)return false;taken.push([x,z]);return true},
-      spot=(x0,x1,z0,z1,r=.62)=>{for(let i=0;i<40;i++){const x=rn(x1,x0),z=rn(z1,z0);if(free(x,z,r))return[x,z]}return null},
+      spot=(x0,x1,z0,z1,r=.62)=>{for(let i=0;i<40;i++){const x=sq(rn(x1,x0)),z=rn(z1,z0);if(free(x,z,r))return[x,z]}return null},
       RED=VN.bench,NAVY=[.44,.095,.008],WHT=[.62,.62,.61],BLK=[.022,.022,.025],GRY=[.20,.20,.21],SKY=[.30,.29,.27],HI=[.50,.56,.03],ORG=[.58,.15,.015],GRN=[.085,.30,.045],BLU=[.03,.12,.42],KHK=[.34,.27,.17];
-    for(const s of[-1,1])for(const z of[-18,20])for(let a=-1;a<=1;a+=.5)taken.push([s*30.2,z+a]);
+    for(const s of[-1,1])for(const z of[-18,20])for(let a=-1;a<=1;a+=.5)taken.push([s*(sq(30.2)>29?30.2:27.9),z+a]);
     for(const s of[-1,1]){const home=s<0,tm=home?'off':'def',kd=home?1:2,C=home?[RED,WHT,BLK,RED]:[NAVY,WHT,SKY,NAVY],X=home?.75:0,fc=-s*Math.PI/2,face=(j=.5)=>fc+(rn()-.5)*2*j;
       const N=(n,f)=>{for(let i=0;i<n;i++)f(i)},P=(x0,x1,z0,z1,r)=>{const p=spot(x0+X*(x0<30?1:0),x1,z0,z1,r);return p&&[s*p[0],p[1]]};
       // the team: a row at the edge of the white, more behind, some on the bench
       N(34,i=>{const p=P(27.1,28.7,-22.8,22.8,.74);if(p)this.player(tm,pick(['stand','hips','hips','stand','s_cross','s_clap','knees']),p[0],p[1],face(.45))});
       N(20,i=>{const p=P(28.7,31.0,-22.5,22.5,.74);if(p)this.player(tm,pick(['stand','hips','s_cross','stand']),p[0],p[1],face(1.0),{bare:rn()<.75})});
-      for(let i=-2;i<3;i++)for(const e of[-2.9,-1.95,-1.0,.05,1.0,2.0,2.95])if(rn()<.42){const z=i*8.6+e+rn(.2,-.2);this.player(tm,pick(['s_sit','s_sit2','s_sit3','s_sit']),s*31.98,z,face(.25),{bare:true,hold:rn()<.6?[rn(.36,.28),.13,.30]:false,kind:0})}
+      for(let i=-2;i<3;i++)for(const e of[-2.9,-1.95,-1.0,.05,1.0,2.0,2.95])if(rn()<.42){const z=i*8.6+e+rn(.2,-.2);this.player(tm,pick(['s_sit','s_sit2','s_sit3','s_sit']),s*sq(31.98),z,face(.25),{bare:true,hold:rn()<.6?[rn(.36,.28),.13,.30]:false,kind:0})}
       // coaches and staff
       N(17,i=>{const p=P(26.9,29.9,-22,22,.70);if(p)this.person(pick([0,1,2,3,2,1]),pick(['s_clip','s_cross','s_radio','hips','s_clip','s_point','s_clap']),p[0],p[1],face(.5),{tint:pick(C),cap:rn()<.7?pick(C):null,set:rn()<.6,kind:kd,gear:(q,B)=>{if(rn()<.4)q.box(.22,.012,.30,0,1.13,.36,WHT,-.5)}})});
       N(13,i=>{const p=P(29.4,31.4,-24,24,.7);if(p)this.person(pick([0,1,2,3,4,5,6]),pick(['stand','hips','s_cross','s_clip','s_guard']),p[0],p[1],face(1.1),{tint:pick([...C,GRY]),cap:rn()<.35?pick(C):null,kind:kd})});
       N(9,i=>{const p=P(33.0,34.3,-24,24,.8);if(p)this.person(pick([0,1,2,5,9]),pick(['stand','s_cross','s_guard','s_clip']),p[0],p[1],face(1.6),{tint:pick([...C,GRY]),set:rn()<.3})});
       // medical team with a cart at each end of the bench area
-      for(const e of[-1,1]){N(3,i=>{const p=P(28.4,30.6,e*25.2-1.4,e*25.2+1.4,.7);if(p)this.person(pick([6,1,0]),pick(['s_cross','s_guard','hips']),p[0],p[1],face(.5),{tint:pick([RED,BLU,BLU]),kind:0})});this.cart(s*32.9,e*27.2,fc+Math.PI/2)}
+      for(const e of[-1,1]){N(3,i=>{const p=P(28.4,30.6,e*25.2-1.4,e*25.2+1.4,.7);if(p)this.person(pick([6,1,0]),pick(['s_cross','s_guard','hips']),p[0],p[1],face(.5),{tint:pick([RED,BLU,BLU]),kind:0})});this.cart(s*sq(32.9),e*27.2,fc+Math.PI/2)}
       // both ends: a wall of long lenses, then television, reporters and guests
       for(const e of[-1,1]){
-        for(let i=0;i<11;i++){const z=e*(25.6+i*1.85+rn(.5,-.5)),x=27.0+X*.4+rn(.5);if(!free(s*x,z,.6))continue;this.person(pick([0,1,2,3,4,5]),'s_kcam',s*x,z,fc+e*s*-.30*rn(1.2,.2)+rn(.2,-.2),{tint:pick([GRN,BLK,ORG,BLK,GRN,GRY,NAVY]),cap:rn()<.35?pick([BLK,GRY]):null,gear:q=>q.still(1.20,false)})}
+        for(let i=0;i<11;i++){const z=e*(25.6+i*1.85+rn(.5,-.5)),x=sq(27.0+X*.4+rn(.5));if(!free(s*x,z,.6))continue;this.person(pick([0,1,2,3,4,5]),'s_kcam',s*x,z,fc+e*s*-.30*rn(1.2,.2)+rn(.2,-.2),{tint:pick([GRN,BLK,ORG,BLK,GRN,GRY,NAVY]),cap:rn()<.35?pick([BLK,GRY]):null,gear:q=>q.still(1.20,false)})}
         N(9,i=>{const p=P(27.9,29.2,e<0?-46:25,e<0?-25:46,.75);if(p)this.person(pick([0,1,2,3,4,9]),'s_cam',p[0],p[1],fc+e*s*-.25+rn(.35,-.35),{tint:pick([GRN,BLK,ORG,BLK,GRY,NAVY]),cap:rn()<.3?BLK:null,gear:q=>q.still(1.60,rn()<.7)})});
         N(2,i=>{const p=P(27.6,29.4,e<0?-44:26,e<0?-26:44,1.1);if(p)this.person(pick([2,3]),'s_tv',p[0],p[1],fc+rn(.4,-.4),{tint:BLK,set:true,gear:q=>q.shoulder()})});
-        {const z=e*rn(43,36),x=s*30.6;if(free(x,z,1.2)){this.tripod(x,z,fc);const bx=x+s*.62;this.person(2,'s_op',bx,z,fc,{tint:BLK,set:true})}}
+        {const z=e*rn(43,36),x=s*sq(30.6);if(free(x,z,1.2)){this.tripod(x,z,fc);const bx=x+s*.62;this.person(2,'s_op',bx,z,fc,{tint:BLK,set:true})}}
         {const p=P(27.4,28.4,e<0?-42:27,e<0?-27:42,.9);if(p)this.person(pick([1,3]),'s_dish',p[0],p[1],fc+rn(.4,-.4),{tint:BLK,set:true,gear:q=>q.dish()})}
         N(22,i=>{const p=P(29.4,33.6,e<0?-52:25.5,e<0?-25.5:52,.72);if(p){const w=pick([1,3,4,5,7,7,9,10,11,10,2]);this.person(w,pick(['stand','s_cross','hips','s_clip','stand','s_guard','s_radio']),p[0],p[1],face(1.0),{tint:w<6&&rn()<.7?pick([WHT,GRY,BLU,KHK,SKY,BLK]):null,badge:rn()<.8?pick([WHT,ORG,HI]):null,kind:0})}});
         // security watches the stands, not the game
-        for(let i=0;i<3;i++){const z=e*(9+i*17+rn(3,-3)),x=s*34.35;if(free(x,z,.7))this.person(i%2?8:pick([0,1]),pick(['s_guard','s_cross']),x,z,-fc+rn(.3,-.3),i%2?{}:{tint:HI,cap:BLK})}}
+        for(let i=0;i<3;i++){const z=e*(9+i*17+rn(3,-3)),x=s*sq(34.35);if(free(x,z,.7))this.person(i%2?8:pick([0,1]),pick(['s_guard','s_cross']),x,z,-fc+rn(.3,-.3),i%2?{}:{tint:HI,cap:BLK})}}
       // equipment behind the bench
-      for(let i=0;i<9;i++){const z=-22+i*5.3+rn(1.2,-1.2),x=s*rn(33.9,33.3);if(!free(x,z,1.0))continue;this.at(x,z,rn(.2,-.2));if(i%3===2){this.box(.75,.05,1.8,0,.74,0,WHT);this.box(.74,.70,1.78,0,.37,0,home?RED:NAVY);for(let k=0;k<14;k++){const a=rn(.28,-.28),b=rn(.8,-.8);this.tube([a,.765,b],[a,.865,b],.030,.038,pick([GRN,WHT,ORG]),7)}}else{this.box(.62,.66,1.15,0,.37,0,BLK);for(const y of[.06,.69])for(const a of[-.31,.31])this.box(.03,.03,1.17,a,y,0,GRY);if(rn()<.6)this.box(.5,.42,.75,0,.92,rn(.15,-.15),pick([GRY,home?RED:NAVY]))}this.people.push({x,z,r:.5,h:.8,m:9999})}
+      for(let i=0;i<9;i++){const z=-22+i*5.3+rn(1.2,-1.2),x=s*sq(rn(33.9,33.3));if(!free(x,z,1.0))continue;this.at(x,z,rn(.2,-.2));if(i%3===2){this.box(.75,.05,1.8,0,.74,0,WHT);this.box(.74,.70,1.78,0,.37,0,home?RED:NAVY);for(let k=0;k<14;k++){const a=rn(.28,-.28),b=rn(.8,-.8);this.tube([a,.765,b],[a,.865,b],.030,.038,pick([GRN,WHT,ORG]),7)}}else{this.box(.62,.66,1.15,0,.37,0,BLK);for(const y of[.06,.69])for(const a of[-.31,.31])this.box(.03,.03,1.17,a,y,0,GRY);if(rn()<.6)this.box(.5,.42,.75,0,.92,rn(.15,-.15),pick([GRY,home?RED:NAVY]))}this.people.push({x,z,r:.5,h:.8,m:9999})}
       // two big fans at the bench ends
-      for(const z of[-23.6,23.8]){const x=s*31.9;this.at(x,z,fc+(z>0?.5:-.5));this.tube([0,1.35,-.16],[0,1.35,.16],.52,.52,[.05,.05,.055],20,false);this.tube([0,1.35,.16],[0,1.35,-.16],.50,.50,[.05,.05,.055],20,false);for(let k=0;k<6;k++){const a=k*1.047;this.box(.10,.46,.015,Math.sin(a)*.24,1.35+Math.cos(a)*.24,0,GRY)}this.tube([0,1.35,-.1],[0,1.35,.1],.09,.09,BLK,8);this.tube([0,.84,0],[0,.05,0],.03,.03,GRY,6);this.box(.7,.05,.6,0,.05,0,BLK);this.people.push({x,z,r:.4,h:1.7,m:9999});this.shade(x,z,0,.6)}}
+      for(const z of[-23.6,23.8]){const x=s*sq(31.9);this.at(x,z,fc+(z>0?.5:-.5));this.tube([0,1.35,-.16],[0,1.35,.16],.52,.52,[.05,.05,.055],20,false);this.tube([0,1.35,.16],[0,1.35,-.16],.50,.50,[.05,.05,.055],20,false);for(let k=0;k<6;k++){const a=k*1.047;this.box(.10,.46,.015,Math.sin(a)*.24,1.35+Math.cos(a)*.24,0,GRY)}this.tube([0,1.35,-.1],[0,1.35,.1],.09,.09,BLK,8);this.tube([0,.84,0],[0,.05,0],.03,.03,GRY,6);this.box(.7,.05,.6,0,.05,0,BLK);this.people.push({x,z,r:.4,h:1.7,m:9999});this.shade(x,z,0,.6)}}
     // behind each end zone
     for(const e of[-1,1]){const f=e>0?Math.PI:0;for(let i=0;i<33;i++){const x=-25.6+i*1.6+rn(.45,-.45);if(Math.abs(x)<1.9)continue;const z=e*(i%3===1?rn(58.9,58.2):rn(57.7,56.9));if(!free(x,z,.72))continue;const st=i%3===1||rn()<.18;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,f+Math.atan2(-x,60)*-e*.6+rn(.2,-.2),{tint:pick([GRN,BLK,ORG,GRY,GRN]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
       // the corners: shooters angled in at the pylon, and a hand-held crew on each side with a cable man
-      for(const s of[-1,1]){for(let i=0;i<5;i++){const x=s*rn(31.2,27.4),z=e*rn(56.2,48.8);if(!free(x,z,.9))continue;const st=rn()<.5;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,Math.atan2(s*20-x,e*44-z),{tint:pick([GRN,BLK,ORG,GRY]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
+      for(const s of[-1,1]){for(let i=0;i<5;i++){const x=s*sq(rn(31.2,27.4)),z=e*rn(56.2,48.8);if(!free(x,z,.9))continue;const st=rn()<.5;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,Math.atan2(s*20-x,e*44-z),{tint:pick([GRN,BLK,ORG,GRY]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
         const x=s*19.5,z=e*57.2;if(free(x,z,1)){this.person(3,'s_cam',x,z,Math.atan2(-x*.6,-e*20),{tint:BLK,cap:BLK,gear:q=>q.still(1.60,true)});this.person(pick([1,4,5]),'stand',x+s*.9,z+e*.9,f,{tint:BLK})}}
       for(let i=0;i<30;i++){const x=rn(26,-26),z=e*rn(61.3,59.5);if(Math.abs(x)<1.6||!free(x,z,.8))continue;const w=pick([1,3,4,5,7,9,10,11,2]);this.person(w,pick(['stand','s_cross','hips','s_guard','s_clip']),x,z,f+rn(.7,-.7),{tint:w<6&&rn()<.7?pick([WHT,GRY,BLU,KHK,BLK]):null,badge:rn()<.8?pick([WHT,ORG]):null})}
       for(let i=0;i<5;i++){const x=-20+i*10+rn(2,-2),z=e*61.7;if(free(x,z,.7))this.person(i%2?8:1,'s_guard',x,z,f+Math.PI,i%2?{}:{tint:HI,cap:BLK})}
