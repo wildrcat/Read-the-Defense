@@ -6,16 +6,18 @@ import {taau} from './taau.js';
 import {clean4,clean3,clean1} from './clean.js';
 import {ao} from 'three/addons/tsl/display/GTAONode.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-export const L={blur:uniform(.3),helmet:uniform(1),fade:uniform(0),asp:uniform(1.8),hit:uniform(0),dizzy:uniform(0),mud:uniform(0),exp:uniform(1),px:uniform(new T.Vector2(1/800,1/400)),drops:uniform(1),peak:uniform(1),cut:uniform(0),dof:uniform(0),foc:uniform(5)};
+export const L={blur:uniform(.3),helmet:uniform(1),fade:uniform(0),asp:uniform(1.8),hit:uniform(0),dizzy:uniform(0),mud:uniform(0),exp:uniform(1),px:uniform(new T.Vector2(1/800,1/400)),drops:uniform(1),peak:uniform(1),cut:uniform(0),dof:uniform(0),thr:uniform(1.3),glo:uniform(.46),ray:uniform(new T.Vector3()),aces:uniform(1),foc:uniform(5)};
 /* filmic curve with a real toe, a straight middle and a shoulder that lands on the display's peak. Peak 1 is a normal screen; above 1 the lights go brighter than white on HDR screens. */
 const film=Fn(([x,P])=>{const m=.20,l=.38,c=1.30,a=1.06,l0=P.sub(m).mul(l).div(a),S0=l0.add(m),S1=l0.mul(a).add(m),C=P.mul(a).div(P.sub(S1)),t=smoothstep(0,m,x),w0=float(1).sub(t),w2=step(S0,x),w1=float(1).sub(w0).sub(w2);
   const toe=pow(max(x,1e-5).div(m),c).mul(m),lin=x.sub(m).mul(a).add(m),sh=P.sub(P.sub(S1).mul(exp(C.negate().div(P).mul(x.sub(S0)))));return toe.mul(w0).add(lin.mul(w1)).add(sh.mul(w2))});
+/* the film industry's reference curve (ACES, fitted): deep shadows, and bright colours that roll off toward white instead of clipping */
+const aces=Fn(([c])=>{const v=vec3(dot(c,vec3(.59719,.35458,.04823)),dot(c,vec3(.07600,.90834,.01566)),dot(c,vec3(.02840,.13383,.83777))),k=v.mul(v.add(.0245786)).sub(.000090537).div(v.mul(v.mul(.983729).add(.4329510)).add(.238081));return clamp(vec3(dot(k,vec3(1.60475,-.53108,-.07367)),dot(k,vec3(-.10208,1.10813,-.00605)),dot(k,vec3(-.00327,-.07276,1.07602))),0,1)});
 export function makePost(renderer,scene,camera,q,tx){
   const pp=new T.RenderPipeline(renderer),sp=pass(scene,camera,{samples:q.taa?0:4});
   if(q.taa){sp.setMRT(mrt({output:clean4(output),velocity}));}
   sp.setResolutionScale(q.scale);
   const col=sp.getTextureNode('output'),depth=sp.getTextureNode('depth');let c=col,vel=null,hist=null;
-  let occ=null;if(q.ao){const g=ao(depth,null,camera);g.resolutionScale=.5;g.radius.value=.5;g.thickness.value=1;g.scale.value=1.25;g.samples.value=12;const at=g.getTextureNode();occ=u=>{let s=float(0);for(const x of[-1.5,0,1.5])for(const y of[-1.5,0,1.5])s=s.add(at.sample(u.add(L.px.mul(vec2(x,y)).mul(1.3))).r);return mix(float(1),clean1(s.div(9)),smoothstep(-34,-14,sp.getViewZNode()).mul(.9))}}
+  let occ=null;if(q.ao){const g=ao(depth,null,camera);g.resolutionScale=.5;g.radius.value=.5;g.thickness.value=1;g.scale.value=1.25;g.samples.value=q.aoN||12;const at=g.getTextureNode();occ=u=>{let s=float(0);for(const x of[-1.5,0,1.5])for(const y of[-1.5,0,1.5])s=s.add(at.sample(u.add(L.px.mul(vec2(x,y)).mul(1.3))).r);return mix(float(1),clean1(s.div(9)),smoothstep(-34,-14,sp.getViewZNode()).mul(.9))}}
   if(q.taa){vel=sp.getTextureNode('velocity');const t=q.up?taau(c,depth,vel,camera):traa(c,depth,vel,camera);t.currentFrameWeight=.05;hist=t;c=t.getTextureNode?t.getTextureNode():t}
   const a=L.asp;let uvb=screenUV;
   // rain on the face shield: small lenses that land, hold and slide off
@@ -34,7 +36,7 @@ export function makePost(renderer,scene,camera,q,tx){
   if(occ)base=base.mul(occ(uvb));
   const ds=L.dizzy.mul(L.dizzy),wv=vec2(time.mul(5.1).sin().mul(.6).add(.7),time.mul(3.7).cos().mul(.45)).mul(ds).mul(.030),b1_=base;
   let o=Fn(()=>{const c_=vec3(b1_).toVar();If(ds.greaterThan(.0005),()=>{const gh=tap(screenUV.add(wv)).add(tap(screenUV.sub(wv.mul(.8)))).mul(.5);c_.assign(mix(c_,gh,clamp(ds.mul(1.6),0,.62)))});return c_})();
-  if(q.bloom){const b=bloom(vec4(ok((q.taa?c:col).rgb),1),.46,.72,1.3);if(q.glow)b.setResolutionScale(q.glow);o=o.add(ok(b.rgb))}
+  if(q.bloom){const b=bloom(vec4(ok((q.taa?c:col).rgb),1),.46,.72,1.3);if(q.glow)b.setResolutionScale(q.glow);b.threshold=L.thr;b.strength=L.glo;o=o.add(ok(b.rgb));/* shafts of sun: the glow, smeared away from where the sun stands on the screen */if(q.sharp||q.glow){const o2=o,bt=b.getTextureNode();o=Fn(()=>{const c_=vec3(o2).toVar();If(L.ray.z.greaterThan(.01),()=>{const n=q.sharp?14:8,d=L.ray.xy.sub(screenUV).mul(.82/n),j=hash(screenCoordinate.x.add(screenCoordinate.y.mul(713.3))),s_=vec3(0).toVar();for(let i=0;i<n;i++)s_.addAssign(min(bt.sample(screenUV.add(d.mul(j.add(i)))).rgb,vec3(4)).mul(Math.pow(.93,i)));c_.addAssign(s_.div(n).mul(L.ray.z).mul(.42))});return c_})()}}
   // helmet: brow shadow and out of focus bars, only in first person
   const u=screenUV,x=u.x.sub(.5).mul(a),y=u.y;
   const brow=smoothstep(.060,-.02,y.sub(x.mul(x).mul(.030))),bar=smoothstep(.046,.0,abs(y.sub(.992).add(x.mul(x).mul(.05)))).mul(.5),side=smoothstep(.09,.0,min(u.x,float(1).sub(u.x)).mul(a)).mul(smoothstep(.1,1,y)).mul(.4);
@@ -48,7 +50,7 @@ export function makePost(renderer,scene,camera,q,tx){
   o=mix(o,vec3(.55,.05,.04).mul(l.add(.05)),L.hit.mul(smoothstep(.2,.9,r)));
   // film response: mostly per channel like real stock, partly on brightness alone so colours keep their hue
   o=max(o,vec3(0));const P=L.peak,ll=max(dot(o,vec3(.2126,.7152,.0722)),1e-5),ch=vec3(film(o.x,P),film(o.y,P),film(o.z,P)),hu=min(o.mul(film(ll,P).div(ll)),vec3(P));
-  o=mix(ch,hu,.38).mul(float(1).sub(L.fade)).mul(float(1).sub(L.cut));
+  o=mix(mix(ch,hu,.38),aces(o.mul(1.18)),L.aces.mul(step(P,1.01))).mul(float(1).sub(L.fade)).mul(float(1).sub(L.cut));
   pp.outputNode=vec4(clean3(o),1);
   // on a camera cut the picture's history is thrown away, so the last shot never ghosts into the next
   return{pp,sp,hist,cut(){hist?._historyRenderTarget?.setSize(1,1)}}}
