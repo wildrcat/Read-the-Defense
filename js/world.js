@@ -71,7 +71,7 @@ export function makeField(tx){
       const letters=O.ez?.blank?g0:mix(mix(g0,mix(S[2],N[2],up),et.g),mix(S[1],N[1],up),et.r);col=mix(col,letters,step(.001,inE))}a=max(a,inE);
     col=mix(col,white,w);a=max(a,w);
     // a coloured band painted round the outside of the white border
-    if(O.border){const o=max(abs(fx).sub(28.6),abs(fy.sub(50)).sub(62)),b=clamp(o.div(wx).add(.5),0,1).mul(clamp(float(O.border.w).sub(o).div(wx).add(.5),0,1));col=mix(col,vec3(...O.border.c),b);a=max(a,b)}
+    if(O.border){const o=O.border.mid?max(abs(fx).sub(26.67),abs(fy.sub(50)).sub(60)):max(abs(fx).sub(28.6),abs(fy.sub(50)).sub(62)),b=clamp(o.div(wx).add(.5),0,1).mul(clamp(float(O.border.w).sub(o).div(wx).add(.5),0,1));col=mix(col,O.border.mid?mix(vec3(...O.border.c),vec3(...O.border.mid),step(abs(fy.sub(50)),25)):vec3(...O.border.c),b);a=max(a,b)}
     return vec4(col,a)});
   const turf=Fn(([p])=>{ // photographed grass, two scales blended to hide tiling
     const n=texture(tx.noise,p.xz.div(37)).rgb,a=texture(tx.turf,p.xz.div(2)).rgb,b=texture(tx.turf,p.zx.div(5.3).add(.37)).rgb;

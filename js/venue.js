@@ -6,6 +6,8 @@ export const VENUES={
  highland:{id:'highland',name:'Highland',NAME:'HIGHLAND',css:'#e8730c',css2:'#e8730c',hud:['#f07d12','#c65c04'],off:'p_highland.webp',paint:[.80,.205,.004],num:[.80,.21,.006],bench:[.78,.20,.006],hx:32.6,label:'Highland',hz:[59.2,59.2],mod:'highland',away:'p_crimson.webp',show:'show_h.json',
   opp:{css:'#9c1529',grad:['#a81a30','#7a0d1f'],num:[.34,.008,.022],line:[.02,.006,.008],bench:[.30,.010,.022]}},
  frontier:{id:'frontier',name:'Frontier',NAME:'FRONTIER',css:'#1c4fc4',css2:'#1c4fc4',hud:['#2458cf','#153a93'],off:'p_frontier.webp',paint:[.010,.070,.46],num:[.012,.075,.48],bench:[.012,.075,.46],hx:32.6,hz:[62.8,62.8],label:'Frontier Dome',place:'Frontier Dome',mod:'frontier',away:'p_crimson.webp',show:'show_f.json',
+  opp:{css:'#9c1529',grad:['#a81a30','#7a0d1f'],num:[.34,.008,.022],line:[.02,.006,.008],bench:[.30,.010,.022]}},
+ brazos:{id:'brazos',name:'Brazos',NAME:'BRAZOS',css:'#bf5700',css2:'#bf5700',hud:['#c96209','#9a4600'],off:'p_brazos.webp',paint:[.46,.085,.002],num:[.46,.088,.004],bench:[.46,.085,.004],hx:36.4,hz:[60,62.2],label:'Brazos',mod:'brazos',away:'p_crimson.webp',show:'show_z.json',
   opp:{css:'#9c1529',grad:['#a81a30','#7a0d1f'],num:[.34,.008,.022],line:[.02,.006,.008],bench:[.30,.010,.022]}}};
 let id='summit';try{id=localStorage.getItem('rtd-venue')||id}catch(e){}if(typeof window!=='undefined'&&window.__venue)id=window.__venue;
 {const q=new URLSearchParams(location.search).get('v_');if(q)id=q}

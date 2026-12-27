@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='3.0';
+const VERSION='3.1';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -326,7 +326,7 @@ function kickPose(dt){const P=S.P,k=P.k,K=V.kk,done=S.mode==='done',fg=K.fg,C=K.
       else{const L=K.land,near=Math.hypot(D.S2.x-p[0]/YD,D.S2.y-y);if(K.fc&&p[1]<1.45&&BL.v[1]<0&&near<1.5){K.got=1;BL.on=false;A.hit(180,.4,.07);S.kicked({y:P.yl+y})}else{const oob=Math.abs(p[0])>26.67*YD&&p[1]<1.2,ez=P.yl+y>=100&&p[1]<1.2,m=off.some(a=>Math.hypot(a.x-p[0]/YD,a.y-y)<.9),v=Math.hypot(...BL.v);if(oob||ez||K.age>11||p[1]<.4&&(v<.5||v<7&&m))S.kicked({y:ez?100:P.yl+y})}}}
     if(BL.lastHit){A.hit(190,clamp(BL.lastHit*.05/(1+camera.position.distanceTo(ball.position)*.04),.02,.35),.07);BL.lastHit=0}ball.quaternion.set(...BL.q)}
   else if(K.got){[p,dir]=armBall(pl.def.S2);vD.set(...dir);ball.quaternion.setFromUnitVectors(vY,vD)}else if(p){vD.set(...norm(dir));qA.setFromUnitVectors(vY,vD);ball.quaternion.slerp(qA,1-Math.exp(-dt*26))}
-  p=p||b;V.ballP=[...p];ball.position.set(...p);{const f=clamp(camera.position.distanceTo(ball.position)/40,0,1);ball.scale.setScalar(1+f*1.1);uBall.value=f*.6}
+  p=p||b;V.ballP=[...p];ball.position.set(...p);{/* true size on kicks. Only a ball that would be a speck on this screen is drawn a little bigger */const d=camera.position.distanceTo(ball.position),px=.17*innerHeight/(2*d*Math.tan(camera.fov*Math.PI/360));ball.scale.setScalar(clamp(4/px,1,1.35));uBall.value=clamp(d/40,0,1)*.45}
   for(const o of all)if(o.step){const[x,z,e,vx,vz]=o.step;o.step=null;kick.userData.emit(x,.02,z,vx,vz,Math.min(4.2,e*.62),2,V.recT)}stepProps(dt)}
 function kickOff(p,v,q,w){V.kk.hitT=V.t;BL.wind=[windV[0]*.6,windV[1]*.6];BL.wet=Math.max(U.wet.value,U.snow.value);BL.launch(p,v,q,w);A.hit(96,1.25,.13);A.hit(330,.6,.06,1800);kick.userData.emit(p[0],.03,p[2],0,-3,3.4,16,V.recT)}
 /* behind the kicker, then up with the ball */
