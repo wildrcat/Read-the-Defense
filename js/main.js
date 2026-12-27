@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='2.9';
+const VERSION='3.0';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -78,7 +78,7 @@ async function boot(){
   last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true}
 /* ---------- weather: one per game ---------- */
 const uKey=uniform(new T.Color(1,1,1));let wantW=null;try{wantW=localStorage.getItem('rtd-weather')}catch(e){}if(qs.get('w'))wantW=qs.get('w');
-function pickWeather(){if(ROOM)return Object.keys(WEATHER)[0];if(wantW&&WEATHER[wantW])return wantW;let last=wx_;if(!last)try{last=localStorage.getItem('rtd-lastw')}catch(e){}const k=Object.keys(WEATHER).filter(q=>q!==last),t=k.reduce((a,q)=>a+WEATHER[q].w,0);let r=Math.random()*t;for(const q of k){r-=WEATHER[q].w;if(r<=0)return q}return k[0]}
+function pickWeather(){if(wantW&&WEATHER[wantW])return wantW;let last=wx_;if(!last)try{last=localStorage.getItem('rtd-lastw')}catch(e){}const k=Object.keys(WEATHER).filter(q=>q!==last),t=k.reduce((a,q)=>a+WEATHER[q].w,0);let r=Math.random()*t;for(const q of k){r-=WEATHER[q].w;if(r<=0)return q}return k[0]}
 function setWeather(k){if(!WEATHER[k])k=WEATHER.storm?'storm':Object.keys(WEATHER)[0];const W=WEATHER[k],D=Math.PI/180;wx_=k;W.t=Math.round(rnd(W.temp[1],W.temp[0]));
   const C=(u,c)=>u.value.setRGB(...c);U.wet.value=uWet.value=W.wet;U.rain.value=W.rain;U.snow.value=W.snow;U.fog.value=W.haze;U.fogK.value=W.fogK;C(U.fogA,W.fogA);C(U.fogB,W.fogB);U.lamp.value=W.lamp;C(U.crowdLo,W.lo);C(U.crowdHi,W.hi);U.skyMul.value.setRGB(...W.mul.map(v=>v*W.peak));sky.tex.value=tx.sky[W.sky];
   const s=W.sun,az=s?s[0]:W.az??-60,el=s?s[1]:30;U.sun.value.set(Math.cos(az*D)*Math.cos(el*D),Math.sin(el*D),Math.sin(az*D)*Math.cos(el*D));U.sunOn.value=s?1:0;L.thr.value=s?2.6:1.3;L.glo.value=s?.34:.46;U.sunC.value.setRGB(...(s?s[2]:[0,0,0]));U.skyRot.value=(W.texAz-az)/360+1;
@@ -721,7 +721,7 @@ $('hn').textContent=VN.name;document.querySelector('.tm.h').style.background=`li
 const whyUi=()=>{const o=document.body.classList.contains('why');$('why').textContent=o?'Less':'Details';$('why').setAttribute('aria-expanded',o)};try{if(localStorage.getItem('rtd-why')==='1')document.body.classList.add('why')}catch(e){}whyUi();$('why').addEventListener('pointerdown',e=>e.stopPropagation());$('why').addEventListener('click',e=>{e.stopPropagation();const o=document.body.classList.toggle('why');try{localStorage.setItem('rtd-why',o?'1':'')}catch(e){}whyUi()});
 const keepS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},inGame=()=>S.mode!=='menu'&&S.mode!=='over';let byT=true,qLen=300;try{byT=localStorage.getItem('rtd-teams')!=='';const q=+localStorage.getItem('rtd-qtr');if([120,180,300].includes(q))qLen=q}catch(e){}S.setTeams(byT);S.setQtr(qLen);
 let sound=true,tough=1,show_=true;try{show_=localStorage.getItem('rtd-show')!==''}catch(e){}X.enable(show_);try{const t=localStorage.getItem('rtd-tough');if(t!=null)tough=clamp(+t|0,0,2)}catch(e){}S.setTough(tough);const SETS={
-  gw:{o:()=>[['','Random'],...Object.keys(WEATHER).map(k=>[k,WEATHER[k].name.replace(' night','')])],v:()=>wantW&&WEATHER[wantW]?wantW:'',set:k=>{wantW=k||null;try{localStorage.setItem('rtd-weather',k)}catch(e){}busy('Changing the weather',()=>{setWeather(pickWeather());played=false;cut();ui()})}},
+  gw:{o:()=>[['','Random'],...Object.keys(WEATHER).map(k=>[k,WEATHER[k].name.replace(' night','').replace('Indoors, sunset through the glass','Sunset').replace('Indoors, roof closed','Daytime')])],v:()=>wantW&&WEATHER[wantW]?wantW:'',set:k=>{wantW=k||null;try{localStorage.setItem('rtd-weather',k)}catch(e){}busy('Changing the weather',()=>{setWeather(pickWeather());played=false;cut();ui()})}},
   gq:{o:()=>[['auto','Auto'],...TIERS.map((t,i)=>[String(i),t.name])],v:()=>String(saved??'auto'),set:k=>{saved=k;try{localStorage.setItem('rtd-quality',k)}catch(e){}const t=k==='auto'?((coarse||small)?1:2):+k;busy('Changing graphics',()=>{setTier(t);optUi();$('sw').textContent=TIERS[tier].name+' graphics on'})}},
   gd:{o:()=>S.tough.map((n,i)=>[String(i),n]),v:()=>String(tough),set:k=>{tough=+k;S.setTough(tough);try{localStorage.setItem('rtd-tough',k)}catch(e){}}},
   gt:{o:()=>[['1','By team'],['','All even']],v:()=>byT?'1':'',set:k=>{byT=!!k;S.setTeams(byT);keepS('rtd-teams',k);nextUp();$('sw').textContent=inGame()?'Starts next game':''}},
