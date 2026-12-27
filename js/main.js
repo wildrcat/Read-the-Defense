@@ -7,7 +7,7 @@ import * as S from './sim.js';
 import {clamp,mix,rnd} from './sim.js';
 import {loadRig,R,POSE,newPose,copyPose,fingers,qax,qmul,qrot,qinv,add,sub as v3sub,mul,norm,len,lerp3,spring} from './rig.js';
 import {makeAssets,Player,bakeStatic,YD,uWet,TONE} from './players.js';
-import {U,WEATHER,makeField,makeTurf,makeBlades,makeStadium,makeRain,makeSplash,makeFog,makeContacts,makeSky,makeSnow,makeBreath,makeSun,makeConfetti,makeKick,makeProps,sunMask,fuse,FLY,ROOM,setGuest} from './world.js';
+import {U,WEATHER,makeField,makeTurf,makeBlades,makeStadium,makeRain,makeSplash,makeFog,makeContacts,makeSky,makeSnow,makeBreath,makeSun,makeConfetti,makeKick,makeProps,sunMask,makeAir,LIT,fuse,FLY,ROOM,setGuest} from './world.js';
 import {makePost,L} from './post.js';
 import {World,PI,Ball,Prop,Cloth,KG} from './phys.js';
 import {Gear,Tracks} from './gear.js';
@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='3.2';
+const VERSION='3.3';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -55,7 +55,7 @@ async function boot(){
   scene.fogNode=makeFog();
   sky=makeSky(tx.sky.storm);scene.backgroundNode=sky.node;
   field=makeField(tx);turf=makeTurf(tx,field,Q);scene.add(turf);
-  prog('Building '+(VN.place||VN.name+' Stadium'),.56);await paint();stad=makeStadium(tx,Q);scene.add(stad.group);prog('Building '+(VN.place||VN.name+' Stadium'),.61);await paint();
+  prog('Building '+(VN.place||VN.name+' Stadium'),.56);await paint();stad=makeStadium(tx,Q);scene.add(stad.group);air=makeAir(coarse?4:[4,6,9][tier],tx);if(air){air.visible=false;stad.group.add(air);for(const o of air.children)o.position.z=o.userData.z}prog('Building '+(VN.place||VN.name+' Stadium'),.61);await paint();
   key=new T.DirectionalLight(new T.Color(1,.965,.91),3.3);key2=new T.DirectionalLight(new T.Color(.86,.93,1),1.8);
   // two far banks behind the defense rim everyone in light
   const rim=[new T.DirectionalLight(new T.Color(.82,.91,1),1.25),new T.DirectionalLight(new T.Color(1,.97,.92),.95)];
@@ -77,17 +77,17 @@ async function boot(){
   const hot=window.claude?.hot;if(hot){hot.snapshot?.(()=>S.mode==='menu'||S.mode==='over'||S.G.over?{}:{G:S.G});const go=d=>{if(d&&d.G&&d.G.q&&!d.G.over){S.start(d.G);begin(true)}};hot.ready?hot.ready(go):go(hot.data)}
   last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true}
 /* ---------- weather: one per game ---------- */
-const uKey=uniform(new T.Color(1,1,1));let wantW=null;try{wantW=localStorage.getItem('rtd-weather')}catch(e){}if(qs.get('w'))wantW=qs.get('w');
+let air=null;const uKey=uniform(new T.Color(1,1,1));let wantW=null;try{wantW=localStorage.getItem('rtd-weather')}catch(e){}if(qs.get('w'))wantW=qs.get('w');
 function pickWeather(){if(wantW&&WEATHER[wantW])return wantW;let last=wx_;if(!last)try{last=localStorage.getItem('rtd-lastw')}catch(e){}const k=Object.keys(WEATHER).filter(q=>q!==last),t=k.reduce((a,q)=>a+WEATHER[q].w,0);let r=Math.random()*t;for(const q of k){r-=WEATHER[q].w;if(r<=0)return q}return k[0]}
-function setWeather(k){if(!WEATHER[k])k=WEATHER.storm?'storm':Object.keys(WEATHER)[0];const W=WEATHER[k],D=Math.PI/180;wx_=k;W.t=Math.round(rnd(W.temp[1],W.temp[0]));
+function setWeather(k){if(!WEATHER[k])k=WEATHER.storm?'storm':Object.keys(WEATHER)[0];const W=WEATHER[k],D=Math.PI/180;wx_=k;if(air)air.visible=false;W.t=Math.round(rnd(W.temp[1],W.temp[0]));
   const C=(u,c)=>u.value.setRGB(...c);U.wet.value=uWet.value=W.wet;U.rain.value=W.rain;U.snow.value=W.snow;U.fog.value=W.haze;U.fogK.value=W.fogK;C(U.fogA,W.fogA);C(U.fogB,W.fogB);U.lamp.value=W.lamp;C(U.crowdLo,W.lo);C(U.crowdHi,W.hi);U.skyMul.value.setRGB(...W.mul.map(v=>v*W.peak));sky.tex.value=tx.sky[W.sky];
   const s=W.sun,az=s?s[0]:W.az??-60,el=s?s[1]:30;U.sun.value.set(Math.cos(az*D)*Math.cos(el*D),Math.sin(el*D),Math.sin(az*D)*Math.cos(el*D));U.sunOn.value=s?1:0;L.thr.value=s?2.6:1.3;L.glo.value=s?.34:.46;U.sunC.value.setRGB(...(s?s[2]:[0,0,0]));U.skyRot.value=(W.texAz-az)/360+1;
   if(s){key.userData.p=U.sun.value.toArray().map(v=>v*46);uKey.value.setRGB(...s[2].map(v=>v*s[3]));sun.visible=true;sun.userData.c.value.setRGB(...s[2]);sun.material.opacity=1}else{key.userData.p=[30,29,3];uKey.value.setRGB(W.key,W.key*.965,W.key*.91);sun.visible=false}
-  key2.intensity=W.key2;key2.shadow.autoUpdate=W.key2>0;rims.forEach((l,i)=>{l.intensity=[1.25,.95][i]*W.rim});scene.environmentIntensity=W.env;for(const l of[key2,...rims])l.visible=l.intensity>0;
+  key2.intensity=W.key2;key2.shadow.autoUpdate=W.key2>0;rims.forEach((l,i)=>{l.intensity=[1.25,.95][i]*W.rim});scene.environmentIntensity=W.env;for(const l of[key2,...rims])l.visible=l.intensity>0;[key,key2,...rims].forEach((l,i)=>{LIT[i].d.value.set(...l.userData.p).normalize();if(i)LIT[i].c.value.copy(l.color).multiplyScalar(l.intensity);else LIT[0].c.value.copy(uKey.value)});
   U.kick.value.setRGB(...(W.snow?[.72,.76,.84]:W.rain?[.42,.47,.54]:W.sun?[.10,.17,.055]:[.045,.075,.028]));U.kickSoft.value=W.snow||W.rain?1:0;stad.glows.visible=W.lamp>0;stad.shafts.visible=W.lamp>0&&W.haze>.3;rain.visible=splash.visible=W.rain>0;snowfall.visible=W.snow>0;breath.visible=!!W.cold;{const mph=rnd(W.wind?.[1]??10,W.wind?.[0]??2),a=Math.random()*6.283;W.mph=Math.round(mph);windV[0]=Math.cos(a)*mph*.447;windV[1]=Math.sin(a)*mph*.447;U.wind.value=mph/11;U.wv.value.set(windV[0],windV[1]);BL.wind=windV;BL.wet=Math.max(W.wet,W.snow)}expBase=W.exp;S.setEnv(W);A.weather(W);
   if(!envs[k]){ // light the scene with a capture of this exact sky and stadium
     const hide=[...scene.children].filter(o=>o.visible&&o!==stad.group&&o!==turf&&!o.isLight);hide.forEach(o=>o.visible=false);const g=stad.glows.visible,h=stad.shafts.visible;stad.glows.visible=stad.shafts.visible=false;U.sz.value=stad.group.position.z;U.hot.value=3.8;envs[k]=pmrem.fromScene(scene,.012,.5,400,{position:new T.Vector3(0,3,-8)}).texture;U.hot.value=1;hide.forEach(o=>o.visible=true);stad.glows.visible=g;stad.shafts.visible=h}
-  tracks?.clear();scene.environment=envs[k];try{localStorage.setItem('rtd-lastw',k)}catch(e){}ui()}
+  tracks?.clear();scene.environment=envs[k];if(air)air.visible=!!W.sun;try{localStorage.setItem('rtd-lastw',k)}catch(e){}ui()}
 const uBall=uniform(0);let expBase=1,windV=[0,0];
 const paint=()=>new Promise(r=>setTimeout(r,30));
 function setShadows(){for(const l of[key,key2]){const on=l===key||Q.key2;l.castShadow=on;if(on){const s=l.shadow;s.mapSize.set(Q.shadow,Q.shadow);const c=s.camera;c.left=-27;c.right=27;c.top=25;c.bottom=-25;c.near=5;c.far=95;c.layers.set(3);s.bias=-.0006;s.normalBias=.03;s.radius=2.2;c.updateProjectionMatrix()}}}
