@@ -125,7 +125,7 @@ export function build(c){const{add,sweep,led,dark,q,tx,U,VN,conc,canvas,scan,amb
     {const gm=new T.MeshStandardNodeMaterial(),u=uv(),w5=step(abs(fract(u.y.mul(12)).sub(.5)),.035);gm.colorNode=mix(vec3(.050,.110,.030),vec3(.6,.62,.6),w5.mul(step(.06,u.x)).mul(step(u.x,.94)));gm.roughnessNode=float(.95);amb(gm);for(const[x,z,w,d]of[[-90,205,52,100],[-30,205,50,100],[-190,-170,60,100]]){const o=add(new T.PlaneGeometry(w,d),gm);o.rotation.x=-Math.PI/2;o.position.set(x,-.1,z)}}
     for(const[x,z,w,h,d]of[[40,196,46,17,36],[104,190,30,14,46],[168,170,40,12,30],[150,-168,44,15,24],[-108,-176,50,13,28]]){bbox(w,h,d,x,h/2,z,conc([.36,.27,.19]));box(w+1.4,1,d+1.4,x,h+.4,z,tile)}}
   return{ed,eh,wd,wh}}
-export const OPT={five:true,ais:[.105,.10,.095],emRot:Math.PI/2,emK:17,em:[[.045,.012,.115],[.80,.47,.02]],seat:[[.17,.165,.155],[.17,.165,.155]],fanSun:.76,seatHi:[[.21,.20,.185],[.21,.20,.185]],
+export const OPT={five:true,ais:[.105,.10,.095],emRot:Math.PI/2,emK:17,em:[[.045,.012,.115],[.80,.47,.02]],seat:[[.17,.165,.155],[.17,.165,.155]],fanSun:.76,paintK:.8,seatHi:[[.21,.20,.185],[.21,.20,.185]],
  fans:[[[.46,[1.0,.52,.012]],[.31,[.19,.040,.46]],[.13,[.88,.87,.84]]],[[.52,[.93,.33,.03]],[.24,[.88,.87,.84]]]],
  ez:{size:372,ls:120,out:26,n:[[.80,.47,.012],[.050,.013,.125],[.78,.78,.76]],s:[[.050,.013,.125],[.80,.47,.012],[.78,.78,.76]]},border:{w:.55,c:[.050,.013,.125]},
  apron:{e:32.6,w:30.4,n:-49,s:49,c:[.060,.050,.085]},

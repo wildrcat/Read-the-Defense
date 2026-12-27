@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='2.6';
+const VERSION='2.7';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -490,7 +490,7 @@ function event(e,k){
     if(k==='pick'||k==='tip'||k==='inc'){A.hit(180,.4,.07);A.roar(.12,.25);U.hype.value=.1}if(k==='pick'||k==='fum')setTimeout(A.whistle,300);
     board()}}
 function board(){const G=S.G,{ctx:g,tex}=stad.board,td=S.mode==='done'&&S.P.kind==='td',F=(w,s)=>g.font=`${w} ${s}px "Saira Condensed","Arial Narrow",Arial,sans-serif`,t=(s,x,y,z,c,a='center')=>{F(500,z);g.fillStyle=c;g.textAlign=a;g.fillText(s,x,y)},op=G.opp.toUpperCase();g.fillStyle='#070a12';g.fillRect(0,0,1024,640);g.textBaseline='middle';
-  g.fillStyle=VN.css;g.fillRect(0,0,506,300);g.fillStyle='#b9560f';g.fillRect(518,0,506,300);t(VN.NAME,253,62,78,'#fff');t(op,771,62,op.length>8?62:78,'#fff');t(G.us,253,196,190,'#fff');t(themShown(),771,196,190,'#fff');
+  g.fillStyle=VN.css;g.fillRect(0,0,506,300);g.fillStyle=VN.opp?.css||'#b9560f';g.fillRect(518,0,506,300);t(VN.NAME,253,62,78,'#fff');t(op,771,62,op.length>8?62:78,'#fff');t(G.us,253,196,190,'#fff');t(themShown(),771,196,190,'#fff');
   t(td?'TOUCHDOWN':G.poss==='them'?op+' BALL':S.ord(G.down)+' & '+(G.yl+G.togo>=100?'GOAL':G.togo),512,408,td?170:150,'#ffe9c4');g.fillStyle='#1a2233';g.fillRect(0,510,1024,130);t(qName(G.q)+'  '+S.clockText(G.t),44,578,86,'#9fc6e6','left');t(S.spotName(G.yl).toUpperCase(),980,578,72,'#9fc6e6','right');tex.needsUpdate=true}
 const qName=q=>q>4?'OT':'Q'+q,themShown=()=>S.mode==='cpu'&&V.cpu&&!V.cpu.done?V.cpu.th0:S.G.them;
 /* ---------- camera ---------- */
@@ -717,7 +717,7 @@ $('play').onclick=()=>window.__freeze?begin():walkOut();
 /* a stadium is built into every shader on the page, so changing it loads the game again */
 // the choice is made on the first screen, before anything loads, so changing it means going back there
 function backToPick(){$('load').hidden=false;$('over').hidden=true;$('set').hidden=true;$('lt').textContent='Going back to the stadiums';renderer?.setAnimationLoop(null);setTimeout(()=>{location.reload();setTimeout(()=>{$('lt').textContent='Close the game and open it again to pick another stadium.'},5000)},60)}
-$('hn').textContent=VN.name;document.querySelector('.tm.h').style.background=`linear-gradient(${VN.hud})`;
+$('hn').textContent=VN.name;document.querySelector('.tm.h').style.background=`linear-gradient(${VN.hud})`;if(VN.opp)document.querySelector('.tm.a').style.background=`linear-gradient(${VN.opp.grad})`;
 const whyUi=()=>{const o=document.body.classList.contains('why');$('why').textContent=o?'Less':'Details';$('why').setAttribute('aria-expanded',o)};try{if(localStorage.getItem('rtd-why')==='1')document.body.classList.add('why')}catch(e){}whyUi();$('why').addEventListener('pointerdown',e=>e.stopPropagation());$('why').addEventListener('click',e=>{e.stopPropagation();const o=document.body.classList.toggle('why');try{localStorage.setItem('rtd-why',o?'1':'')}catch(e){}whyUi()});
 const keepS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},inGame=()=>S.mode!=='menu'&&S.mode!=='over';let byT=true,qLen=300;try{byT=localStorage.getItem('rtd-teams')!=='';const q=+localStorage.getItem('rtd-qtr');if([120,180,300].includes(q))qLen=q}catch(e){}S.setTeams(byT);S.setQtr(qLen);
 let sound=true,tough=1,show_=true;try{show_=localStorage.getItem('rtd-show')!==''}catch(e){}X.enable(show_);try{const t=localStorage.getItem('rtd-tough');if(t!=null)tough=clamp(+t|0,0,2)}catch(e){}S.setTough(tough);const SETS={
