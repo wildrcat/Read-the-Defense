@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='1.7';
+const VERSION='1.8';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -23,16 +23,18 @@ const TIERS=[
  {name:'Medium',taa:true,up:true,ao:false,blur:0,bloom:true,dpr:2,scale:.68,blades:22000,rad:4.8,shadow:1536,key2:false,shafts:6,rain:1700,splash:260,clear:true,lodD:11,tex:2048,sharp:.75,drops:true,folk:.88},
  {name:'High',taa:true,up:true,ao:true,blur:8,bloom:true,dpr:2,scale:.86,blades:62000,rad:7.5,shadow:2048,key2:true,shafts:10,rain:3200,splash:520,clear:true,lodD:18,tex:2048,sharp:.7,drops:true,folk:1}];
 /* Phones draw without any memory of earlier frames: hardware edge smoothing instead, which their chips do almost for free. Nothing left over from one frame can flash in the next. */
-if(coarse||qs.has('phone'))for(const t of TIERS)Object.assign(t,{taa:false,up:false,ao:false,blur:0,sharp:0,scale:t===TIERS[0]?1:t===TIERS[1]?.88:1,lodD:Math.min(t.lodD,11)});
+if(coarse||qs.has('phone'))for(const t of TIERS)Object.assign(t,{taa:false,up:false,ao:false,blur:0,sharp:0,glow:.36,scale:t===TIERS[0]?1:t===TIERS[1]?.88:1,lodD:Math.min(t.lodD,11)});
 let saved=null,season={wk:1,w:0,l:0};try{saved=localStorage.getItem('rtd-quality');const q=JSON.parse(localStorage.getItem('rtd-season')||'null');if(q&&q.wk>0)season=q}catch(e){}
 const auto=qs.get('q')==null&&(saved==null||saved==='auto');
-let tier=qs.get('q')!=null?+qs.get('q'):saved!=null&&saved!=='auto'?+saved:(coarse||small)?1:2;tier=clamp(tier|0,0,2);
+let tier=qs.get('q')!=null?+qs.get('q'):saved!=null&&saved!=='auto'?+saved:(coarse||small)?1:2;tier=clamp(tier|0,0,2);if(window.__lite&&auto)tier=0;
 let Q=TIERS[tier]
 /* ---------- loading with real progress ---------- */
-const FILES={rig:['player.json',1341],off:[VN.off,360],def:['p_def.webp',339],nor:['p_nor.webp',337],orm:['p_orm.webp',148],faces:['faces.webp',205],knit:['knit.webp',44],mask:['p_mask.webp',39],turf:['turf.webp',294],turfN:['turf_n.webp',661],noise:['noise.png',410],crowd:['crowd.webp',310],people:['staff3d.json',211],side3:['side3d.json',337],cheer:['cheer.json',636],side:['side.webp',199],ref:['ref.webp',80],coach:['coach.webp',150],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',27],skGold:['s_gold.webp',10],skGold2:['s_gold2.webp',7],skGrey:['s_grey.webp',11],skStar:['s_star.webp',12],skStorm:['s_storm.webp',20]};
-const total=Object.values(FILES).reduce((a,b)=>a+b[1],0);let got=0;const prog=(t,f)=>{$('ld').style.width=(f*100).toFixed(1)+'%';$('lt').textContent=t};
-async function grab(k){const r=await fetch('a/'+FILES[k][0]);if(!r.ok)throw new Error('Could not load '+FILES[k][0]);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Loading the stadium',Math.min(1,got/total)*.7)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(!FILES[k][0].endsWith('.json'))return o.buffer;const J=JSON.parse(new TextDecoder().decode(o));if(!J.b64)return J;const bs=atob(J.b64),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);return u.buffer}
-async function img(buf,type,srgb,rep,maxS){const b=await createImageBitmap(new Blob([buf],{type}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...(maxS?{resizeWidth:maxS,resizeHeight:maxS,resizeQuality:'high'}:{})});const t=new T.Texture(b);t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=coarse?4:8;if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t}
+const FILES={rig:['player.json',1346],off:[VN.off,307],def:['p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.png',411],crowd:['crowd.webp',168],people:['staff3d.json',211],side3:['side3d.json',338],cheer:['cheer.json',974],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',28],skGold:['s_gold.webp',11],skGold2:['s_gold2.webp',7],skGrey:['s_grey.webp',12],skStar:['s_star.webp',12],skStorm:['s_storm.webp',21]};
+const total=Object.values(FILES).reduce((a,b)=>a+b[1],0);let got=0;/* The bar counts work that is really done: bytes that arrived, pictures unpacked, parts built, and then every surface as the graphics chip gets it ready. */
+let shown=0;const prog=(t,f)=>{shown=Math.max(shown,f);window.__beat=performance.now();$('ld').style.width=(shown*100).toFixed(1)+'%';$('lt').textContent=t+', '+Math.round(shown*100)+'%'};
+async function grab(k){const r=await fetch('a/'+FILES[k][0]);if(!r.ok)throw new Error('Could not load '+FILES[k][0]);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Downloading',Math.min(1,got/total)*.42)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(!FILES[k][0].endsWith('.json'))return o.buffer;const J=JSON.parse(new TextDecoder().decode(o));if(!J.b64)return J;const bs=atob(J.b64),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);return u.buffer}
+let pics=0;async function img(...a){const t=await img_(...a);prog('Unpacking pictures',.42+Math.min(1,++pics/22)*.10);return t}
+async function img_(buf,type,srgb,rep,maxS){const b=await createImageBitmap(new Blob([buf],{type}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...(maxS?{resizeWidth:maxS,resizeHeight:maxS,resizeQuality:'high'}:{})});const t=new T.Texture(b);t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=coarse?4:8;if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t}
 let side,gear,tracks,props,towels,net,crew,kick,conf,sky,sun,snowfall,breath,envs={},pmrem,wx_=null,rims=[],renderer,scene,camera,post,field,stad,turf,blades,rain,splash,key,key2,contacts,assets,pl={},all=[],ball,bodyBall,ribbons,zones,tx={};
 const W=S; // simulation namespace (live bindings)
 let canHdr=false,wantHdr=false;
@@ -42,7 +44,7 @@ async function boot(){
   await loadRig(b.rig);const ts=Q.tex<2048?Q.tex:0;
   [tx.off,tx.def,tx.nor,tx.orm,tx.mask,tx.turf,tx.turfN,tx.noise,tx.crowd,tx.side,tx.ball,tx.ballN,tx.faces,tx.knit,tx.ref,tx.coach]=await Promise.all([img(b.off,'image/webp',1,0,ts),img(b.def,'image/webp',1,0,ts),img(b.nor,'image/webp',0,0,ts),img(b.orm,'image/webp',0,0),img(b.mask,'image/webp',0,0),img(b.turf,'image/webp',1,1),img(b.turfN,'image/webp',0,1),img(b.noise,'image/png',0,1),img(b.crowd,'image/webp',1,0),img(b.side,'image/webp',1,0),img(b.ball,'image/webp',1,0),img(b.ballN,'image/webp',0,0),img(b.faces,'image/webp',1,0),img(b.knit,'image/webp',0,1),img(b.ref,'image/webp',1,0),img(b.coach,'image/webp',1,0)]);
   for(const[k,f]of[['day','skDay'],['gold','skGold'],['gold2','skGold2'],['grey','skGrey'],['star','skStar'],['storm','skStorm']]){const t=await img(b[f],'image/webp',0,0);t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;(tx.sky||(tx.sky={}))[k]=t}
-  prog('Turning on the lights',.74);
+  prog('Turning on the lights',.53);await paint();
   canHdr=!qs.has('gl')&&!coarse&&!!navigator.gpu&&matchMedia('(dynamic-range: high)').matches;try{wantHdr=localStorage.getItem('rtd-hdr')==='1'}catch(e){}
   const hdr=!qs.has('gl')&&!coarse&&!!navigator.gpu&&(qs.has('hdr')||canHdr&&wantHdr)&&await (async()=>{try{return !!(await navigator.gpu.requestAdapter())}catch(e){return false}})();
   renderer=new T.WebGPURenderer({canvas:$('c'),antialias:false,forceWebGL:qs.has('gl')||coarse,powerPreference:'high-performance',...(hdr?{outputType:T.HalfFloatType}:{})});await renderer.init();
@@ -53,24 +55,24 @@ async function boot(){
   scene.fogNode=makeFog();
   sky=makeSky(tx.sky.storm);scene.backgroundNode=sky.node;
   field=makeField(tx);turf=makeTurf(tx,field,Q);scene.add(turf);
-  stad=makeStadium(tx,Q);scene.add(stad.group);
+  prog('Building '+VN.name+' Stadium',.56);await paint();stad=makeStadium(tx,Q);scene.add(stad.group);prog('Building '+VN.name+' Stadium',.61);await paint();
   key=new T.DirectionalLight(new T.Color(1,.965,.91),3.3);key2=new T.DirectionalLight(new T.Color(.86,.93,1),1.8);
   // two far banks behind the defense rim everyone in light
   const rim=[new T.DirectionalLight(new T.Color(.82,.91,1),1.25),new T.DirectionalLight(new T.Color(1,.97,.92),.95)];
   for(const[l,p]of[[key,[30,29,3]],[key2,[-26,30,19]],[rim[0],[-24,21,-38]],[rim[1],[22,20,-40]]]){l.userData.p=p;scene.add(l,l.target)}rims=rim;
   key.colorNode=vec3(1,1,1).mul(uKey).mul(tmix(float(1),sunMask(),U.sunOn));setShadows();
   // image based lighting: the lit stadium and the HDRI sky, captured from the field
-  pmrem=new T.PMREMGenerator(renderer);prog('Reading the sky',.80);await paint();sun=makeSun();scene.add(sun);
-  assets=makeAssets(tx,Q);assets.lodD=Q.lodD;cast();{const P3=makePeople(b.people,tx,assets);crew=new Crew(P3,scene,tier?7:5);all.push(...crew.all);A.real(b.cheer);side=new Sideline(b.side3,tx,assets,TONE);stad.group.add(side.group);side.density(Q.folk);gear=new Gear(stad,scene,P3,side.people);tracks=new Tracks()}
-  makeBall();
+  pmrem=new T.PMREMGenerator(renderer);prog('Reading the sky',.63);await paint();sun=makeSun();scene.add(sun);
+  assets=makeAssets(tx,Q);assets.lodD=Q.lodD;cast();prog('Bringing out the teams',.66);await paint();{const P3=makePeople(b.people,tx,assets);crew=new Crew(P3,scene,tier?7:5);all.push(...crew.all);A.real(b.cheer);side=new Sideline(b.side3,tx,assets,TONE);stad.group.add(side.group);side.density(Q.folk);gear=new Gear(stad,scene,P3,side.people);tracks=new Tracks()}
+  prog('Filling the sidelines',.71);await paint();makeBall();
   contacts=makeContacts(all.length*2);kick=makeKick(Q.taa?720:300);scene.add(kick);{const P_=makeProps();stad.group.add(P_.group);props=P_.items.map(q=>new Prop(q.o,...q.h,q.m));props.push(...gear.props);towels=makeTowels();net=makeNet()}conf=makeConfetti(Q.taa?3200:1100);scene.add(contacts,conf);
   ribbons=new T.Group();zones=new T.Group();scene.add(ribbons,zones);
   weather();setWeather(pickWeather());
   S.on.ui=ui;S.on.event=event;
   S.start(season.wk);S.setMode('menu');place(true);resize();
   if(qs.has('hide'))for(const h of qs.get('hide').split(','))({players:()=>all.forEach(p=>[...p.lod,p.shadow,p.fp].forEach(o=>o&&o.layers.disableAll())),shadow:()=>{key.castShadow=key2.castShadow=false},stad:()=>stad.group.traverse(o=>o.layers.disableAll()),blades:()=>blades.layers.disableAll(),rain:()=>{rain.layers.disableAll();splash.layers.disableAll()},turf:()=>turf.layers.disableAll(),misc:()=>{ribbons.visible=false;contacts.layers.disableAll()},ball:()=>ball.traverse(o=>o.layers.disableAll())})[h]?.();
-  prog('Warming up',.88);await paint();buildPost();
-  frame0();cut();L.cut.value=0;await paint();prog('Ready',1);
+  prog('Preparing the picture',.74);await paint();buildPost();
+  await warm();cut();L.cut.value=0;await paint();prog('Ready',1);try{localStorage.removeItem('rtd-try')}catch(e){}
   $('load').hidden=true;$('over').hidden=false;ui();nextUp();
   const hot=window.claude?.hot;if(hot){hot.snapshot?.(()=>S.mode==='menu'||S.mode==='over'||S.G.over?{}:{G:S.G});const go=d=>{if(d&&d.G&&d.G.q&&!d.G.over){S.start(d.G);begin(true)}};hot.ready?hot.ready(go):go(hot.data)}
   last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true}
@@ -101,7 +103,7 @@ function makeBall(){const g=new T.SphereGeometry(1,Q.clear?40:26,Q.clear?30:20),
 /* ---------- choreography ---------- */
 const wx=x=>x*YD,wz=y=>-y*YD,toW=o=>[wx(o.x),0,wz(o.y)];
 let V={t:0,snapT:0,thr:null,endT:0,ballV:null,ballP:[0,0,0],spin:0,hand:[0,1.5,0],rec:[],film:false,filmT:0,fell:0},yaw=0,pitch=-.03,tYaw=null,tPitch=null,bob=0,fpEye=new T.Vector3();
-function place(){cut();const P=S.P;V.tw={new:1,off:null,ot:-9,gm:null};V.side=V.side_v=0;V.qa=null;V.chase=0;V.kk=null;V.tvw=null;V.tvc=null;V.qy=0;V.doink=0;net.o.visible=false;for(const q of props)q.reset();gear.place(S.G.yl+S.G.togo-10,S.G.yl+S.G.togo,S.G.yl,S.G.down);{const c=stad.group.position.z=(S.G.yl-50)*YD;let b=1e9;for(const j of[-32,-11,11,32]){const z=c+j,d=Math.abs(z+3);if(d<b){b=d;V.tz=z}}}V.rp=null;V.rpd=0;V.hl=V.tc=V.ta=V.te=null;V.cs=null;crew.place();kick.userData.clear();V.pool=V.pool||[];V.pool.push(...V.rec);Object.assign(V,{thr:null,endT:0,ballV:null,rec:[],recT:0,acc:0,film:false,filmT:0,fi:0,conf:null,car:0,tuck:0,tuck_v:0,rn:{},loose:0});HIT.on=false;PH.clear();BL.on=false;V.bv=null;for(const p of all)p.trip=0;L.fade.value=L.dizzy.value=L.mud.value=0;0;slow=0;
+function place(){cut();retune();const P=S.P;V.tw={new:1,off:null,ot:-9,gm:null};V.side=V.side_v=0;V.qa=null;V.chase=0;V.kk=null;V.tvw=null;V.tvc=null;V.qy=0;V.doink=0;net.o.visible=false;for(const q of props)q.reset();gear.place(S.G.yl+S.G.togo-10,S.G.yl+S.G.togo,S.G.yl,S.G.down);{const c=stad.group.position.z=(S.G.yl-50)*YD;let b=1e9;for(const j of[-32,-11,11,32]){const z=c+j,d=Math.abs(z+3);if(d<b){b=d;V.tz=z}}}V.rp=null;V.rpd=0;V.hl=V.tc=V.ta=V.te=null;V.cs=null;crew.place();kick.userData.clear();V.pool=V.pool||[];V.pool.push(...V.rec);Object.assign(V,{thr:null,endT:0,ballV:null,rec:[],recT:0,acc:0,film:false,filmT:0,fi:0,conf:null,car:0,tuck:0,tuck_v:0,rn:{},loose:0});HIT.on=false;PH.clear();BL.on=false;V.bv=null;for(const p of all)p.trip=0;L.fade.value=L.dizzy.value=L.mud.value=0;0;slow=0;
   P.rec.forEach((r,i)=>pl.rec[i].place(wx(r.x),wz(r.y),Math.PI));P.def.forEach(d=>pl.def[d.id].place(wx(d.x),wz(d.y),0));P.dl.forEach((d,i)=>pl.dl[i].place(wx(d.x),wz(d.y),0));P.ol.forEach((o,i)=>pl.ol[i].place(wx(o.x),wz(o.y),Math.PI));pl.qb.place(wx(P.qb.x),wz(P.qb.y),Math.PI);
   U.yl.value=S.G.yl;stad.group.position.z=(S.G.yl-50)*YD;yaw=0;pitch=-.035;tYaw=tPitch=null;L.hit.value=0;ribbon();zones.clear();for(let i=0;i<3;i++)pose(1/30);board()}
 function ribbon(){for(const c of ribbons.children)c.geometry.dispose();ribbons.clear();const m=ribbons.userData.m||(ribbons.userData.m=(()=>{const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3});ribbons.userData.a=uniform(.8);m.colorNode=vec3(1.5,1.6,1.7);m.opacityNode=smoothstep(.0,.25,uv().x).mul(smoothstep(1,.75,uv().x)).mul(ribbons.userData.a).mul(.55);return m})());
@@ -439,7 +441,7 @@ async function savedUi(){try{$('lbo').hidden=!(await listSaved()).length}catch(e
 async function library(){const L_=await listSaved().catch(()=>[]),e=$('lbl');e.textContent='';if(!L_.length){const p=document.createElement('p');p.textContent='Nothing saved yet. Tap Replay after a play, then Keep.';e.append(p)}for(const m of L_){const d=document.createElement('div'),a=document.createElement('button'),x=document.createElement('button'),i=document.createElement('em');a.textContent=m.n;i.textContent=m.s;a.append(i);a.onclick=()=>openSaved(m);x.textContent='Delete';x.onclick=async()=>{await tx_('readwrite',(p,q)=>{p.delete(m.id);q.delete(m.id)});library();savedUi()};d.append(a,x);e.append(d)}$('lib').hidden=false}
 async function openSaved(m){let F;try{const d=await tx_('readonly',(a,q)=>q.get(m.id));F=unpack(m.z?await zip_(d):d)}catch(e){console.warn(e);return}$('lib').hidden=true;$('over').hidden=true;const w0=wx_;busy('Loading the play',()=>{if(m.wx!==wx_)setWeather(m.wx);PH.clear();BL.on=false;const zg=(m.yl-50)*YD;stad.group.position.z=zg;U.yl.value=m.yl;const y=S.P.yl;S.P.yl=m.yl;openView(F,{...m,w0,y})})}
 function leaveSaved(){V.rec=[];V.film=false;V.rp=null;S.P.yl=S.G.yl;const G=S.G,m=S.mode;V.mu=1;S.newPlay();V.mu=0;S.setMode(m);if(m==='over')S.setG(G);contacts.visible=true;cut();for(const p of crew.all)p.vis=true;$('over').hidden=false;ui()}
-$('lbo').onclick=library;$('lbx').onclick=()=>$('lib').hidden=true;
+$('chg').onclick=backToPick;$('lbo').onclick=library;$('lbx').onclick=()=>$('lib').hidden=true;
 /* ---- saving a video: the canvas is filmed while the play runs once from the chosen camera ---- */
 let dl_=null;const VT=()=>typeof MediaRecorder==='undefined'?'':['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
 const canFilm=()=>!!VT()&&!!$('c').captureStream;try{window.claude?.use?.('downloads').then(d=>dl_=d).catch(()=>{})}catch(e){}
@@ -566,7 +568,7 @@ function hitCamera(dt,y){const H=HIT,g=me().rag;H.t+=dt;if(!g){HIT.on=false;retu
   L.fade.value=Math.max(0,L.fade.value-dt*(L.fade.value>.35?4.2:1.4));L.hit.value=Math.max(0,L.hit.value-dt*.5);L.dizzy.value=Math.max(0,L.dizzy.value-dt*.42)}
 const mM=new T.Matrix4();
 const lampV=new T.Vector3(),fwdV=new T.Vector3();
-function adapt(dt){camera.getWorldDirection(fwdV);U.fwd.value.set(fwdV.x,fwdV.z);if(Q.key2){key2.shadow.autoUpdate=false;if(V.sk=!V.sk)key2.shadow.needsUpdate=true}let g=0;const z=stad.group.position.z;for(const b of stad.banks){lampV.copy(b);lampV.z+=z;lampV.sub(camera.position).normalize();g=Math.max(g,Math.pow(clamp((lampV.dot(fwdV)-.72)/.28,0,1),2))}if(U.sunOn.value){fwdV.normalize();g=Math.max(g*.2,Math.pow(clamp((U.sun.value.dot(fwdV)-.70)/.30,0,1),2))}L.exp.value=mix(L.exp.value,expBase*(1.16-.36*g),1-Math.exp(-dt*(g>.4?2.6:1.3)));assets.lodD=Q.lodD*clamp(46/camera.fov,1,3);L.drops.value=V.film||V.rp||V.tvw||V.kk||S.mode==='cpu'?0:WEATHER[wx_].drops;U.sz.value=z;if(sun.visible)sun.position.copy(camera.position).addScaledVector(U.sun.value,390);
+function adapt(dt){camera.getWorldDirection(fwdV);U.fwd.value.set(fwdV.x,fwdV.z);side.lod(camera.position,stad.group.position.z,(tier?21:15)*clamp(46/camera.fov,1,3.4));if(!tier){key.shadow.autoUpdate=false;if(V.sh=!V.sh)key.shadow.needsUpdate=true}else key.shadow.autoUpdate=true;if(Q.key2){key2.shadow.autoUpdate=false;if(V.sk=!V.sk)key2.shadow.needsUpdate=true}let g=0;const z=stad.group.position.z;for(const b of stad.banks){lampV.copy(b);lampV.z+=z;lampV.sub(camera.position).normalize();g=Math.max(g,Math.pow(clamp((lampV.dot(fwdV)-.72)/.28,0,1),2))}if(U.sunOn.value){fwdV.normalize();g=Math.max(g*.2,Math.pow(clamp((U.sun.value.dot(fwdV)-.70)/.30,0,1),2))}L.exp.value=mix(L.exp.value,expBase*(1.16-.36*g),1-Math.exp(-dt*(g>.4?2.6:1.3)));assets.lodD=Q.lodD*clamp(46/camera.fov,1,3);L.drops.value=V.film||V.rp||V.tvw||V.kk||S.mode==='cpu'?0:WEATHER[wx_].drops;U.sz.value=z;if(sun.visible)sun.position.copy(camera.position).addScaledVector(U.sun.value,390);
   if(breath.visible){const P_=breath.userData.p,F_=breath.userData.f;all.forEach((p,i)=>{if(p===me()&&!V.film&&!V.rp&&!V.tvw){P_.setXYZW(i,camera.position.x-Math.sin(yaw)*.32,camera.position.y-.22,camera.position.z-Math.cos(yaw)*.32,p.idle);F_.setXYZW(i,-Math.sin(yaw)*.8,-.1,-Math.cos(yaw)*.8,.30);return}const b=p.body,h=R.ix.Head,q=qmul(b.Q(h),[R.ibq[h*4],R.ibq[h*4+1],R.ibq[h*4+2],R.ibq[h*4+3]]),f=qrot(q,[0,0,1]),c=b.P(h);P_.setXYZW(i,c[0]+f[0]*.17,c[1]+.035,c[2]+f[2]*.17,p.idle);F_.setXYZW(i,f[0],f[1]*.5,f[2],.24+p.tw*.05)});P_.needsUpdate=F_.needsUpdate=true}}
 const vpM=new T.Matrix4();
 function track(){camera.updateMatrixWorld();U.pvp.value.copy(U.vp.value);U.vp.value.copy(vpM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));if(skipV){skipV=0;U.pvp.value.copy(U.vp.value)}}
@@ -619,7 +621,16 @@ function announce(k){const G=S.G,P=S.P,n=P.ball?plOf(P.ball.r):null,N=n?.no,aw=X
   if(k==='td')X.music('hymn',{delay:2.6,g:1.15});else if(P.lvUp){X.music(X.pick(['fan1','fan2']),{delay:.5});A.burst(.6)}else if(!P.lost&&Math.random()<.55)X.music(X.pick(['cad1','cad2','jam1','jam2']),{delay:2.2,g:.8})}
 /* the coach gets fifteen seconds in your ear */
 function radio(){const G=S.G;X.coach(['p'+G.lastPlay,G.down===4?'b8':S.late()&&G.us<=G.them&&Math.random()<.4?'b11':''],V.ent?6.4:.35);V.ent=0}
-function frame0(){tick(1/60);S.P.hint=0;S.P.cov='c2';drawZones();const ob=[];scene.traverse(o=>{if(o.isMesh||o.isSprite){ob.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true}});ribbons.visible=true;camera.updateMatrixWorld();post.pp.render();for(const[o,f,v]of ob){o.frustumCulled=f;o.visible=v}zones.clear();S.P.hint=null}
+/* every material is drawn once before the game starts, a few objects at a time, so nothing stutters later and the page never freezes for long */
+const draw=()=>{renderer._nodes?.nodeFrame?.update();post.pp.render()};
+async function warm(){tick(1/60);S.P.hint=0;S.P.cov='c2';drawZones();const ob=[];scene.traverse(o=>{if(o.isMesh||o.isSprite)ob.push([o,o.frustumCulled,o.visible])});for(const[o]of ob){o.frustumCulled=false;o.visible=false}ribbons.visible=true;camera.updateMatrixWorld();draw();
+  const seen=new Map();for(const q of ob){const k=q[0].material?.uuid||'x';if(!seen.has(k))seen.set(k,[]);seen.get(k).push(q)}const G=[...seen.values()],n=G.length;let t=performance.now();
+  for(let i=0;i<n;i++){for(const[o]of G[i])o.visible=true;draw();for(const[o]of G[i])o.visible=false;if(performance.now()-t>90||i===n-1){prog('Preparing the picture',.75+.22*(i+1)/n);await paint();t=performance.now()}}
+  for(const[o,f,v]of ob){o.frustumCulled=f;o.visible=v}zones.clear();S.P.hint=null;if(!window.__freeze)await gauge()}
+/* how fast is this phone, really? The usual view of the field is drawn a few times and the best time decides how sharp the picture starts */
+async function gauge(){if(!auto||!renderer.backend.gl)return;const gl=renderer.backend.gl,px=new Uint8Array(4);prog('Checking your device',.98);await paint();const run=()=>{camera.position.set(0,1.95,7);camera.rotation.set(-.03,0,0);setFov(camera.aspect<1?72:46);camera.updateMatrixWorld();const m=S.mode;let b=1e9;for(let i=0;i<5;i++){const a=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(i)b=Math.min(b,performance.now()-a)}return b};
+  let ms=run();if(ms>34&&tier>0){tier=0;Q=TIERS[0];setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);buildPost();resize();flushSize();run();ms=run()}
+  if(ms>13){dprK=clamp(Math.sqrt(13/ms),.62,1);applyScale()}Gv.ms=ms;camera.userData.f=0}
 let oops=0;
 function loop(now){const raw=now-last;last=now;if(window.__freeze)return;
   // even out frame times: animate by the average pace and pay back any drift gradually
@@ -627,17 +638,16 @@ function loop(now){const raw=now-last;last=now;if(window.__freeze)return;
   flushSize();try{if(paused){adapt(dt);lights()}else tick(dt);markers();track();oops=0}catch(e){console.error(e);if(++oops>20&&S.G&&S.mode!=='menu'&&S.mode!=='over'){oops=0;V.film=false;V.rp=null;PH.clear();BL.on=false;clearHit();S.newPlay()}}
   post.pp.render();
   govern(raw)}
-/* Quality governor. A phone in low power mode, or a page that has not been touched yet, is held to 30 frames a second no matter how light the picture is.
-   So when frames are slow, test: drop the resolution for a moment. If that does not help, the limit is not ours, and full quality comes back. */
-const Gv={n:0,sum:0,cap:0,mode:'watch',base:0,wait:0};
-const calm=()=>S.mode==='menu'||S.mode==='over'||S.mode==='cpu';
-function govern(raw){if(saved!=null&&saved!=='auto'||raw>250||document.visibilityState!=='visible'||paused)return;if(settle<100){settle++;Gv.n=Gv.sum=0;return}Gv.n++;Gv.sum+=raw;if(Gv.n<45)return;const f=Gv.sum/Gv.n;Gv.n=Gv.sum=0;ft=f;
-  // only between plays: a change of resolution in the middle of the action is worse than a slow frame
-  if(!calm()){if(Gv.mode==='test'){Gv.mode='watch';dprK=Gv.keep;applyScale()}return}
-  const set=k=>{dprK=k;applyScale()};
-  if(Gv.mode==='test'){Gv.mode='watch';if(f>Gv.base*.86){Gv.cap=Math.min(f,Gv.base);set(Gv.keep);Gv.wait=30*Gv.n_*Gv.n_;return}set(clamp(Gv.keep*.86,.55,1));if(dprK<=.6&&tier>0&&f>19&&!Gv.dropped){Gv.dropped=1;setTier(tier-1)}return}
-  if(Gv.wait>0){Gv.wait--;if(Gv.cap&&f<Gv.cap*.7)Gv.cap=0;return}
-  const lim=Gv.cap?Gv.cap*1.22:19.5;if(f>lim){Gv.mode='test';Gv.n_=(Gv.n_||0)+1;Gv.base=f;Gv.keep=dprK;set(.62)}else if(dprK<1&&f<(Gv.cap?Gv.cap*1.05:17.2))set(Math.min(1,dprK*1.06))}
+/* Quality governor. Each play is timed. Between plays, where the camera cuts anyway, the picture gets a little lighter if the phone fell behind and sharper again when there is room.
+   A phone in low power mode is held to 30 frames a second no matter how light the picture is, so if a step does not help it is taken back and that pace is accepted. */
+const Gv={n:0,sum:0,cap:0,good:0,wait:0,try_:null,ms:0};
+function govern(raw){if(!isAuto()||raw>250||document.visibilityState!=='visible'||paused||S.mode==='menu'||S.mode==='over'||S.mode==='cpu')return;if(settle<20){settle++;return}Gv.n++;Gv.sum+=raw}
+const isAuto=()=>saved==null||saved==='auto';
+function retune(){if(!isAuto()||Gv.n<70)return;const f=ft=Gv.sum/Gv.n;Gv.n=Gv.sum=0;const set=k=>{dprK=k;applyScale()};
+  if(Gv.try_){const t=Gv.try_;Gv.try_=null;if(f>t.f*.94){Gv.cap=Math.min(f,t.f);set(t.k);Gv.wait=8;return}}
+  if(Gv.wait>0){Gv.wait--;if(f<Gv.cap*.75)Gv.cap=0;return}
+  const lim=Gv.cap?Gv.cap*1.2:19.6;if(f>lim){Gv.good=0;if(dprK>.60){Gv.try_={k:dprK,f};set(clamp(dprK*clamp(Math.sqrt(16.4/f),.74,.93),.58,1))}else if(tier>0&&f>25){busy('Smoothing things out',()=>{setTier(tier-1);dprK=.86;applyScale()})}}
+  else if(f<(Gv.cap?Gv.cap*1.04:17.4)&&dprK<1&&++Gv.good>3){Gv.good=0;set(Math.min(1,dprK*1.07))}}
 let pendScale=false,pendSize=false;
 function applyScale(){pendScale=true}
 function flushSize(){if(pendSize){pendSize=false;pendScale=false;resize();return}if(!pendScale)return;pendScale=false;post.sp.setResolutionScale(Q.scale*dprK);if(Q.taa)post.cut()}
@@ -650,7 +660,7 @@ function barHint(){$('gap').hidden=!barGap()}
 function resize(){const hs=getComputedStyle($('hud'));padL=parseFloat(hs.paddingLeft)||16;padR=parseFloat(hs.paddingRight)||16;const w=cv0.clientWidth||innerWidth,h=cv0.clientHeight||innerHeight,pr=Math.max(.6,Math.min(devicePixelRatio||1,Q.dpr));if(w<2||h<2)return;const sz=[w,h,pr].join();if(sz!==lastSz){lastSz=sz;renderer.setPixelRatio(pr);renderer.setSize(w,h,false);camera.userData.f=0}L.px.value.set(1/(w*pr),1/(h*pr));camera.aspect=w/h;camera.updateProjectionMatrix();L.asp.value=w/h}
 /* Anything slow happens behind a sign that says so. It is painted first, and its animation runs outside the page's own work, so it keeps moving while the game is busy */
 let busyN=0;function busy(text,work){const e=$('busy'),n=++busyN;$('bt').textContent=text;e.hidden=false;const was=performance.now();requestAnimationFrame(()=>setTimeout(()=>{try{work()}finally{let k=0;const f=()=>{if(++k<4)return requestAnimationFrame(f);setTimeout(()=>{if(n===busyN)e.hidden=true;last=performance.now();settle=0},Math.max(0,450-(performance.now()-was)))};requestAnimationFrame(f)}},40))}
-function setTier(t){tier=t;Q=TIERS[t];dprK=1;settle=0;weather();setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);Gv.mode='watch';Gv.wait=2;buildPost();resize();ui()}
+function setTier(t){tier=t;Q=TIERS[t];dprK=1;settle=0;weather();setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);Gv.try_=null;Gv.wait=1;buildPost();resize();ui()}
 /* ---------- interface ---------- */
 let started=false,paused=false,played=false;const chips=[...document.querySelectorAll('.chip')];
 const order=()=>[...S.P.rec].sort((a,b)=>a.pts[0][0]-b.pts[0][0]);
@@ -703,14 +713,14 @@ function entrance(aw){A.tunnel(false);if(aw){A.boo(.75);A.level(1.2,.2);X.pa([X.
 $('play').onclick=()=>window.__freeze?begin():walkOut();
 /* settings: the same panel from the menu and in the middle of a game. The game holds still while it is open, and every choice shows at once behind it */
 /* a stadium is built into every shader on the page, so changing it loads the game again */
-function pickVenue(k){if(k===VN.id)return;let ok=true;try{localStorage.setItem('rtd-venue',k);ok=localStorage.getItem('rtd-venue')===k}catch(e){ok=false}if(!ok){$('sw').textContent='This browser blocked saving the choice';return}$('load').hidden=false;$('over').hidden=true;$('set').hidden=true;prog('Going to '+VENUES[k].name+' Stadium',.04);setTimeout(()=>location.reload(),60)}
+// the choice is made on the first screen, before anything loads, so changing it means going back there
+function backToPick(){$('load').hidden=false;$('over').hidden=true;$('set').hidden=true;$('lt').textContent='Going back to the stadiums';renderer?.setAnimationLoop(null);setTimeout(()=>{location.reload();setTimeout(()=>{$('lt').textContent='Close the game and open it again to pick another stadium.'},5000)},60)}
 $('hn').textContent=VN.name;document.querySelector('.tm.h').style.background=`linear-gradient(${VN.hud})`;
 const keepS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},inGame=()=>S.mode!=='menu'&&S.mode!=='over';let byT=true,qLen=300;try{byT=localStorage.getItem('rtd-teams')!=='';const q=+localStorage.getItem('rtd-qtr');if([120,180,300].includes(q))qLen=q}catch(e){}S.setTeams(byT);S.setQtr(qLen);
 let sound=true,tough=1,show_=true;try{show_=localStorage.getItem('rtd-show')!==''}catch(e){}X.enable(show_);try{const t=localStorage.getItem('rtd-tough');if(t!=null)tough=clamp(+t|0,0,2)}catch(e){}S.setTough(tough);const SETS={
   gw:{o:()=>[['','Random'],...Object.keys(WEATHER).map(k=>[k,WEATHER[k].name.replace(' night','')])],v:()=>wantW&&WEATHER[wantW]?wantW:'',set:k=>{wantW=k||null;try{localStorage.setItem('rtd-weather',k)}catch(e){}busy('Changing the weather',()=>{setWeather(pickWeather());played=false;cut();ui()})}},
   gq:{o:()=>[['auto','Auto'],...TIERS.map((t,i)=>[String(i),t.name])],v:()=>String(saved??'auto'),set:k=>{saved=k;try{localStorage.setItem('rtd-quality',k)}catch(e){}const t=k==='auto'?((coarse||small)?1:2):+k;busy('Changing graphics',()=>{setTier(t);optUi();$('sw').textContent=TIERS[tier].name+' graphics on'})}},
   gd:{o:()=>S.tough.map((n,i)=>[String(i),n]),v:()=>String(tough),set:k=>{tough=+k;S.setTough(tough);try{localStorage.setItem('rtd-tough',k)}catch(e){}}},
-  gs_:{o:()=>Object.values(VENUES).map(v=>[v.id,v.label]),v:()=>VN.id,set:k=>pickVenue(k)},
   gt:{o:()=>[['1','By team'],['','All even']],v:()=>byT?'1':'',set:k=>{byT=!!k;S.setTeams(byT);keepS('rtd-teams',k);nextUp();$('sw').textContent=inGame()?'Starts next game':''}},
   gl:{o:()=>[['120','2 min'],['180','3 min'],['300','5 min']],v:()=>String(qLen),set:k=>{qLen=+k;S.setQtr(qLen);keepS('rtd-qtr',k);$('sw').textContent=inGame()?'Starts next game':''}},
   gv:{o:()=>[['','First person'],['tv','TV camera']],v:()=>V.tv?'tv':'',set:k=>setView(k==='tv')},
@@ -752,4 +762,4 @@ setInterval(()=>{watchSize();const m=S.mode;$('gap').classList.toggle('off',m===
 let bigT=0;function big(t){const e=$('big');clearTimeout(bigT);e.hidden=true;if(!t)return;void e.offsetWidth;e.textContent=t;e.hidden=false;bigT=setTimeout(()=>e.hidden=true,2700)}
 addEventListener('resize',watchSize);visualViewport?.addEventListener('resize',watchSize);addEventListener('orientationchange',()=>{scrollTo(0,0);for(const t of[80,300,700,1400])setTimeout(watchSize,t)});document.addEventListener('visibilitychange',()=>{last=performance.now();settle=0});
 window.__dbg={get twin(){return twin_},openView,closeView,keepPlay,openSaved,recordClip,listSaved,get post(){return post},get scene(){return scene},T,flushSize,settings,get cam(){return camera},scale:k=>{dprK=k;applyScale()},setTier:t=>setTier(t),get side(){return side},push,cheer,get gear(){return gear},get tracks(){return tracks},get props(){return props},get net(){return net},get props(){return props},get towels(){return towels},advance,them,over,setView,get season(){return season},get crew(){return crew},get kick(){return kick},startReplay,toFilm,endReplay,get aim(){return aim},set aim(v){aim=v},showAt,get seats(){return stad.seats},BL,tackle,get wind(){return windV},S,PH,cut,ui,setWeather,WEATHER,get wx(){return wx_},Gv,get tier(){return tier},get dprK(){return dprK},get R(){return R},U,L,pl,all,get V(){return V},HIT,get yaw(){return yaw},mv,keys,get cam(){return camera},get r(){return renderer},get stad(){return stad},tick,render:()=>{renderer._nodes?.nodeFrame?.update();markers();track();post.pp.render()},setYaw:(y,p)=>{yaw=y;pitch=p??pitch;tYaw=null},begin,get scene(){return scene},get key(){return key},get key2(){return key2}};
-boot().then(()=>setTimeout(X.load,window.__freeze?0:400)).catch(e=>{window.__fail=1;console.error(e);$('lt').textContent='Something went wrong while loading. Reload to try again.';$('le').textContent=String(e.message||e)});
+boot().then(()=>setTimeout(X.load,window.__freeze?0:400)).catch(e=>{window.__fail=1;console.error(e);window.__stuck?.('Something went wrong while loading.',String(e.message||e))});

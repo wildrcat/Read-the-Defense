@@ -20,7 +20,7 @@ export function makePost(renderer,scene,camera,q,tx){
   const a=L.asp;let uvb=screenUV;
   // rain on the face shield: small lenses that land, hold and slide off
   if(q.drops){const g=(n,sd,sp_)=>{const p=vec2(screenUV.x.mul(a),screenUV.y).mul(n),t=time.mul(sp_),id0=floor(p),h0=hash(id0.x.mul(127.1).add(id0.y.mul(311.7)).add(sd)),cy=floor(t.add(h0)),lf=fract(t.add(h0)),k=id0.x.mul(127.1).add(id0.y.mul(311.7)).add(sd).add(cy.mul(17.3)),h1=hash(k.add(1.3)),h2=hash(k.add(5.9)),h3=hash(k.add(9.1)),slide=lf.mul(lf).mul(h3).mul(.35),f=fract(p).sub(.5).sub(vec2(h1.sub(.5).mul(.5),h2.sub(.5).mul(.45).add(slide))),r=h3.mul(.085).add(.05),d=length(f.mul(vec2(1,.86))).div(r),on=step(.80,hash(k.add(21.7))).mul(smoothstep(0,.03,lf)).mul(smoothstep(1,.72,lf)),b=smoothstep(1,.35,d).mul(on);return vec3(f.div(r).mul(b),b)};
-    const d1=g(5.5,3.1,.17),d2=g(11,47.7,.24),k=L.helmet.mul(L.drops),off=d1.xy.mul(.020).add(d2.xy.mul(.010)).mul(k).mul(vec2(1,1));uvb=screenUV.sub(off.div(vec2(a,1)).mul(1.0))}
+    const k=L.helmet.mul(L.drops);uvb=Fn(()=>{const o=vec2(screenUV).toVar();If(k.greaterThan(.001),()=>{const d1=g(5.5,3.1,.17),d2=g(11,47.7,.24);o.subAssign(d1.xy.mul(.020).add(d2.xy.mul(.010)).mul(k).div(vec2(a,1)))});return o})()}
   // a single bad pixel must never reach the glow, where it would spread over the whole picture
   const src=c,ok=clean3,tap=u=>ok(src.sample(u).rgb);let base=tap(uvb);
   // contrast adaptive sharpening, limited to the local range so nothing rings around the lamps
@@ -32,16 +32,16 @@ export function makePost(renderer,scene,camera,q,tx){
       o.assign(mix(o,sum.div(ws),smoothstep(.02,.16,c0.mul(L.dof))))});return o})()}
   if(q.blur){const vv=vel.sample(uvb).xy.mul(L.blur).mul(vec2(.5,-.5)),vl=max(length(vv),1e-5),v=vv.mul(min(float(1),float(.020).div(vl))),n=q.blur,wB=smoothstep(.0004,.002,vl);let s=base;for(let i=1;i<n;i++)s=s.add(tap(uvb.add(v.mul(i/(n-1)-.5))));base=mix(base,s.div(n),wB)}
   if(occ)base=base.mul(occ(uvb));
-  const ds=L.dizzy.mul(L.dizzy),wv=vec2(time.mul(5.1).sin().mul(.6).add(.7),time.mul(3.7).cos().mul(.45)).mul(ds).mul(.030),gh=tap(screenUV.add(wv)).add(tap(screenUV.sub(wv.mul(.8)))).mul(.5);
-  let o=mix(base,gh,clamp(ds.mul(1.6),0,.62));
-  if(q.bloom){const b=bloom(vec4(ok((q.taa?c:col).rgb),1),.46,.72,1.3);o=o.add(ok(b.rgb))}
+  const ds=L.dizzy.mul(L.dizzy),wv=vec2(time.mul(5.1).sin().mul(.6).add(.7),time.mul(3.7).cos().mul(.45)).mul(ds).mul(.030),b1_=base;
+  let o=Fn(()=>{const c_=vec3(b1_).toVar();If(ds.greaterThan(.0005),()=>{const gh=tap(screenUV.add(wv)).add(tap(screenUV.sub(wv.mul(.8)))).mul(.5);c_.assign(mix(c_,gh,clamp(ds.mul(1.6),0,.62)))});return c_})();
+  if(q.bloom){const b=bloom(vec4(ok((q.taa?c:col).rgb),1),.46,.72,1.3);if(q.glow)b.setResolutionScale(q.glow);o=o.add(ok(b.rgb))}
   // helmet: brow shadow and out of focus bars, only in first person
   const u=screenUV,x=u.x.sub(.5).mul(a),y=u.y;
   const brow=smoothstep(.060,-.02,y.sub(x.mul(x).mul(.030))),bar=smoothstep(.046,.0,abs(y.sub(.992).add(x.mul(x).mul(.05)))).mul(.5),side=smoothstep(.09,.0,min(u.x,float(1).sub(u.x)).mul(a)).mul(smoothstep(.1,1,y)).mul(.4);
   const hm=clamp(brow.mul(.9).add(bar).add(side),0,.94).mul(L.helmet);
   const r=length(vec2(x,y.sub(.5)).div(vec2(max(a,1),1))),vig=float(1).sub(smoothstep(.34,1.0,r).mul(.40));
   o=mix(o,vec3(.004,.005,.007),hm).mul(vig).mul(L.exp);
-  const mu=texture(tx.noise,vec2(x,y).mul(.62).add(.17)).g.add(texture(tx.noise,vec2(x,y).mul(1.9).add(.3)).g.mul(.35)),me=smoothstep(.12,.8,r);o=mix(o,o.mul(.12).add(vec3(.012,.018,.007)),smoothstep(1.02,1.10,mu.add(me.mul(.17))).mul(L.mud).mul(.9));
+  {const o1=o;o=Fn(()=>{const c_=vec3(o1).toVar();If(L.mud.greaterThan(.001),()=>{const mu=texture(tx.noise,vec2(x,y).mul(.62).add(.17)).g.add(texture(tx.noise,vec2(x,y).mul(1.9).add(.3)).g.mul(.35)),me=smoothstep(.12,.8,r);c_.assign(mix(c_,c_.mul(.12).add(vec3(.012,.018,.007)),smoothstep(1.02,1.10,mu.add(me.mul(.17))).mul(L.mud).mul(.9)))});return c_})()}
   // grade in scene light: cool shadows, warm highlights
   const l=dot(o,vec3(.2126,.7152,.0722));o=mix(vec3(l),o,1.04).mul(mix(vec3(.90,.985,1.12),vec3(1.03,1.0,.965),smoothstep(.0,.55,l)));
   const gr=hash(screenCoordinate.x.add(screenCoordinate.y.mul(1931.7)).add(time.mul(60).floor().mul(71.3))).sub(.5);o=o.mul(gr.mul(.05).div(l.mul(3).add(1)).add(1));
