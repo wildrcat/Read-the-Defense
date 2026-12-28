@@ -6,7 +6,7 @@ import {VN,HX,sq} from './venue.js';
 /* a stadium copied from a real one lives in its own file, and only the chosen one is ever downloaded */
 const M_=VN.mod?await import('./'+VN.mod+'.js'):null,PR=!!M_,O=M_?M_.OPT:{},{DECKS:PDECKS,RING,sAt,PATTERN=[null]}=M_||{};
 const YD=.9144;
-export const U={yl:uniform(30),togo:uniform(10),wet:uniform(1),rain:uniform(1),hype:uniform(.25),coach:uniform(0),flash:uniform(0),fog:uniform(1),fwd:uniform(new T.Vector2(0,-1)),cam:uniform(new T.Vector3()),snow:uniform(0),fogK:uniform(1),fogA:uniform(new T.Color(.040,.054,.078)),fogB:uniform(new T.Color(.062,.080,.110)),lamp:uniform(1),hot:uniform(1),conf:uniform(-1),confAt:uniform(new T.Vector3()),td:uniform(0),wind:uniform(1),wv:uniform(new T.Vector2(1.1,.45)),now:uniform(0),kick:uniform(new T.Color(.05,.09,.03)),kickSoft:uniform(0),crowdLo:uniform(new T.Color(.05,.065,.09)),crowdHi:uniform(new T.Color(.52,.54,.57)),sun:uniform(new T.Vector3(0,1,0)),sunOn:uniform(0),sunC:uniform(new T.Color(1,1,1)),sz:uniform(0),fw:uniform(-1),dark:uniform(0),skyMul:uniform(new T.Color(1,1,1)),skyRot:uniform(0),vp:uniform(new T.Matrix4()),pvp:uniform(new T.Matrix4())};
+export const U={yl:uniform(30),togo:uniform(10),wet:uniform(1),rain:uniform(1),hype:uniform(.25),coach:uniform(0),flash:uniform(0),fog:uniform(1),fwd:uniform(new T.Vector2(0,-1)),cam:uniform(new T.Vector3()),snow:uniform(0),fogK:uniform(1),fogA:uniform(new T.Color(.040,.054,.078)),fogB:uniform(new T.Color(.062,.080,.110)),lamp:uniform(1),hot:uniform(1),conf:uniform(-1),confAt:uniform(new T.Vector3()),td:uniform(0),wind:uniform(1),wv:uniform(new T.Vector2(1.1,.45)),now:uniform(0),kick:uniform(new T.Color(.05,.09,.03)),kickSoft:uniform(0),crowdLo:uniform(new T.Color(.05,.065,.09)),crowdHi:uniform(new T.Color(.52,.54,.57)),sun:uniform(new T.Vector3(0,1,0)),sunOn:uniform(0),sunC:uniform(new T.Color(1,1,1)),sz:uniform(0),fw:uniform(-1),low:uniform(0),dark:uniform(0),skyMul:uniform(new T.Color(1,1,1)),skyRot:uniform(0),vp:uniform(new T.Matrix4()),pvp:uniform(new T.Matrix4())};
 // screen motion for things placed in the shader: solid ones follow the camera, see-through ones leave the motion behind them alone
 const moveOf=p=>{const a=U.vp.mul(vec4(p,1)),b=U.pvp.mul(vec4(p,1));return mrt({output:clean4(output),velocity:a.xy.div(max(abs(a.w),1e-4)).sub(b.xy.div(max(abs(b.w),1e-4)))})},still=()=>{const m=mrt({output:clean4(output),velocity:vec2(0,0)}),b=new T.BlendMode(T.AdditiveBlending);return m.setBlendMode('velocity',b)};
 /* wear on the field, written by cleats and bodies as the game goes on */
@@ -100,7 +100,7 @@ export function makeTurf(tx,F,q){
   const sn=F.snowAt(p).toVar();m.colorNode=F.surf(p).mul(mix(wetc,float(1),sn));
   // blades hide light between them: darker straight down, brighter along the lean
   m.roughnessNode=mix(mix(float(.82),mix(float(.56),float(.27),pud),U.wet),float(.72),sn);{/* the light that bounces up off the field onto the players is a soft olive, not neon: only seen by the capture that lights them */const C_=m.colorNode;m.colorNode=mix(C_,vec3(dot(C_,vec3(.30,.55,.15))).mul(vec3(1.02,1.05,.90)),step(2,U.hot).mul(.55))}matte(m,mix(float(.16),float(1),max(U.wet,sn)));
-  const k=mix(float(.26),float(1.1),near).mul(float(1).sub(pud.mul(.60))).mul(float(1).sub(sn.mul(.35)));
+  const lw=U.low.mul(smoothstep(2.6,.6,d));m.colorNode=m.colorNode.mul(float(1).sub(lw.mul(.52)));const k=mix(float(.26),mix(float(1.1),float(.30),lw),near).mul(float(1).sub(pud.mul(.60))).mul(float(1).sub(sn.mul(.35)));
   m.normalNode=normalMap(vec3(n0.xy.add(n1.xy.mul(.6)).mul(k).mul(vec2(1,1)),n0.z).mul(.5).add(.5));
   m.envMapIntensity=1.1;const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;mesh.position.z=-20;mesh.name='turf';return mesh}
 /* real blades around the viewer, wrapped so they follow the camera forever */
@@ -110,17 +110,19 @@ export function makeBlades(tx,F,count,rad){
   for(const[ox,oz,rot,k]of[[0,0,0,1],[.017,.009,2.1,.82],[-.012,.018,4.0,.92],[.006,-.019,1.1,.74]]){const b=PP.length/3;for(const[x,y]of[[-w,0],[w,0],[-w*.75,h*.55],[w*.75,h*.55],[0,h]]){PP.push(x,y*k,0);NN.push(0,1,0);TT.push(ox,oz,rot)}II.push(b,b+1,b+2,b+2,b+1,b+3,b+2,b+3,b+4)}
   g.setAttribute('position',new T.Float32BufferAttribute(PP,3));g.setAttribute('normal',new T.Float32BufferAttribute(NN,3));g.setAttribute('tuft',new T.Float32BufferAttribute(TT,3));g.setIndex(II);count=Math.round(count*.436);g.instanceCount=count;
   const r=new Float32Array(count*4);for(let i=0;i<count;i++){r[i*4]=Math.random();r[i*4+1]=Math.random();r[i*4+2]=Math.random();r[i*4+3]=Math.random()}g.setAttribute('r',new T.InstancedBufferAttribute(r,4));
-  const m=new T.MeshStandardNodeMaterial({side:T.DoubleSide});const R=attribute('r','vec4'),sz=float(rad*2);
+  const m=new T.MeshStandardNodeMaterial({side:T.DoubleSide});const R=attribute('r','vec4'),
+  // face down in it, the same blades are packed into the last metre and a half, so there is real grass in front of your eyes instead of a photograph of it
+  rr=mix(float(rad),float(rad>4?1.55:1.2),U.low),sz=rr.mul(2);
   // grown only where the viewer is facing: a patch ahead of him, at the same density as a full circle
-  const cam=U.cam,bs=sz.mul(.66),c0=cam.xz.add(U.fwd.mul(rad*.5)),b0=mod(R.xy.mul(bs).sub(c0),bs).sub(bs.mul(.5)),base=b0.add(c0).sub(cam.xz),wp=vec3(b0.x.add(c0.x),0,b0.y.add(c0.y)),dc=length(base),fade=smoothstep(rad,rad*.55,dc);
-  const tf=attribute('tuft','vec3'),a=R.z.mul(6.283).add(tf.z),ca=cos(a),sa=sin(a),t=positionGeometry.y.div(.036),wide=float(1).add(dc.mul(.36));
+  const cam=U.cam,bs=sz.mul(.66),c0=cam.xz.add(U.fwd.mul(rr.mul(.5))),b0=mod(R.xy.mul(bs).sub(c0),bs).sub(bs.mul(.5)),base=b0.add(c0).sub(cam.xz),wp=vec3(b0.x.add(c0.x),0,b0.y.add(c0.y)),dc=length(base),fade=smoothstep(rr,rr.mul(.55),dc);
+  const tf=attribute('tuft','vec3'),a=R.z.mul(6.283).add(tf.z),ca=cos(a),sa=sin(a),t=positionGeometry.y.div(.036),wide=float(1).add(dc.mul(mix(float(.36),float(1.1),U.low))).mul(mix(float(1),float(.72),U.low));
   const vp=F.vpaint(wp).toVar(),sc=F.snowAt(wp).toVar(),varyPaint=float(1).sub(vp.a.mul(.45)).mul(float(1).sub(sc.mul(.42)));const lean=t.mul(t).mul(R.w.mul(.028).add(.007)),px=positionGeometry.x.mul(wide),hh=positionGeometry.y.mul(R.w.mul(.45).add(.5)).mul(fade).mul(varyPaint);
   const wind=sin(time.mul(2.1).add(wp.x.mul(1.3)).add(R.w.mul(5))).mul(.0035).mul(t);
   const off=vec3(ca.mul(px).add(sa.mul(lean)).add(wind),hh,sa.mul(px).negate().add(ca.mul(lean)));
   m.positionNode=wp.add(off).add(vec3(tf.x,0,tf.y));
   const root=varying(wp);m.mrtNode=moveOf(root);const tv=varying(t),rv=varying(R.w);
   const pv=varying(vp),sv=varying(sc),gt=texture(tx.turf,root.xz.div(2)).rgb.mul(vec3(1.02,1,.86)),hu=mix(vec3(.80,1.02,.78),vec3(1.30,1.06,.70),rv.mul(rv));
-  m.colorNode=mix(gt.mul(hu),pv.rgb,pv.a.mul(rv.mul(.35).add(.6))).mul(mix(mix(float(.30),float(1.55),tv),float(1.08),varying(smoothstep(rad*.30,rad*.85,dc)))).mul(vec3(1.05,1,.74)).mul(rv.mul(.5).add(.78)).mul(float(1).sub(U.wet.mul(.22))).mul(float(1).sub(sv.mul(.25))).add(vec3(.52,.56,.62).mul(smoothstep(.35,1,tv)).mul(sv).mul(rv.mul(.7).add(.3)));
+  m.colorNode=mix(gt.mul(hu),pv.rgb,pv.a.mul(rv.mul(.35).add(.6))).mul(mix(mix(float(.30),float(1.55),tv),float(1.08),varying(smoothstep(rr.mul(.30),rr.mul(.85),dc)))).mul(vec3(1.05,1,.74)).mul(rv.mul(.5).add(.78)).mul(float(1).sub(U.wet.mul(.22))).mul(float(1).sub(sv.mul(.25))).add(vec3(.52,.56,.62).mul(smoothstep(.35,1,tv)).mul(sv).mul(rv.mul(.7).add(.3)));
   m.roughnessNode=mix(float(.75),float(.34),U.wet);matte(m,mix(float(.35),float(1),U.wet));m.normalNode=transformNormalToView(normalize(vec3(sa.mul(.45),1,ca.mul(.45))));m.envMapIntensity=1;
   const o=new T.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true;o.name='blades';return o}
 /* ---------------- stadium bowl ----------------

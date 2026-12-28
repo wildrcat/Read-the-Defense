@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='3.7';
+const VERSION='3.8';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -579,7 +579,7 @@ function dim(k){if(k===dimK)return;if(!BL_)BL_={key:uKey.value.clone(),k2:key2.i
   uKey.value.copy(B.key).multiplyScalar(m);key2.intensity=B.k2*m;rims.forEach((l,i)=>l.intensity=B.rim[i]*m);scene.environmentIntensity=B.env*e;U.lamp.value=B.lamp*(1-k*.95);LIT.forEach((q,i)=>q.c.value.copy(B.lit[i]).multiplyScalar(m));U.crowdHi.value.copy(B.hi).multiplyScalar(1-k*.72);U.crowdLo.value.copy(B.lo).multiplyScalar(1-k*.6);
   if(k>0){const c=confCols()[0],M=Math.max(...c),t=U.fw.value,p=k*(.10+.20*Math.max(0,Math.sin(t*9.1)*Math.sin(t*5.3))+(t>2.5&&t<3.5?.30*(3.5-t):0)+(t>4.4&&t<5.4?.30*(5.4-t):0));U.crowdHi.value.r+=c[0]/M*p;U.crowdHi.value.g+=c[1]/M*p;U.crowdHi.value.b+=c[2]/M*p;LIT[0].c.value.r+=c[0]/M*p*2.2;LIT[0].c.value.g+=c[1]/M*p*2.2;LIT[0].c.value.b+=c[2]/M*p*2.2;uKey.value.r+=c[0]/M*p*2.2;uKey.value.g+=c[1]/M*p*2.2;uKey.value.b+=c[2]/M*p*2.2}else BL_=null}
 const FWS=5.9;let fwN=0;
-function fireStep(dt){if(!fire)return;const on=V.fw!=null&&S.mode==='done'&&!V.film&&!V.rp&&!V.rv;if(!on){if(V.fw!=null||fire.visible){V.fw=null;fire.visible=false;U.fw.value=-1;U.dark.value=0;dim(0)}return}V.fw+=dt;const t=V.fw;U.fw.value=t-.55;fire.visible=t>.5;const k=NIGHT()?clamp((t-.25)/.18,0,1)*(t<FWS-.35?1:t<FWS-.15?.45:0):0;U.dark.value=k;dimK=k>0?-1:dimK;dim(k);
+function fireStep(dt){U.low.value=HIT.on&&HIT.g&&!V.film&&!V.rp?1:0;if(!fire)return;const on=V.fw!=null&&S.mode==='done'&&!V.film&&!V.rp&&!V.rv;if(!on){if(V.fw!=null||fire.visible){V.fw=null;fire.visible=false;U.fw.value=-1;U.dark.value=0;dim(0)}return}V.fw+=dt;const t=V.fw;U.fw.value=t-.55;fire.visible=t>.5;const k=NIGHT()?clamp((t-.25)/.18,0,1)*(t<FWS-.35?1:t<FWS-.15?.45:0):0;U.dark.value=k;dimK=k>0?-1:dimK;dim(k);
   const q=t-.55,sh=[.05,.4,.8,1.2,2.5,2.62,3.0,3.5,4.4,4.52,4.9];while(fwN<sh.length&&q>=sh[fwN]){const b=fwN===4||fwN===8;A.hit(b?52:rnd(95,70),b?.42:.16,b?.5:.24,b?260:700);if(b){U.flash.value=1;trauma=Math.max(trauma,.16)}fwN++}}
 /* the wide shot from high in the stands, for the big part of the show */
 function fireCam(){const on=!!fire&&VN.fc&&V.fw>2.75&&fire.visible&&V.fw<6.2;fire&&(fire.userData.g.visible=on);if(on!==!!V.fcam){V.fcam=on;cut();if(on)big('')}if(!on)return;const[a,b]=VN.fc,z=stad.group.position.z,u=V.fw-2.75,port=innerHeight>innerWidth;camera.position.set(a[0]-u*1.6,a[1]+u*.5,a[2]+z);tmpV.set(b[0],b[1]+(port?0:-6),b[2]+z);camera.lookAt(tmpV);setFov(port?82:64);camera.userData.f=0;L.helmet.value=0;L.foc.value=120;L.blur.value=0}
