@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='4.0';
+const VERSION='4.1';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -33,7 +33,7 @@ let Q=TIERS[tier]
 /* ---------- loading with real progress ---------- */
 const FILES={rig:['player.json',1346],far:['lod.json',20],off:[VN.off,307],def:[VN.away||'p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.webp',300],brick:['m_brick.webp',306],conc:['m_conc.webp',65],crowd:['crowd.webp',168],people:['staff3d.json',211],side3:['side3d.json',338],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',136],skGold:['s_gold.webp',18],skGold2:['s_gold2.webp',12],skGrey:['s_grey.webp',20],skStar:['s_star.webp',32],skStorm:['s_storm.webp',35]};
 const total=Object.values(FILES).reduce((a,b)=>a+b[1],0);let got=0;/* The bar counts work that is really done: bytes that arrived, pictures unpacked, parts built, and then every surface as the graphics chip gets it ready. */
-let shown=0;const prog=(t,f)=>{shown=Math.max(shown,f);window.__beat=performance.now();$('ld').style.width=(shown*100).toFixed(1)+'%';$('lt').textContent=t+', '+Math.round(shown*100)+'%'};
+let shown=0;const LT=[];const prog=(t,f)=>{if(!LT.length||LT[LT.length-1][0]!==t)LT.push([t,performance.now()]);shown=Math.max(shown,f);window.__beat=performance.now();$('ld').style.width=(shown*100).toFixed(1)+'%';$('lt').textContent=t+', '+Math.round(shown*100)+'%'};
 const PRE=window.__pre||{},CACHE=(async()=>{try{return await caches.open('rtd-'+window.__av)}catch(e){return null}})();
 async function grab(k){const f=FILES[k][0],u='a/'+f+'?h='+window.__av,early=PRE[f]&&await PRE[f].catch(()=>null);if(early){got+=FILES[k][1];prog('Downloading',Math.min(1,got/total)*.42);if(!f.endsWith('.json'))return early;return unjson(new TextDecoder().decode(early))}
   const c=await CACHE,old=c&&await c.match(u).catch(()=>null),r=old||await fetch(u);if(!r.ok)throw new Error('Could not load '+f);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Downloading',Math.min(1,got/total)*.42)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(c&&!old)c.put(u,new Response(o)).catch(()=>{});if(!f.endsWith('.json'))return o.buffer;return unjson(new TextDecoder().decode(o))}
@@ -81,7 +81,7 @@ async function boot(){
   await warm();cut();L.cut.value=0;await paint();prog('Ready',1);try{localStorage.removeItem('rtd-try')}catch(e){}
   $('load').hidden=true;$('over').hidden=false;ui();nextUp();
   const hot=window.claude?.hot;if(hot){hot.snapshot?.(()=>S.mode==='menu'||S.mode==='over'||S.G.over?{}:{G:S.G});const go=d=>{if(d&&d.G&&d.G.q&&!d.G.over){S.start(d.G);begin(true)}};hot.ready?hot.ready(go):go(hot.data)}
-  last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true;FILES.cheer=['cheer.json',974];grab('cheer').then(A.real).catch(()=>{}).then(async()=>{for(const k in WEATHER)await getEnv(k)});if(window.__old)try{caches.keys().then(L=>L.forEach(q=>q.startsWith('rtd-')&&q!=='rtd-'+window.__av&&caches.delete(q)))}catch(e){}}
+  last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true;LT.push(['menu',performance.now()]);FILES.cheer=['cheer.json',974];grab('cheer').then(A.real).catch(()=>{}).then(async()=>{for(const k in WEATHER)await getEnv(k)});if(window.__old)try{caches.keys().then(L=>L.forEach(q=>q.startsWith('rtd-')&&q!=='rtd-'+window.__av&&caches.delete(q)))}catch(e){}}
 /* ---------- weather: one per game ---------- */
 let air=null;const uKey=uniform(new T.Color(1,1,1));let wantW=null;try{wantW=localStorage.getItem('rtd-weather')}catch(e){}if(qs.get('w'))wantW=qs.get('w');
 const envRT={},envPix={},ENVF=128;
@@ -603,7 +603,7 @@ function tick(dt){if(V.cl!=null){const a=V.cl;V.cl+=dt;if(a<.12&&V.cl>=.12){clap
   if(S.mode==='cpu')stepDrive(dt);
   if(S.mode==='done'&&!S.P.k&&!V.film&&!V.rp&&V.endT>(S.P.kind==='sack'||S.P.kind==='rush'?3.0:S.P.kind==='td'?(fire?6.3:4.2):S.P.hit?2.9:2.1)&&(!HIT.on||HIT.t>2.4)&&V.rec.length>4){if(!V.rpd&&(V.rpd=1)&&worthy()&&startReplay()){clearHit();big('');ui()}else toFilm()}
   sidelines(dt);if(!V.rv)voices(dt);
-  if(V.rv)stepView(dt);else if(V.rp)stepReplay(dt);else if(V.film)playFilm(dt);else{U.now.value=V.recT;contacts.visible=true;A.tape.t=V.recT;A.tape.on=!S.P?.k&&S.mode!=='pre'&&S.mode!=='menu'&&S.mode!=='over'&&S.mode!=='cpu';pose(dt);const mm=S.mode;if(mm!=='pre'&&mm!=='menu'&&mm!=='over'&&mm!=='cpu'){V.recT+=dt;V.acc+=dt;if(!S.P.k&&(V.acc>=(mm==='done'&&V.endT<.9?1/62:1/31)||!V.rec.length)){V.acc=0;record()}}}if(tier)stepTowels(dt);stepNet(dt);
+  if(V.rv)stepView(dt);else if(V.rp)stepReplay(dt);else if(V.film)playFilm(dt);else{U.now.value=V.recT;contacts.visible=true;A.tape.t=V.recT;A.tape.on=!S.P?.k&&S.mode!=='pre'&&S.mode!=='menu'&&S.mode!=='over'&&S.mode!=='cpu';pose(dt);const mm=S.mode;if(mm!=='pre'&&mm!=='menu'&&mm!=='over'&&mm!=='cpu'){V.recT+=dt;V.acc+=dt;if(!S.P.k&&(V.acc>=(mm==='done'&&V.endT<.9?1/62:1/31)||!V.rec.length)){V.acc=0;record()}}}towels.o.visible=tier>0;if(tier)stepTowels(dt);stepNet(dt);
   fireStep(dt);cameraStep(dt);fireCam();lights();adapt(dt);L.cut.value=0;U.conf.value=V.conf!=null?(V.conf+=dt):-1;if(V.conf>11)V.conf=null;conf.visible=V.conf!=null&&!V.film&&!V.rp;{const w=S.mode==='menu'||S.mode==='over'?.9:V.rp?1:V.film?0:0;L.dof.value=V.rp?1:mix(L.dof.value,w,Math.min(1,dt*7));if(!w&&L.dof.value<.02)L.dof.value=0}showAim();meterUi();U.td.value=mix(U.td.value,S.mode==='done'&&S.P.kind==='td'?1:0,Math.min(1,dt*6));
   const fp=S.mode!=='menu'&&S.mode!=='over'&&S.mode!=='cpu'&&!V.film&&!V.rp&&!V.rv&&!V.tvw&&!V.kk&&!V.fcam,mine=me();for(const p of all){p.show(camera.position,fp&&p===mine);if(fp&&p!==mine&&!p.rag){const dx=p.x-camera.position.x,dz=p.z-camera.position.z;if(dx*dx+dz*dz<(HIT.on?.14:.36))for(const o of p.lod)o.visible=false}}if(fp&&S.P.slide&&mine===pl.qb)pl.qb.fp.visible=false;
   if((V.rv||V.rp)&&V.hide>=0){const p=all[V.hide];p.show(camera.position,true);if(V.bare&&p.fp)p.fp.visible=false}const ra=ribbons.userData.a;if(ra){const mm=S.mode;ra.value=mix(ra.value,mm==='pre'&&(!V.tvw||V.tv)&&S.P.look>S.P.brk-.4?.85:S.P.run&&!S.P.scr&&(mm==='live'||mm==='run'&&S.P.car.y<0)?.8:V.film?.5:0,Math.min(1,dt*(mm==='live'?2.2:6)))}
@@ -665,7 +665,28 @@ function loop(now){if(coarse&&!V.fast_){const g=now-last;if(g>=0&&g<(paused?95:S
 /* Quality governor. Each play is timed. Between plays, where the camera cuts anyway, the picture gets a little lighter if the phone fell behind and sharper again when there is room.
    A phone in low power mode is held to 30 frames a second no matter how light the picture is, so if a step does not help it is taken back and that pace is accepted. */
 const Gv={n:0,sum:0,cap:0,good:0,wait:0,try_:null,ms:0};
-function govern(raw){if(!isAuto()||raw>250||document.visibilityState!=='visible'||paused||S.mode==='menu'||S.mode==='over'||S.mode==='cpu')return;if(settle<20){settle++;return}Gv.n++;Gv.sum+=raw}
+/* how it really ran while you played: every frame of a live play, sorted into bands */
+const FR={n:0,sum:0,b:[0,0,0,0,0],w:0};function logFrame(raw){const m=S.mode;if(paused||raw>400||document.visibilityState!=='visible'||!(m==='pre'||m==='live'||m==='air'||m==='run'||m==='done')||V.rv)return;FR.n++;FR.sum+=raw;FR.b[raw<18?0:raw<25?1:raw<35?2:raw<60?3:4]++;FR.w=Math.max(FR.w,raw)}
+/* the speed test. The same view of the field is drawn over and over with one thing left out at a time, which shows what each thing costs on this phone */
+async function speedTest(){const be=renderer.backend,gl=be.gl,N=navigator,out=[],p1=x=>x.toFixed(1),say=t=>{$('rt_').value=t};$('rep').hidden=false;$('rcp').hidden=true;$('rh').textContent='Testing, keep the game open';say('Working');window.__freeze=1;await paint();
+  let G='';if(gl){const d=gl.getExtension('WEBGL_debug_renderer_info');G=d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL):''}
+  const os=(N.userAgent.match(/OS (\d+[_\d]*) like/)||N.userAgent.match(/Android [\d.]+/)||N.userAgent.match(/Windows|Mac OS X|Linux/)||['?']);
+  out.push(`Read the Defense ${VERSION}, ${VN.name}, ${WEATHER[wx_].name}`,`${(os[1]?'iOS '+os[1].replace(/_/g,'.'):os[0])}, screen ${screen.width}x${screen.height} at ${devicePixelRatio}, ${G||'WebGPU'}, ${N.hardwareConcurrency||'?'} cores`,`Graphics ${TIERS[tier].name}${isAuto()?' (auto)':''}, sharpness ${Math.round(dprK*100)}%, picture ${renderer.domElement.width}x${renderer.domElement.height}, quick shaders ${be.parallel?'yes':'no'}`);
+  const t0=window.__tap||LT[0]?.[1]||0;out.push('','LOADING, seconds from the tap');let a=t0;for(const[n,t]of LT){if(n==='menu'){out.push(`${p1((t-t0)/1000)} menu ready`);break}out.push(`${p1((t-t0)/1000)} ${n.toLowerCase()}`);a=t}
+  if(FR.n>60){const q=FR.b.map(x=>Math.round(x/FR.n*100));out.push('',`PLAYING, ${FR.n} frames`,`average ${p1(1000/(FR.sum/FR.n))} fps, slowest ${Math.round(FR.w)} ms`,`60 fps ${q[0]}%, 45 ${q[1]}%, 30 ${q[2]}%, 20 ${q[3]}%, worse ${q[4]}%`)}else out.push('','PLAYING: play a drive first to fill this in');
+  try{const px=new Uint8Array(4),cp=camera.position.clone(),cq=camera.quaternion.clone(),cf=camera.fov,vis=[],hide=o=>{if(o&&o.visible){vis.push(o);o.visible=false}},back=()=>{while(vis.length)vis.pop().visible=true};
+    camera.position.set(0,1.95,wz(-5));camera.rotation.set(-.03,0,0);camera.fov=camera.aspect<1?72:46;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    const time=async()=>{let b=1e9;for(let i=0;i<7;i++){const s=performance.now();draw();if(gl)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(i>1)b=Math.min(b,performance.now()-s)}await paint();return b};
+    await time();const full=await time(),L_=[];const row=async(n,f)=>{f();L_.push([n,full-await time()]);back()};
+    await row('players',()=>all.forEach(p=>[...p.lod,p.fp].forEach(hide)));await row('stadium and crowd',()=>hide(stad.group));await row('sideline people',()=>hide(side.group));await row('grass blades',()=>hide(blades));await row('grass',()=>{hide(turf);hide(blades)});
+    {const s=key.shadow,u=s.autoUpdate;s.autoUpdate=false;s.needsUpdate=false;L_.push(['shadows',full-await time()]);s.autoUpdate=u}
+    {const k=Q.scale*dprK;post.sp.setResolutionScale(k*.5);await time();const h=await time();L_.push(['drawing at full sharpness',full-h]);post.sp.setResolutionScale(k);if(Q.taa)post.cut()}
+    await row('everything in the scene',()=>scene.children.forEach(o=>{if(!o.isLight)hide(o)}));
+    let c0=performance.now();for(let i=0;i<20;i++)draw();const cpu=(performance.now()-c0)/20;
+    out.push('',`ONE FRAME: ${p1(full)} ms (16.7 or less is 60 fps), of which script ${p1(cpu)}`,'time saved by leaving out');for(const[n,v]of L_)out.push(`${p1(Math.max(0,v)).padStart(5)} ${n}`);
+    camera.position.copy(cp);camera.quaternion.copy(cq);camera.fov=cf;camera.updateProjectionMatrix();camera.updateMatrixWorld();if(gl&&gl.getError())out.push('graphics error '+gl.getError())}catch(e){out.push('test stopped: '+(e.message||e))}
+  window.__freeze=0;last=performance.now();settle=0;$('rh').textContent='Done. Copy this and send it over';$('rcp').hidden=false;$('rcp').textContent='Copy';say(out.join('\n'))}
+function govern(raw){logFrame(raw);if(!isAuto()||raw>250||document.visibilityState!=='visible'||paused||S.mode==='menu'||S.mode==='over'||S.mode==='cpu')return;if(settle<20){settle++;return}Gv.n++;Gv.sum+=raw}
 const isAuto=()=>saved==null||saved==='auto';
 function retune(){if(!isAuto()||Gv.n<70)return;const f=ft=Gv.sum/Gv.n;Gv.n=Gv.sum=0;const set=k=>{dprK=k;applyScale()};
   if(Gv.try_){const t=Gv.try_;Gv.try_=null;if(f>t.f*.94){Gv.cap=Math.min(f,t.f);set(t.k);Gv.wait=8;return}}
@@ -726,7 +747,7 @@ for(const b of $('rvc').children){b.id='rc_'+b.dataset.k;b.onclick=(()=>{const q
 press_('rvx',closeView);press_('rvp',()=>{const q=V.rv;q.on=!q.on;if(q.on&&q.t>=q.t1-.02)q.t=q.t0;viewUi()});press_('rvq',()=>{V.rv.sp=(V.rv.sp+1)%3;$('rvd').textContent='Save video';viewUi()});press_('rvk',keepPlay);$('rvd').onclick=saveVideo;$('rvt').addEventListener('input',e=>{const q=V.rv;if(!q||q.rec)return;q.scrub=1;q.t=q.t0+(q.t1-q.t0)*e.target.value/1000});for(const t of['change','pointerup'])$('rvt').addEventListener(t,()=>{if(V.rv)V.rv.scrub=0});
 const stickX=()=>mv.x||(keys.d?1:0)-(keys.a?1:0);
 press_('main',primary);press_('aud',()=>S.mode==='live'?S.juke(stickX()):S.mode==='done'?openView():S.audible());press_('kck',()=>S.mode==='done'?S.timeout():S.kick(kickType()));
-press_('card',()=>sheet(true));press_('tmo',S.timeout);press_('pto',S.timeout);press_('pcl',()=>sheet(false));press_('pk_',()=>{sheet(false);S.dropPick();S.kick(kickType())});press_('spk',S.spike);press_('knl',S.kneel);
+press_('card',()=>sheet(true));press_('sp_',()=>speedTest());press_('rcl',()=>{$('rep').hidden=true});$('rcp').addEventListener('click',async()=>{const t=$('rt_');try{await navigator.clipboard.writeText(t.value);$('rcp').textContent='Copied'}catch(e){t.focus();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(x){}$('rcp').textContent=ok?'Copied':'Hold the text to copy'}});press_('tmo',S.timeout);press_('pto',S.timeout);press_('pcl',()=>sheet(false));press_('pk_',()=>{sheet(false);S.dropPick();S.kick(kickType())});press_('spk',S.spike);press_('knl',S.kneel);
 const canKeep=()=>S.mode==='live'&&!!S.P.run?.opt&&S.P.run.give==null&&!S.P.qb.phys;
 const canThrowAway=()=>S.P.scr||canKeep()||S.P.qb.phys||!S.P.run&&S.P.t>1.3;
 const kickType=()=>S.fgDist()<=60?'fg':'punt',canKick=()=>{const G=S.G;return S.mode==='pre'&&(G.down===4||S.late()&&G.t<25&&S.fgDist()<=60)};
