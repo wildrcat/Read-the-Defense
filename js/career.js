@@ -28,7 +28,7 @@ export const between=(a,b)=>[...PLAYS.map((p,i)=>[need('pass',i),p.n]),...RUNS.m
 /* ---- goals. k is how long the game is, 1 for two minute quarters. at: how far along you are. end: only settled when the game is */
 const up=(a,k)=>Math.max(1,Math.round(a*k)),s_=(n,w)=>n+' '+w+(n===1?'':'s');
 export const GOALS={
- noint:{t:()=>'Throw no interceptions',end:1,ok:s=>s.int===0&&s.att>=4,bad:s=>s.int>0},
+ noint:{f:k=>k>2?1:0,t:n=>n?'Throw no more than one interception':'Throw no interceptions',end:1,ok:(s,n)=>s.int<=(n||0)&&s.att>=4,bad:(s,n)=>s.int>(n||0)},
  comp:{t:()=>'Complete 60 percent of your throws',end:1,ok:s=>s.att>=6&&s.cmp/s.att>=.6},
  yds:{f:k=>Math.round(8.5*k**.85)*10,t:n=>`Pass for ${n} yards`,at:s=>s.yds},
  tds:{f:k=>up(1,k**.9),t:n=>'Throw '+(n===1?'a touchdown':n+' touchdowns'),at:s=>s.td},
@@ -45,12 +45,13 @@ export const GOALS={
  broke:{f:k=>up(3,k**.7),t:n=>`Break or dodge ${n} tackles`,at:s=>s.brk},
  hold:{f:k=>Math.round(17+(k-1)*8),t:n=>`Win without needing more than ${n} points from the defense`,end:1,ok:(s,n)=>s.win&&s.them<=n,w:()=>0},
  streak:{f:k=>k>1.3?6:5,t:n=>`Complete ${n} passes in a row`,at:s=>s.best},
- clean:{t:()=>'Hold on to the ball: no turnovers',end:1,ok:s=>s.int+s.fum===0,bad:s=>s.int+s.fum>0,w:x=>x.bad?4:.6}};
+ clean:{f:k=>k>2?1:0,t:n=>n?'No more than one turnover':'Hold on to the ball: no turnovers',end:1,ok:(s,n)=>s.int+s.fum<=(n||0),bad:(s,n)=>s.int+s.fum>(n||0),w:x=>x.bad?4:.6}};
 export const goalText=g=>GOALS[g.id].t(g.n);
 /* 1 done, -1 missed, 0 still open */
 export function goalState(g,s,over){const G=GOALS[g.id];if(G.at)return G.at(s)>=g.n?1:over?-1:0;if(G.bad&&G.bad(s,g.n))return-1;return over?(G.ok(s,g.n)?1:-1):G.id==='open'&&s.open>0?1:0}
 export const goalNow=(g,s)=>{const G=GOALS[g.id];return G.at?Math.min(g.n,Math.max(0,G.at(s)))+' of '+g.n:''};
-const lenK=c=>c.ql/120;
+/* how much football is in a game of this length, counted in snaps. A two minute quarter is 1 */
+const lenK=c=>({120:1,180:1.15,300:1.6,600:2.2,900:2.6})[c.ql]||1;
 function goalsFor(c,g,n=3){const k=lenK(c)*(g.st?.5:1)*(1+.12*c.yr),x={c,tm:g.tm,bad:['storm','snow','fog'].includes(g.wx)},out=[],last=c.lastG||[];const W=Object.keys(GOALS).filter(id=>!(GOALS[id].full&&g.st)).map(id=>({id,w:(GOALS[id].w?GOALS[id].w(x):1)*(last.includes(id)?.25:1)}));
   while(out.length<n){let t=W.reduce((a,b)=>a+b.w,0),r=Math.random()*t,o=W[0];for(o of W){r-=o.w;if(r<=0)break}if(!(o.w>0))continue;o.w=0;if(o.id==='noint')W.find(q=>q.id==='clean').w=0;if(o.id==='clean')W.find(q=>q.id==='noint').w=0;out.push({id:o.id,n:GOALS[o.id].f?GOALS[o.id].f(k):0})}
   c.lastG=out.map(o=>o.id);return out}
@@ -74,11 +75,11 @@ function game(c,o,wk,kind){const S_=SCHOOLS[c.sch],b=TEAM[o],tm={};for(const k i
 export function newSeason(c){const riv=SCHOOLS[c.sch].rival,L=OPP.filter(o=>o!==riv).map(o=>[strong(TEAM[o])+Math.random()*7,o]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),n=Math.min(4,c.yr),o=[0,1,2,3,4].map(i=>L[Math.min(L.length-1,Math.round(i*1.3)+Math.min(n,2))]),S=[...new Set(o)];for(const q of L)if(S.length<5&&!S.includes(q))S.push(q);
   Object.assign(c,{wk:0,w:0,l:0,sn:zero(),phase:'week',mod:{}});c.sched=S.slice(0,5).map((q,i)=>game(c,q,i,'reg'));c.sched.push(game(c,riv,5,'rival'));roads(c);ready(c)}
 /* road games are at the other five schools, in their stadiums. Everybody else, your rival included, comes to you. How strong the team is stays as close as it can to who was on the list */
-export function roads(c){const seen=new Set(c.sched.map(g=>g.at).filter(Boolean));for(const g of c.sched){if(g.r||g.at||g.home||c.live&&g===c.sched[c.wk])continue;if(g.kind==='rival'||g.kind==='title'){g.home=1;continue}
+export function roads(c){if(!c.q15){c.q15=1;if(c.ql===120)c.ql=900}const seen=new Set(c.sched.map(g=>g.at).filter(Boolean));for(const g of c.sched){if(g.r||g.at||g.home||c.live&&g===c.sched[c.wk])continue;if(g.kind==='rival'||g.kind==='title'){g.home=1;continue}
   const L=Object.keys(SCHOOLS).filter(k=>k!==c.sch&&!seen.has(k)).sort((a,b)=>Math.abs(strong(TEAM[SCHOOLS[a].n])-strong(TEAM[g.o]))-Math.abs(strong(TEAM[SCHOOLS[b].n])-strong(TEAM[g.o])));let z=c.yr*7+(g.wk||0)*13;for(const q of c.id)z=(z*31+q.charCodeAt(0))>>>0;const k=L[z%Math.min(2,L.length)];if(!k){g.home=1;continue}seen.add(k);g.at=k;g.o=SCHOOLS[k].n;g.tm={...TEAM[g.o]};if(k==='bayou'&&g.wx==='day')g.wx='clear'}return c}
 const zero=()=>({att:0,cmp:0,yds:0,td:0,int:0,rush:0,my:0,g:0,goals:0,rtd:0});
 function ready(c){const g=c.sched[c.wk];if(!g)return;if(!g.goals)g.goals=goalsFor(c,g);story(c)}
-export function create({name,sch,style,tough,ql}){const c={v:1,id:Date.now().toString(36),name:(name||'').trim().slice(0,14)||'Rookie',sch,style,tough,ql,yr:0,trust:SCHOOLS[sch].trust,book:40,xp:0,picks:0,np:0,sk:{...STYLES[style].sk},tr:[],star:1,log:[],tot:zero(),best:{},tro:[],used:[],from:sch,wins:0,losses:0,rw:0,done:false,news:'',live:null};
+export function create({name,sch,style,tough,ql}){const c={v:1,q15:1,id:Date.now().toString(36),name:(name||'').trim().slice(0,14)||'Rookie',sch,style,tough,ql,yr:0,trust:SCHOOLS[sch].trust,book:40,xp:0,picks:0,np:0,sk:{...STYLES[style].sk},tr:[],star:1,log:[],tot:zero(),best:{},tro:[],used:[],from:sch,wins:0,losses:0,rw:0,done:false,news:'',live:null};
   newSeason(c);const g=c.sched[0];
   // nobody plans to be a hero. The starter goes down, and you are next
   g.st={q:3,us:7,them:10,yl:35};g.home=1;g.wx='gold';g.lv=0;g.goals=[{id:'comp',n:0},{id:'tds',n:1}];c.ev={id:'first'};return c}
@@ -96,7 +97,7 @@ export function finish(c,sp,s){const g=cur(c),win=s.us>s.them,L=[],rt=rating(s),
   if(win)add(g.kind==='title'?'National champions':g.kind==='semi'?'Playoff win':g.kind==='rival'?'Beat '+g.o:g.st&&!sp.short?'Came off the bench and won it':'Win',g.kind==='title'?80:big||g.st?55:40,(g.kind==='title'?15:big?10:g.st?10:6)+(m.win||0));
   else add('Loss',15,(rt>=105&&s.int===0?-1:-5)-(m.loss||0));
   const goals=sp.goals.map(q=>({t:goalText(q),ok:goalState(q,s,true)===1}));for(const q of goals)if(q.ok){add(q.t,20,2);c.tot.goals++;c.sn.goals++}
-  if(s.att>=6&&rt>=115)add('Passer rating of '+Math.round(rt),15,2);if(s.int)add(s_(s.int,'interception'),0,-2*s.int);
+  if(s.att>=6&&rt>=115)add('Passer rating of '+Math.round(rt),15,2);if(s.int)add(s_(s.int,'interception'),0,-Math.max(1,Math.round(2*s.int/Math.max(1,lenK(c)*.7))));
   const b0=c.book,t0=c.trust,x0=c.xp;c.trust=clamp(Math.round(c.trust+tr),0,100);c.book=Math.max(c.book,c.trust);c.xp+=xp;let got=0;while(c.xp>=NEEDXP){c.xp-=NEEDXP;c.picks++;got++}
   g.r=[s.us,s.them];c[win?'w':'l']++;c[win?'wins':'losses']++;if(win&&g.kind==='rival')c.rw++;for(const T of[c.tot,c.sn]){for(const k of['att','cmp','yds','td','int','rush','my','rtd'])T[k]+=s[k]||0;T.g++}
   const at=`${SCHOOLS[c.sch].n} ${win?'over':'against'} ${g.o}, ${YEARS[c.yr].toLowerCase()} year`,B=(k,v,x)=>{if(v>0&&(!c.best[k]||v>c.best[k].v))c.best[k]={v,x:at+(x||'')}};B('yds',s.yds);B('td',s.td+s.rtd);if(s.att>=8)B('rt',Math.round(rt));B('long',s.long);B('my',s.my);
@@ -172,7 +173,7 @@ export const save=(i,c)=>{try{localStorage.setItem(KEY(i),JSON.stringify(c));ret
 export const wipe=i=>{try{localStorage.removeItem(KEY(i))}catch(e){}};
 export const hall=()=>{try{const h=JSON.parse(localStorage.getItem('rtd-hall')||'[]');return Array.isArray(h)?h:[]}catch(e){return[]}};
 export function enshrine(c){const h=hall().filter(x=>x.id!==c.id);h.push({id:c.id,n:c.name,v:c.legacy.v,t:c.legacy.t[1],w:c.wins,l:c.losses,c:c.tro.filter(t=>t.n==='National champion').length});h.sort((a,b)=>b.v-a.v);try{localStorage.setItem('rtd-hall',JSON.stringify(h.slice(0,10)))}catch(e){}}
-const fine=v=>typeof v==='number'&&Number.isFinite(v),ok=c=>!!c&&c.v===1&&!!SCHOOLS[c.sch]&&typeof c.name==='string'&&c.name.length<=14&&!/[<>&"]/.test(c.name)&&!!c.sk&&Object.keys(SKILLS).every(k=>fine(c.sk[k])&&c.sk[k]>=1&&c.sk[k]<=5)&&Array.isArray(c.tr)&&c.tr.every(t=>TRAITS[t])&&Array.isArray(c.sched)&&c.sched.every(g=>g&&TEAM[g.o]&&TEAM[g.o]&&fine(g.lv))&&['trust','book','xp','picks','np','star','yr','wk','w','l','wins','losses','rw','ql','tough'].every(k=>fine(c[k]))&&[0,1,2].includes(c.tough)&&[120,180,300].includes(c.ql)&&c.yr>=0&&c.yr<4&&!!c.tot&&!!c.sn&&Array.isArray(c.log)&&Array.isArray(c.tro)&&['week','recap','offers','done'].includes(c.phase);
+const fine=v=>typeof v==='number'&&Number.isFinite(v),ok=c=>!!c&&c.v===1&&!!SCHOOLS[c.sch]&&typeof c.name==='string'&&c.name.length<=14&&!/[<>&"]/.test(c.name)&&!!c.sk&&Object.keys(SKILLS).every(k=>fine(c.sk[k])&&c.sk[k]>=1&&c.sk[k]<=5)&&Array.isArray(c.tr)&&c.tr.every(t=>TRAITS[t])&&Array.isArray(c.sched)&&c.sched.every(g=>g&&TEAM[g.o]&&TEAM[g.o]&&fine(g.lv))&&['trust','book','xp','picks','np','star','yr','wk','w','l','wins','losses','rw','ql','tough'].every(k=>fine(c[k]))&&[0,1,2].includes(c.tough)&&[120,180,300,600,900].includes(c.ql)&&c.yr>=0&&c.yr<4&&!!c.tot&&!!c.sn&&Array.isArray(c.log)&&Array.isArray(c.tro)&&['week','recap','offers','done'].includes(c.phase);
 const pipe=async(b,S_)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S_)).arrayBuffer());
 // what has already been played does not need its goals or the other team's strengths again
 export const slim=c=>({...c,live:null,sched:c.sched.map(g=>g.r?{o:g.o,wk:g.wk,kind:g.kind,home:g.home,wx:g.wx,lv:g.lv,r:g.r}:g)});
