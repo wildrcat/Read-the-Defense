@@ -8,6 +8,7 @@ import {TRACK} from './world.js';
 import {sq,VN} from './venue.js';
 import {shove} from './sideline.js';
 const none=[0,0];
+const PCW={bayou:[[64.62,.88,12.3,.10,1],[59.02,.95,14.6,.02,1]],highland:[[59.72,1.02,14.6,.07,1],[59.72,1.02,14.6,.07,1]],flatiron:[[62.3,1.15,21,.30,1.1],[61,.56,14.6,0,.78]],frontier:[[66.36,1.0,14.6,.117,1],[66.36,1.0,14.6,.117,1]],brazos:[[60.02,1.02,14.6,0,1],[62.2,1.02,14.6,0,1]]},PCL=e=>PCW[VN.id]?.[e>0?1:0]||[62.4,1.02,14.6,0,1];
 const std=(c,r=.55)=>new T.MeshStandardNodeMaterial({color:c,roughness:r});
 export class Gear{
   constructor(stad,scene,P3,folk){this.S=stad.group;this.goals=stad.goals;this.boxes=[];this.cyl=[];this.props=[];this.acc=0;
@@ -17,10 +18,10 @@ export class Gear{
     // people who stand on the sideline are as solid as anyone else
     this.cyl.push(...folk);
     this.clocks();this.chains(P3);this.coolers();this.streamers(scene);this.sway=[{a:0,v:0},{a:0,v:0}]}
-  /* the play clocks on their posts behind each end zone, where a quarterback looks for them */
-  clocks(){const c=document.createElement('canvas');c.width=192;c.height=112;this.pcC=c;const t=this.pcT=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const m=new T.MeshBasicNodeMaterial({map:t}),k=std(0x0b0c0e,.5),face=new T.PlaneGeometry(2.5,1.46),box=new T.BoxGeometry(2.74,1.70,.22),pole=new T.CylinderGeometry(.06,.06,2.6,8);
-    for(const e of[-1,1])for(const x of[-14.6,14.6]){const z=(VN.hz?.[e>0?1:0]||62.2)-1.0,g=new T.Group(),f=new T.Mesh(face,m),b=new T.Mesh(box,k),p=new T.Mesh(pole,k);f.position.set(0,3.1,.12);b.position.y=3.1;p.position.y=1.15;g.add(f,b,p);g.position.set(x,0,e*z);g.rotation.y=e>0?Math.PI:0;this.S.add(g);this.cyl.push({x,z:e*z,r:.12,h:3,m:9999})}this.playClock('')}
-  playClock(p){const g=this.pcC.getContext('2d');g.fillStyle='#050506';g.fillRect(0,0,192,112);if(p!==''){g.fillStyle=+p<=5?'#ff4a2e':'#ffb52e';g.font='700 104px "Saira Condensed","Arial Narrow",Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(p.padStart(2,'0'),96,60)}this.pcT.needsUpdate=true}
+  /* the play clocks, bolted to the wall behind each end zone, low and flat like the real ones. Every wall is in its own place, so each was measured: distance, height of the middle, how far out, and which way the wall turns */
+  clocks(){const c=document.createElement('canvas');c.width=192;c.height=96;this.pcC=c;const t=this.pcT=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const m=new T.MeshBasicNodeMaterial({map:t}),k=std(0x43464b,.5),face=new T.PlaneGeometry(2.2,1.1),box=new T.BoxGeometry(2.36,1.26,.16);
+    for(const e of[-1,1])for(const s of[-1,1]){const[z,y,x,turn,sc]=PCL(e),g=new T.Group(),f=new T.Mesh(face,m),b=new T.Mesh(box,k);f.position.z=.09;g.add(f,b);g.position.set(s*x,y,e*(z-.09));g.rotation.y=(e>0?Math.PI:0)-s*e*-turn;g.scale.setScalar(sc);g.userData.pc=1;this.S.add(g)}this.playClock('')}
+  playClock(p){const g=this.pcC.getContext('2d');g.fillStyle='#050506';g.fillRect(0,0,192,96);if(p!==''){g.fillStyle=+p<=5?'#ff4a2e':'#ffb52e';g.font='700 96px "Saira Condensed","Arial Narrow",Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(p.padStart(2,'0'),96,52)}this.pcT.needsUpdate=true}
   /* two sticks ten yards apart with a real chain between them, and the down marker */
   chains(P3){const pole=std(0xd8d8d2,.4),org=std(0xff5a10),blk=std(0x101216),mk=(top)=>{const g=new T.Group(),p=new T.Mesh(new T.CylinderGeometry(.022,.022,2.2,8),pole);g.add(p);if(top){const d=new T.Mesh(new T.CylinderGeometry(.19,.19,.03,20),org);d.rotation.z=Math.PI/2;d.position.y=1.0;g.add(d)}else{const d=new T.Mesh(new T.BoxGeometry(.05,.34,.34),org),e=new T.Mesh(new T.BoxGeometry(.055,.24,.24),blk);d.position.y=e.position.y=1.0;g.add(d,e)}g.traverse(o=>{o.castShadow=true;o.layers.enable(3)});this.S.add(g);return g};
     this.sticks=[mk(1),mk(1),mk(0)].map(g=>{g.position.set(-26.9,1.1,0);const q=new Prop(g,.05,1.1,.05,2.6);q.tall=1;this.props.push(q);return q});

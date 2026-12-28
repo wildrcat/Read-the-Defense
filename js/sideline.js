@@ -115,6 +115,8 @@ export class Sideline{
       // two big fans at the bench ends
       for(const z of[-23.6,23.8]){const x=s*sq(31.9);this.at(x,z,fc+(z>0?.5:-.5));this.tube([0,1.35,-.16],[0,1.35,.16],.52,.52,[.05,.05,.055],20,false);this.tube([0,1.35,.16],[0,1.35,-.16],.50,.50,[.05,.05,.055],20,false);for(let k=0;k<6;k++){const a=k*1.047;this.box(.10,.46,.015,Math.sin(a)*.24,1.35+Math.cos(a)*.24,0,GRY)}this.tube([0,1.35,-.1],[0,1.35,.1],.09,.09,BLK,8);this.tube([0,.84,0],[0,.05,0],.03,.03,GRY,6);this.box(.7,.05,.6,0,.05,0,BLK);this.people.push({x,z,r:.4,h:1.7,m:9999});this.shade(x,z,0,.6)}}
     // behind each end zone
+    // nobody stands in front of the play clocks on the end walls
+    for(const e of[-1,1])for(const s of[-1,1]){const fl=e<0&&VN.id==='flatiron',x0=fl?15.4:e<0&&VN.id==='bayou'?9:11,x1=fl?22.4:x0+4.8;for(let x=x0;x<x1;x+=.6)for(let z=55.4;z<63;z+=.6)taken.push([s*x,e*z])};
     for(const e of[-1,1]){const f=e>0?Math.PI:0;for(let i=0;i<33;i++){const x=-25.6+i*1.6+rn(.45,-.45);if(Math.abs(x)<1.9)continue;const z=e*zin(i%3===1?rn(58.9,58.2):rn(57.7,56.9),e);if(!free(x,z,.72))continue;const st=i%3===1||rn()<.18;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,f+Math.atan2(-x,60)*-e*.6+rn(.2,-.2),{tint:pick([GRN,BLK,ORG,GRY,GRN]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
       // the corners: shooters angled in at the pylon, and a hand-held crew on each side with a cable man
       for(const s of[-1,1]){for(let i=0;i<5;i++){const x=s*sq(rn(31.2,27.4)),z=e*zin(rn(56.2,48.8),e);if(!free(x,z,.9))continue;const st=rn()<.5;this.person(pick([0,1,2,3,4,5]),st?'s_cam':'s_kcam',x,z,Math.atan2(s*20-x,e*44-z),{tint:pick([GRN,BLK,ORG,GRY]),cap:rn()<.3?BLK:null,gear:q=>q.still(st?1.60:1.20,st)})}
