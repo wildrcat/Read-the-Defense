@@ -52,8 +52,8 @@ export function makeField(tx){
     const hash_=max(cov(abs(fx).sub(3.08),float(.67),wx),max(cov(abs(fx).sub(26.1),float(.67),wx),cov(abs(fx).sub(18.7).sub(0),float(.0),wx)));
     w=max(w,cov(y1,float(.115),wy).mul(hash_).mul(inY));
     // sideline and end line border
-    const bx=clamp(abs(fx).sub(26.67).div(wx).add(.5),0,1).mul(clamp(float(28.6).sub(abs(fx)).div(wx).add(.5),0,1)),ey=max(abs(fy.sub(50)).sub(60),0),by=clamp(float(2).sub(ey).div(wy).add(.5),0,1);
-    const endl=clamp(abs(fy.sub(50)).sub(60).div(wy).add(.5),0,1).mul(by).mul(clamp(float(28.6).sub(abs(fx)).div(wx).add(.5),0,1));
+    const bx=clamp(abs(fx).sub(26.67).div(wx).add(.5),0,1).mul(clamp((O.box?select(abs(fy.sub(50)).lessThan(O.box),float(28.6),float(26.67+O.line)):float(28.6)).sub(abs(fx)).div(wx).add(.5),0,1)),ey=max(abs(fy.sub(50)).sub(60),0),by=clamp(float(O.box?O.line:2).sub(ey).div(wy).add(.5),0,1);
+    const endl=clamp(abs(fy.sub(50)).sub(60).div(wy).add(.5),0,1).mul(by).mul(clamp(float(O.box?26.67+O.line:28.6).sub(abs(fx)).div(wx).add(.5),0,1));
     w=max(w,max(bx.mul(by),endl));
     // yard numbers, tops toward the middle of the field
     const TN=O.five?5:10,ten=floor(fy.div(TN).add(.5)).mul(TN),lab=select(ten.greaterThan(50),float(100).sub(ten),ten).div(TN),along=fy.sub(ten).mul(select(fx.greaterThan(0),1,-1)),across=float(18.6).sub(abs(fx));
@@ -347,7 +347,7 @@ export function makeAir(n,tx){if(!O.gate)return null;const g=new T.Group();for(l
     m.colorNode=U.sunC.mul(O.gate(P,U.sun)).mul(ph).mul(nz).mul(smoothstep(62,20,P.y)).mul(.62/n).mul(smoothstep(3,14,length(positionWorld.sub(cameraPosition))));m.mrtNode=still();const o=new T.Mesh(new T.PlaneGeometry(96,62),m);o.frustumCulled=false;o.renderOrder=4;o.position.y=31;o.userData.z=-118+i*(205/(n-1||1));g.add(o)}return g}
 export const sunMask=()=>Fn(()=>{const o=float(1).toVar();If(U.sunOn.greaterThan(.5),()=>{o.assign(sunMask_())});return o})();
 const sunMask_=()=>{const s=U.sun,h=max(length(s.xz),.001),dx=s.x.div(h),dz=s.z.div(h),tn=s.y.div(h),P=vec3(positionWorld.x,positionWorld.y,positionWorld.z.sub(U.sz)),
-  wall=(o,l,D_,H_,W_)=>{const t=D_.sub(P[o].mul(sign(l))).div(max(abs(l),.001)),y=P.y.add(tn.mul(t)),c=o==='x'?P.z.add(dz.mul(t)):P.x.add(dx.mul(t));return smoothstep(H_-1.2,H_+1.2,y).oneMinus().mul(smoothstep(W_+1,W_-1,abs(c)))};
+  wall=(o,l,D_,H_,W_)=>{const t=D_.sub(P[o].mul(sign(l))).div(max(abs(l),.001)),y=P.y.add(tn.mul(t)),c=o==='x'?P.z.add(dz.mul(t)):P.x.add(dx.mul(t));const k_=smoothstep(H_-1.2,H_+1.2,y).oneMinus().mul(smoothstep(W_+1,W_-1,abs(c)));return O.box?k_.mul(step(0,t)):k_};
   if(O.gate)return O.gate(P,s);
   if(PR){const w=(O.shade||[]).map(([o,d,h,hw])=>wall(o,o==='x'?dx:dz,float(d),h,hw));return w.length?float(1).sub(w.reduce((a,b)=>max(a,b))):float(1)}
    return float(1).sub(max(max(wall('x',dx,float(82.5),57.4,63),wall('z',dz,float(132.6),52.6,51)),max(wall('x',dx,float(85),33.5,200),wall('z',dz,float(112),33.5,200))))};
