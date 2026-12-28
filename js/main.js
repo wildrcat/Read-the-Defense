@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='4.2';
+const VERSION='4.3';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -33,18 +33,18 @@ let tier=qs.get('q')!=null?+qs.get('q'):saved!=null&&saved!=='auto'?+saved:(coar
 const GK='rtd-speed2-'+Math.max(screen.width,screen.height)+'-',GV=GK+(window.__venue||'');let known=null;if(auto&&!qs.has('gl'))try{const g=JSON.parse(localStorage.getItem(GV)),d=+localStorage.getItem(GK+'t');if(localStorage.getItem(GK+'t')!=null&&d>=0&&d<=2&&!window.__lite)tier=d;if(g&&Date.now()-g.at<1728e5&&g.k>=.62&&g.k<=1&&g.t===tier)known=g}catch(e){}
 let Q=TIERS[tier]
 /* ---------- loading with real progress ---------- */
-const ZP='DecompressionStream'in window?'.bin':'.json';
+const ZP='DecompressionStream'in window?'_z.json':'.json';
 const FILES={rig:['player'+ZP,391],far:['lod.json',20],off:[VN.off,307],def:[VN.away||'p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.webp',300],brick:['m_brick.webp',306],conc:['m_conc.webp',65],crowd:['crowd.webp',168],people:['staff3d'+ZP,90],side3:['side3d'+ZP,130],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',136],skGold:['s_gold.webp',18],skGold2:['s_gold2.webp',12],skGrey:['s_grey.webp',20],skStar:['s_star.webp',32],skStorm:['s_storm.webp',35]};
 const total=Object.values(FILES).reduce((a,b)=>a+b[1],0);let got=0;/* The bar counts work that is really done: bytes that arrived, pictures unpacked, parts built, and then every surface as the graphics chip gets it ready. */
 let shown=0;const prog=(t,f)=>{shown=Math.max(shown,f);window.__beat=performance.now();$('ld').style.width=(shown*100).toFixed(1)+'%';$('lt').textContent=t+', '+Math.round(shown*100)+'%'};
 const PRE=window.__pre||{},CACHE=(async()=>{try{return await caches.open('rtd-'+window.__av)}catch(e){return null}})();
-async function grab(k){const f=FILES[k][0],u='a/'+f+'?h='+window.__av,early=PRE[f]&&await PRE[f].catch(()=>null);if(early){got+=FILES[k][1];prog('Downloading',Math.min(1,got/total)*.42);if(f.endsWith('.bin'))return unbin(early);if(!f.endsWith('.json'))return early;return unjson(new TextDecoder().decode(early))}
-  const c=await CACHE,old=c&&await c.match(u).catch(()=>null),r=old||await fetch(u);if(!r.ok)throw new Error('Could not load '+f);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Downloading',Math.min(1,got/total)*.42)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(c&&!old)c.put(u,new Response(o)).catch(()=>{});if(f.endsWith('.bin'))return unbin(o);if(!f.endsWith('.json'))return o.buffer;return unjson(new TextDecoder().decode(o))}
+async function grab(k){const f=FILES[k][0],u='a/'+f+'?h='+window.__av,early=PRE[f]&&await PRE[f].catch(()=>null);if(early){got+=FILES[k][1];prog('Downloading',Math.min(1,got/total)*.42);if(!f.endsWith('.json'))return early;return unjson(new TextDecoder().decode(early))}
+  const c=await CACHE,old=c&&await c.match(u).catch(()=>null),r=old||await fetch(u);if(!r.ok)throw new Error('Could not load '+f);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Downloading',Math.min(1,got/total)*.42)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(c&&!old)c.put(u,new Response(o)).catch(()=>{});if(!f.endsWith('.json'))return o.buffer;return unjson(new TextDecoder().decode(o))}
 /* 3D models travel as differences between neighbours, split byte by byte and zipped, which is about half the size (pack.py). This puts them back */
 async function unbin(z){const b=await new Response(new Response(z).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),ml=new Uint32Array(b,0,1)[0],M=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,ml))),o=b.slice(4+ml),D=new DataView(o),b0=4+new Uint32Array(o,0,1)[0];
   for(const[off,n,c,sz,bits]of M){const at=b0+off,s=new Uint8Array(o.slice(at,at+n*sz)),m=n/c,k=bits<0?0:2**-bits;for(let j=0;j<c;j++){let v=0;for(let i=0,q=j*m;i<m;i++,q++){let z=0;for(let e=0;e<sz;e++)z|=s[q+e*n]<<(8*e);z>>>=0;v=(v+((z>>>1)^-(z&1)))|0;const p=at+(i*c+j)*sz;if(sz===4)D.setFloat32(p,v*k,true);else if(sz===2)D.setUint16(p,v&65535,true);else D.setUint8(p,v&255)}}}
   return o}
-function unjson(txt){const J=JSON.parse(txt);if(!J.b64)return J;const bs=atob(J.b64),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);return u.buffer}
+function unjson(txt){const J=JSON.parse(txt);if(!J.b64&&!J.z)return J;const bs=atob(J.z||J.b64),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);return J.z?unbin(u):u.buffer}
 const GA={on:false,n:0,done:0,L:[]};let pics=0;async function img(...a){const t=await img_(...a);prog('Unpacking pictures',.42+Math.min(1,++pics/22)*.10);return t}
 async function img_(buf,type,srgb,rep,maxS){const b=await createImageBitmap(new Blob([buf],{type}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...(maxS?{resizeWidth:maxS[0]||maxS,resizeHeight:maxS[1]||maxS,resizeQuality:'high'}:{})});const t=new T.Texture(b);t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=coarse?4:8;if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t}
 let fire=null,side,gear,tracks,props,towels,net,crew,kick,conf,sky,sun,snowfall,breath,envs={},pmrem,wx_=null,rims=[],renderer,scene,camera,post,field,stad,turf,blades,rain,splash,key,key2,contacts,assets,pl={},all=[],ball,bodyBall,ribbons,zones,tx={};
