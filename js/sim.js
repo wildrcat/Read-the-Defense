@@ -429,7 +429,7 @@ export function end(kind,y){if(mode==='done')return;y=fin(y,0,'end '+kind);
   let s=c.tip;if(P.run){const R_=P.run,k=R_.key;s=G.tend>.62?'They are sitting on the run now. Throw one to back them off.':R_.opt&&k?(k.crash?'The end you were reading crashed down on the back. Keep it when he does.':'The end you were reading stayed home. Hand it off when he waits for you.'):P.nb>=8?'They had '+P.nb+' men in the box. That is a look to throw against.':P.nb<=6?'Only '+P.nb+' men in the box. That is the look to run into.':'Seven in the box is an even fight. Follow your blockers, then cut.'}if(P.spk||P.kneel)s='';P.yac=!P.ho&&(kind==='catch'||kind==='td')?Math.round(Math.max(0,y-(P.caught??y))):0;
   if(!good&&kind!=='fum'&&!P.run&&!P.spk){let b=0;P.open.forEach((o,i)=>{if(o>P.open[b])b=i});if(P.open[b]>2.6&&(!P.ball||P.ball.r!==P.rec[b])){P.hint=b;s+=' The circled receiver had the most room when '+(kind==='sack'?'you went down.':'you let it go.')}}
   if(first&&kind!=='td'){G.down=1;G.togo=Math.min(10,100-G.yl)}
-  P.lvUp=first;P.lost=lost;P.gain=y;P.disg=hid?COV[P.show].n:'';P.msg=[t,s];P.at=performance.now();quarter();settle();on.event('end',kind);on.ui()}
+  P.lvUp=first;P.lost=lost;P.gain=y||0;P.disg=hid?COV[P.show].n:'';P.msg=[t,s];P.at=performance.now();quarter();settle();on.event('end',kind);on.ui()}
 /* ---------------- the game around the play ---------------- */
 export const late=()=>(G.q===2||G.q>=4)&&G.t<Math.min(120,QT()*.4);
 // overtime: both sides get the ball once, then the next score wins
