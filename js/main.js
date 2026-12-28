@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='3.4';
+const VERSION='3.5';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -612,8 +612,8 @@ function talkUp(dt){const m=S.mode,P=S.P,G=S.G;if(!P||!G||V.film||V.rp)return;
 /* what the announcer reads after the whistle */
 function announce(k){const G=S.G,P=S.P,n=P.ball?plOf(P.ball.r):null,N=n?.no,aw=X.isAway(),o=X.opp(G.opp),L=[],next=P.lost?null:P.lvUp?(aw?'fda':X.pick(['fd1','fd2','fd3'])):X.dn(G);
   if(P.spk||P.kneel){X.pa(P.spk?[next]:[],1);return}
-  if(k==='catch'&&P.ho)L.push('run',X.gain(P.gain),next);else if(k==='td')L.push(aw?'tda':P.ho?'td28':P.car&&N?'td'+N:'tdq',P.xp?'xp':'');
-  else if(k==='catch')L.push(N?'pc'+N:'',X.gain(P.gain),next);else if(k==='rush')L.push('run',X.gain(P.gain),next);else if(k==='sack')L.push('sack',X.gain(P.gain),next);
+  if(k==='catch'&&P.ho)L.push(X.pick(['rb1','rb2']),X.gain(P.gain),next);else if(k==='td')L.push(aw?'tda':P.ho?'td28':P.car&&N?'td'+N:'tdq',P.xp?'xp':'');
+  else if(k==='catch')L.push(N?'pc'+N:'',X.gain(P.gain),next);else if(k==='rush')L.push(P.run?'run':'scr',X.gain(P.gain),next);else if(k==='sack')L.push('sack',X.gain(P.gain),next);
   else if(k==='inc'||k==='away')L.push(k==='inc'&&N?'in'+N:'inc',next);else if(k==='tip')L.push('tip',next);else if(k==='pick')L.push('int',o+'_ball');else if(k==='fum')L.push('fum',P.lost?o+'_ball':next);
   if(P.lost&&G.down>4||P.lost&&['catch','rush','sack','inc','away','tip'].includes(k))L.push('downs',o+'_ball');
   if(S.late()&&V.two!==G.q){V.two=G.q;L.push('two')}X.pa(L,k==='td'?4.2:P.lvUp?1.5:1.1);
@@ -677,7 +677,7 @@ function startThrow(e,r){aim={r,t:performance.now(),id:e.pointerId,x:e.clientX,y
 // hold on a receiver and drag to put the ball somewhere other than right at him: away from the defender, deeper, or back to the sideline
 function moveAim(e){const h=performance.now()-aim.t,dx=e.clientX-aim.x,dy=aim.y-e.clientY,m=Math.hypot(dx,dy);if(!aim.on){if(h<170){return m<16}aim.on=true}const k=S.REACH/58,l=Math.max(1,m/58),fx=dx*k/l,fy=dy*k/l,c=Math.cos(yaw),n=Math.sin(yaw);const dead=m<9?0:1;aim.ox=(fx*c-fy*n)*dead;aim.oy=(fx*n+fy*c)*dead;return true}
 let mtrK='';
-function meterUi(){if(S.mode==='kick'&&S.P.k.type==='fg'){const k=S.P.k,p=k.pw==null,key=k.d+(p?'p':'a');if(key!==mtrK){mtrK=key;const z=$('mz').style,h=$('mh').style;h.display=p?'':'none';if(p){const a=S.kickNeed(k.d),W=276,X=q=>8+q*260;z.translate='0 0';z.left=X(a)/W*100+'%';z.width=(X(S.HARD)-X(a))/W*100+'%';h.left=X(S.HARD)/W*100+'%'}else{z.translate='-50% 0';z.left='50%';z.width=(Math.atan(2.82/(k.d*YD))*180/Math.PI/S.AIM*94).toFixed(1)+'%'}$('ml').textContent=p?'Power':k.pw>S.HARD?'Too hard. Aim':k.pw<S.kickNeed(k.d)?'Too soft. Aim':'Aim'}}else mtrK='';
+function meterUi(){if(S.mode==='kick'&&S.P.k.type==='fg'){const k=S.P.k,p=k.pw==null,key=k.d+(p?'p':'a');if(key!==mtrK){mtrK=key;const z=$('mz').style,h=$('mx').style;h.display=p?'':'none';if(p){const a=S.kickNeed(k.d),W=276,X=q=>8+q*260;z.translate='0 0';z.left=X(a)/W*100+'%';z.width=(X(S.HARD)-X(a))/W*100+'%';h.left=X(S.HARD)/W*100+'%'}else{z.translate='-50% 0';z.left='50%';z.width=(Math.atan(2.82/(k.d*YD))*180/Math.PI/S.AIM*94).toFixed(1)+'%'}$('ml').textContent=p?'Power':k.pw>S.HARD?'Too hard. Aim':k.pw<S.kickNeed(k.d)?'Too soft. Aim':'Aim'}}else mtrK='';
   if(S.mode==='kick'&&S.P.k.hit==null)$('mn').style.transform=`translateX(${(S.meter(S.P.k.t)*130).toFixed(1)}px)`}
 function showAim(){const on=!!aim&&S.mode==='live'&&performance.now()-aim.t>170,e=$('spot');e.style.display=on?'':'none';if(!on)return;const l=S.lead(aim.r,!(aim.ox||aim.oy)),x=wx(clamp(l.x+aim.ox,-25.2,25.2)),z=wz(Math.min(l.y+aim.oy,109-S.P.yl)),r0=.95;camera.updateMatrixWorld();const c=scr(x,.05,z),a=scr(x+Math.cos(yaw)*r0,.05,z-Math.sin(yaw)*r0),b=scr(x-Math.sin(yaw)*r0,.05,z-Math.cos(yaw)*r0),p=pl.rec[aim.r.i],f=scr(p.x,.05,p.z);if(c.behind){e.style.display='none';return}
   const rx=Math.max(15,Math.hypot(a.x-c.x,a.y-c.y)),ry=clamp(Math.abs(b.y-c.y),4.5,rx),q=n=>n.toFixed(1);e.innerHTML=`<path d="M${q(f.x)} ${q(f.y)}L${q(c.x)} ${q(c.y)}" stroke="#ffd23c" stroke-width="1.6" stroke-dasharray="4 5" fill="none"/><ellipse cx="${q(c.x)}" cy="${q(c.y)}" rx="${q(rx)}" ry="${q(ry)}" fill="#ffd23c" fill-opacity=".22" stroke="#ffd23c" stroke-width="2"/><circle cx="${q(c.x)}" cy="${q(c.y)}" r="1.8" fill="#ffd23c"/>`}
