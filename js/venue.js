@@ -11,6 +11,8 @@ export const VENUES={
   opp:{css:'#9c1529',grad:['#a81a30','#7a0d1f'],num:[.34,.008,.022],line:[.02,.006,.008],bench:[.30,.010,.022]}}};
 let id='summit';try{id=localStorage.getItem('rtd-venue')||id}catch(e){}if(typeof window!=='undefined'&&window.__venue)id=window.__venue;
 {const q=new URLSearchParams(location.search).get('v_');if(q)id=q}
-export const VN=VENUES[id]||VENUES.summit;
+/* the title game is played in the dome, but in your own colours: the building, the paint and the crowd on one side all turn to the school you play for */
+const hs=typeof window!=='undefined'&&id==='frontier'&&VENUES[window.__host]||null;
+export const VN=hs?{...VENUES.frontier,host:hs.id,off:hs.off,paint:hs.paint,num:hs.num,bench:hs.bench,css:hs.css,css2:hs.css2,hud:hs.hud,name:hs.name,NAME:hs.NAME,show:hs.show,away:hs.away||'p_def.webp',opp:hs.opp}:VENUES[id]||VENUES.summit;
 /* half the width from wall to wall. Prairie's stands sit four and a half metres closer, so its sidelines are packed tighter: sq moves anything beyond the white border in to fit */
 export const HX=VN.hx,sq=HX>33?x=>x:x=>{const a=Math.abs(x);return a>26.6?Math.sign(x)*(26.6+(a-26.6)*.47):x};
