@@ -1,0 +1,31 @@
+{
+ "name": "Read the Defense",
+ "short_name": "Read the D",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "background_color": "#0b0f14",
+ "theme_color": "#0b0f14",
+ "icons": [
+  {
+   "src": "a/icon_192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "a/icon_512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "a/icon_mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

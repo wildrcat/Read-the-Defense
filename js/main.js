@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='5.0';
+const VERSION='5.1';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -518,7 +518,7 @@ const qName=q=>q>4?'OT':'Q'+q,themShown=()=>S.mode==='cpu'&&V.cpu&&!V.cpu.done?V
 /* ---------- camera ---------- */
 const filmFrom=new T.Vector3(),tmpV=new T.Vector3();
 function cameraStep(dt){const P=S.P,m=S.mode,asp=camera.aspect,port=asp<1;U.cam.value.copy(camera.position);if(V.aer){V.aer=0;U.fogK.value=WEATHER[wx_].fogK}if(V.rv){viewCam(dt,port);return}
-  if(m==='menu'||m==='over'){if(m==='menu'&&FLY&&!qs.has('nofly')){const t=V.t*.035+2.45,z=stad.group.position.z,j=port?1:0;camera.position.set(Math.sin(t)*FLY.r,FLY.y[j],z+Math.cos(t)*FLY.r);camera.lookAt(0,FLY.at[j],z);setFov(FLY.fov[j]);L.helmet.value=0;L.blur.value=0;L.foc.value=200;camera.userData.f=0;U.fogK.value=WEATHER[wx_].fogK*.22;V.aer=1;return}const t=V.t*.05;camera.position.set(-6.5+Math.sin(t)*2.5,1.25,3.1+Math.cos(t)*.8);camera.lookAt(port?-1.2:1.0,port?.9:1.35,-1.5);setFov(port?56:38);L.foc.value=camera.position.distanceTo(tmpV.set(pl.ol[1].x,1.2,pl.ol[1].z));L.helmet.value=0;L.blur.value=.2;return}
+  if(m==='menu'||m==='over'){if(m==='menu'&&FLY&&!qs.has('nofly')){const t=FLY.a!=null?FLY.a+Math.sin(V.t*.07)*FLY.s:V.t*.035+2.45,z=stad.group.position.z,j=port?1:0;camera.position.set(Math.sin(t)*FLY.r,FLY.y[j],z+Math.cos(t)*FLY.r);camera.lookAt(0,FLY.at[j],z);setFov(FLY.fov[j]);L.helmet.value=0;L.blur.value=0;L.foc.value=200;camera.userData.f=0;U.fogK.value=WEATHER[wx_].fogK*.22;V.aer=1;return}const t=V.t*.05;camera.position.set(-6.5+Math.sin(t)*2.5,1.25,3.1+Math.cos(t)*.8);camera.lookAt(port?-1.2:1.0,port?.9:1.35,-1.5);setFov(port?56:38);L.foc.value=camera.position.distanceTo(tmpV.set(pl.ol[1].x,1.2,pl.ol[1].z));L.helmet.value=0;L.blur.value=.2;return}
   V.hide=-1;if(V.rp){const q=V.rp;shoot(V.rec,q.c[q.i],q.t,port);return}
   if(V.film){const f=P.car||(P.scr||P.kind==='sack'?{x:P.qb.x,y:Math.max(4,P.qb.y)}:null)||P.ball?.to||{x:0,y:8},d=port?31:23,h=port?22:14.5;const cy=clamp(f.y,6,28)*.5;camera.position.set(wx(f.x)*.18,h,wz(-9)+d*.45);camera.lookAt(wx(f.x)*.28,0,wz(cy+4));setFov(port?62:50);camera.userData.f=0;L.helmet.value=0;L.blur.value=.25;return}
   if(m==='cpu'){const t=V.cpu.t*.045-.55,z=stad.group.position.z;camera.position.set(Math.sin(t)*34,43,z+Math.cos(t)*60);camera.lookAt(0,-6,z-12);setFov(port?66:50);camera.userData.f=0;L.helmet.value=0;L.blur.value=.2;return}

@@ -129,7 +129,7 @@ export function makeBlades(tx,F,count,rad){
    Built in real metres: 1.9 m field wall, stands 11 m from the sideline and 7.5 m from the end line, two decks all the way round, a third deck on each of the
    four sides with open corners between them, long roofs over both sidelines, and light towers standing in the corners. */
 // afternoon kickoff at Prairie: the sun stands high in the south, so both long sides and the north end are in full light
-WEATHER.day.sun[0]=O.sunAz??86;
+WEATHER.day.sun[0]=O.sunAz??86;O.wx?.(WEATHER);
 // under a roof there is one kind of day: every light on, no wind, nothing falling
 if(O.indoor){for(const k in WEATHER)delete WEATHER[k];WEATHER.dome={name:'Indoors, roof closed',wind:[0,0],temp:[70,72],sky:'grey',peak:3.42,mul:[.10,.105,.115],texAz:30,wet:0,rain:0,snow:0,haze:0,fogK:.05,fogA:[.07,.075,.085],fogB:[.09,.095,.105],lamp:1,key:3.5,key2:1.9,rim:.8,env:.50,lo:[.085,.088,.098],hi:[.70,.71,.73],exp:.98,drops:0,grip:1,drop:0,w:1};WEATHER.domeset={...WEATHER.dome,name:'Indoors, sunset through the glass',sun:[-81,15,[1,.56,.25],12.5],key2:1.7,rim:.7,env:.52,lo:[.095,.085,.092],hi:[.64,.61,.60],exp:.95}}
 const HZ=62.4,RC=7;

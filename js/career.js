@@ -5,6 +5,7 @@ export const YEARS=['Freshman','Sophomore','Junior','Senior'],WKS=6;
 /* pr: how big the job is, 1 to 5. A bigger school plays harder teams, starts you with less trust, and counts for more at the end */
 export const SCHOOLS={
  prairie:{n:'Prairie',pr:1,rival:'Red Mesa',coach:'Coach Harlan',css:'#8f1a1c',seats:'80,126',trust:40,d:'A patient coach who lets young quarterbacks learn.'},
+ flatiron:{n:'Flatiron',pr:1,rival:'Fort Dane',coach:'Coach Lindqvist',css:'#77591c',seats:'50,183',trust:42,d:'Small, loud and a mile high, under the mountains.'},
  brazos:{n:'Brazos',pr:2,rival:'Capital',coach:'Coach Ruiz',css:'#a64b00',seats:'100,119',trust:34,d:'Bigger crowd, tougher games, less patience.'},
  highland:{n:'Highland',pr:3,rival:'Cedarvale',coach:'Coach Whitlock',css:'#b85503',seats:'101,915',trust:34,d:'They expect to be in the playoff.'},
  bayou:{n:'Bayou',pr:4,rival:'Bayline',coach:'Coach Batiste',css:'#5b2589',seats:'102,321',trust:32,d:'Night games, loud crowds and no excuses.'},
