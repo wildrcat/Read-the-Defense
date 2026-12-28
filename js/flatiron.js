@@ -7,12 +7,12 @@ import * as T from 'three/webgpu';
 import {texture,uv,vec2,vec3,float,mix,smoothstep,fract,floor,abs,step,max,min,rand,hash,positionLocal,positionWorld,cameraPosition,normalize,dot,length,exp,varying,attribute} from 'three/tsl';
 import {plan,pt,kit} from './plan.js';
 /* seats: [front x, front z, back x, back z] */
-const LE=plan([[-32.6,57,-62.4,52],[-32.7,47.4,-63,48.6],[-32.8,31.6,-63.8,32],[-33,.8,-64.4,-2.5],[-32.8,-30.2,-62.4,-35.6],[-32.4,-47.3,-59.6,-52.4]],30.8,{A:15.7,ref:[-33,.8],ph:.5});
-const LW=plan([[31.9,-47.4,59.4,-53],[32.3,-30,60.4,-32.4],[32.2,1.2,60.9,-2],[32.5,32.7,61.4,32],[31.8,48.6,62.4,58],[31.7,66,61,84]],28.6,{A:15.7,ref:[32.2,1.2],ph:.5});
+const LE=plan([[-32.6,57,-62.4,52],[-32.7,47.4,-63,48.6],[-32.8,31.6,-63.8,32],[-33,.8,-64.4,-2.5],[-32.8,-30.2,-62.4,-35.6],[-32.4,-47.3,-59.6,-52.4]],30.8,{A:16.37,ref:[-33,.8],ph:.5});
+const LW=plan([[31.9,-47.4,59.4,-53],[32.3,-30,60.4,-32.4],[32.2,1.2,60.9,-2],[32.5,32.7,61.4,32],[31.8,48.6,62.4,58],[31.7,66,61,84]],28.6,{A:16.6,ref:[32.2,1.2],ph:.5});
 const both=q=>[...q.map(([a,b,c,d])=>[-a,b,-c,d]).reverse(),...q.slice(1)];
-const LS=plan(both([[0,-78.9,0,-98.6],[9.2,-77.8,13.4,-97.9],[18.4,-74.6,26.4,-95.2],[26.2,-69.8,38.8,-87.6],[31.6,-62.4,49.4,-76.8],[34.2,-55.4,57,-64.6],[33.4,-50.2,60,-53.8]].map(([a,b,c,d])=>[-a,b,-c,d])),20.4,{A:10.99,ref:[0,-78.9],ph:.5});
+const LSp=both([[0,-78.9,0,-98.6],[9.2,-77.8,13.4,-97.9],[18.4,-74.6,26.4,-95.2],[26.2,-69.8,38.8,-87.6],[31.6,-62.4,49.4,-76.8],[34,-54.6,57.4,-63.6],[33.2,-48.3,60,-53.6]].map(([a,b,c,d])=>[-a,b,-c,d])),LS=plan(LSp,20.4,{A:plan(LSp,20.4).tot/12,ref:[0,-78.9],ph:.5});
 const UE=plan([[-69.2,44.4,-92.4,44.4],[-69.4,16,-92.2,16],[-68.9,-6,-91.8,-8],[-67.4,-26,-90.2,-31],[-64,-48,-87.4,-54],[-60.6,-62.6,-82.6,-72],[-56.6,-72.8,-76.4,-83.9]],23,{A:17.4,ref:[-68.9,-1],ph:.5});
-const US=plan([[-56.4,-73.2,-67.6,-84],[-48,-84.8,-56.6,-95.8],[-36.4,-94.4,-42.6,-105.7],[-25.2,-99,-22,-113.4].map((v,i)=>i===2?-28.4:i===3?-111.8:v),[-12.6,-102.4,-14.2,-114.8],[0,-103.3,0,-115.8],[12.6,-102.4,14.2,-114.8],[25.2,-99,28.4,-111.8],[37,-93.8,42.6,-105.7],[47.4,-85.2,57,-96.4],[53.6,-77.4,65.4,-87.4],[58.8,-66.8,73.6,-73],[62.2,-58,77.4,-61.6],[64.2,-53.2,79.2,-56.6]],13.2,{A:18.9,ref:[0,-103.3],ph:0});
+const US=plan([[-56.3,-72.9,-67.9,-79.5],[-48,-84.8,-56.6,-95.8],[-36.4,-94.4,-42.6,-105.7],[-25.2,-99,-22,-113.4].map((v,i)=>i===2?-28.4:i===3?-111.8:v),[-12.6,-102.4,-14.2,-114.8],[0,-103.3,0,-115.8],[12.6,-102.4,14.2,-114.8],[25.2,-99,28.4,-111.8],[37,-93.8,42.6,-105.7],[47.4,-85.2,57,-96.4],[53.6,-77.4,65.4,-87.4],[58.8,-66.8,73.6,-73],[62.2,-58,77.4,-61.6],[64.2,-53.2,79.2,-56.6]],13.2,{A:18.9,ref:[0,-103.3],ph:0});
 const CB=plan([[-93.4,44.4,-101,44.8],[-93.2,16,-100.6,16.6],[-92.8,-8,-99.4,-9],[-91.2,-31.4,-97.2,-33],[-88.4,-54.4,-93.6,-56],[-83.6,-72.4,-89.4,-75]],7.6,{A:9.6,ref:[-93,.8]});
 const NE=plan([[-33.8,66,-40.8,84.6],[-35.6,62.4,-50.4,78],[-37.6,58.8,-59.4,66.6],[-38.6,55.2,-63,54.8]],21,{A:11,ref:[-36.6,60.6]});
 const of=(f,k=0,o=1)=>s=>{const a=f(s).map(p=>({...p,k}));return[o?a.reverse():a]};
@@ -21,9 +21,9 @@ const NB=(x0,x1,k=2)=>s=>[Array.from({length:7},(_,i)=>({x:x0+(x1-x0)*i/6,z:61.6
 const odd=n=>Math.abs(n)%2;export const PATTERN=[n=>odd(n)?0:1,n=>odd(Math.floor((n-1)/2))?0:1,()=>0,n=>odd(n)?0:1];
 const low=()=>.02,mid=()=>.10;
 export const DECKS=[
- {id:'e',path:of(LE,0),d:.6,h:1.5,rows:38,dp:.79,rise:.325,A:15.7,seat:.46,ld:low},
- {id:'w',path:of(LW,3),d:.6,h:1.5,rows:36,dp:.777,rise:.302,A:15.7,seat:.46,ld:low},
- {id:'s',path:of(LS,1,0),d:.5,h:4.5,rows:25,dp:.79,rise:.348,A:10.99,seat:.46,ld:low},
+ {id:'e',path:of(LE,0),d:.6,h:1.5,rows:38,dp:.79,rise:.325,A:16.37,seat:.46,ld:low},
+ {id:'w',path:of(LW,3),d:.6,h:1.5,rows:36,dp:.777,rise:.302,A:16.6,seat:.46,ld:low},
+ {id:'s',path:of(LS,1,0),d:2.4,h:4.62,rows:23,dp:.785,rise:.372,A:LS.A,seat:.46,ld:low},
  {id:'u',path:of(UE,3),d:.4,h:14.7,rows:29,dp:.777,rise:.396,A:17.4,seat:.46,ld:low},
  {id:'r',path:of(US,3),d:.4,h:14.6,rows:16,dp:.785,rise:.468,A:18.9,seat:.46,ld:low},
  {id:'c',path:of(CB,2),d:.3,h:27.5,rows:8,dp:.88,rise:.50,A:9.6,seat:.53,ld:()=>.34},
@@ -35,7 +35,7 @@ const BX=(z0,z1)=>s=>[Array.from({length:9},(_,i)=>{const z=z0+(z1-z0)*i/8;retur
 for(const[i,y]of[13.0,16.0,19.0].entries())DECKS.push({id:'p'+i,lo:1e-6,path:BX(-31.4,26),d:.5,h:y,rows:2,dp:1.0,rise:.45,A:62,ld:()=>.42});
 /* the wall round the field. At the south it runs along the top of the bank, out of the way */
 const BT=[[-27.6,-62.6],[-24,-67.2],[-18,-71.8],[-9,-75.8],[0,-77.2],[9,-75.8],[18,-71.8],[24,-67.2],[27.6,-62.6]];
-export const RING=s=>{const o=[],L=(x0,z0,x1,z1,nx,nz)=>{const n=Math.max(2,Math.round(Math.hypot(x1-x0,z1-z0)/s));for(let i=0;i<=n;i++)o.push({x:x0+(x1-x0)*i/n,z:z0+(z1-z0)*i/n,nx,nz,fx:nx,fz:nz,s:0,k:0})};L(31.3,61,31.3,-52,1,0);L(33,-53,33.4,-80,1,0);L(33.4,-80,-33.4,-80,0,-1);L(-33.4,-80,-33,-53,-1,0);L(-31.3,-52,-31.3,61,-1,0);L(-31.3,61,31.3,61,0,1);o.push({...o[0]});return o};export const sAt=p=>p.s;
+export const RING=s=>{const o=[],L=(x0,z0,x1,z1,nx,nz)=>{const n=Math.max(2,Math.round(Math.hypot(x1-x0,z1-z0)/s));for(let i=0;i<=n;i++)o.push({x:x0+(x1-x0)*i/n,z:z0+(z1-z0)*i/n,nx,nz,fx:nx,fz:nz,s:0,k:0})};L(31.3,61,31.3,-49.6,1,0);L(38,-50.2,38,-80,1,0);L(38,-80,-38,-80,0,-1);L(-38,-80,-38,-50.2,-1,0);L(-31.3,-49.6,-31.3,61,-1,0);L(-31.3,61,31.3,61,0,1);o.push({...o[0]});return o};export const sAt=p=>p.s;
 /* the home emblem: three slabs of rock standing in front of a low sun */
 export function emblem(g,x,y,r,a,b){g.save();g.translate(x,y);const slab=(p,c,k=0)=>{g.fillStyle=c;g.strokeStyle=c;g.lineWidth=k*r;g.lineJoin='round';g.beginPath();p.forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](u*r,v*r));g.closePath();g.fill();if(k)g.stroke()};
   const S=[[[-.96,.60],[-.42,-.52],[-.30,-.40],[-.38,.60]],[[-.32,.60],[.10,-.94],[.27,-.76],[.26,.60]],[[.32,.60],[.60,-.34],[.74,-.22],[.98,.60]]];
@@ -82,6 +82,7 @@ export function build(c){const{S,add,sweep:sweep0,led,q,tx,U,VN,conc,canvas,amb,
   // the stands are listed clockwise and surfaces want them the other way round, or they are lit from behind
   const back_=new Set(),sweep=(p,...a)=>sweep0(back_.has(p)?[...p].reverse():p,...a);
   const E=LE(3.4),W=LW(3.4),So=LS(2.4),Ue=UE(3.2),Us=US(2.6),Cb=CB(4),Ne=NE(2.2);for(const p of[E,W,Ue,Us,Cb,Ne])back_.add(p);const [ed,eh]=end(K.e),[wd,wh]=end(K.w),[sd,sh_]=end(K.s),[ud,uh]=end(K.u),[rd,rh]=end(K.r),[cd,ch]=end(K.c),[nd,nh]=end(K.n);
+  const wh_=(k,s)=>s<0?eh:wh;
   /* ---- the bowl: a tan walk along the front row, then up, then the wide concourse between the two rings with its gold wall */
   add(sweep(E,[[-1.35,1.1],[.7,1.12],[.7,1.5]]),walk);add(sweep(W,[[-.8,1.1],[.7,1.12],[.7,1.5]]),walk);
   add(sweep(E,[[ed+.3,eh-.25],[ed+.3,eh+.5],[ed+.55,eh+.5],[ed+.55,eh-.2],[ed+7.4,eh-.2]]),walk);add(sweep(W,[[wd+.3,wh-.25],[wd+.3,wh+.45],[wd+.55,wh+.45],[wd+.55,wh-.25],[wd+8,wh-.25]]),walk);add(sweep(So,[[sd+.3,sh_-.25],[sd+.3,sh_+.5],[sd+.55,sh_+.5],[sd+.55,sh_-.2],[sd+7,sh_-.2]]),walk);
@@ -94,12 +95,14 @@ export function build(c){const{S,add,sweep:sweep0,led,q,tx,U,VN,conc,canvas,amb,
    for(let i=0;i<M;i++)for(let j=0;j<Q;j++){const a=i*(Q+1)+j;I.push(a,a+Q+1,a+1,a+1,a+Q+1,a+Q+2)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));g.setIndex(I);g.computeVertexNormals();
    const t=canvas(q.clear?4096:2048,q.clear?512:256,(g,w,h)=>{g.fillStyle='#050506';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.font=`800 ${h*.60}px "Saira Condensed","Arial Narrow",Arial`;g.lineJoin='round';const N=VN.NAME.split(''),sp=.545/(N.length-1)*8/8;N.forEach((c,i)=>{const x=w*(.5+(i-(N.length-1)/2)*sp);g.save();g.translate(x,h*.47);g.scale(1.42*w/h/14.2,1);g.lineWidth=h*.055;g.strokeStyle='#f3f1ea';g.strokeText(c,0,0);g.lineWidth=h*.022;g.strokeStyle='#050506';g.strokeText(c,0,0);g.fillStyle=GO;g.fillText(c,0,0);g.restore()})});t.anisotropy=8;
    const m=new T.MeshStandardNodeMaterial({side:T.DoubleSide}),x=texture(t,vec2(uv().x.oneMinus(),uv().y)).rgb;m.colorNode=x.mul(texture(tx.noise,uv().mul(vec2(9,2))).r.mul(.3).add(.78)).mul(.80);m.roughnessNode=float(.95);amb(m);add(g,m);
-   const R=[];const N2=54;for(let i=0;i<=N2;i++){const u=i/N2,b=cr(Tp,u);R.push([b[0],b[1],5.0,3.6])}sheet(R,blk);sheet(R.map(([x,z])=>[x*1.012,z*1.006,5.05,4.86]),pale);
-   // the black returns where the side stands stop and the bank begins
-   for(const s of[1,-1]){const k=s<0?K.e:K.w,p=s<0?E[E.length-1]:W[0],L=[];for(let i=0;i<=8;i++){const d=i/8*(k.rows*k.dp+1);L.push([...pt(p,d),k.h+d*k.rise/k.dp+.55,0])}sheet(L,blk);const p2=s<0?So[So.length-1]:So[0],q_=Math.abs(p2.x-p.x)<9?p2:(s<0?So[0]:So[So.length-1]),L2=[];for(let i=0;i<=8;i++){const d=i/8*(K.s.rows*K.s.dp+1);L2.push([...pt(q_,d),K.s.h+d*K.s.rise/K.s.dp+.6,0])}sheet(L2,blk);
-    // the wedge between the two stands: a black ramp from one up to the other, closed at the front down to the grass
-    const G_=new T.BufferGeometry(),P_=[],V_=[],I_=[];for(let i=0;i<=12;i++){const d=i/12*(K.s.rows*K.s.dp+8.6),A=pt(p,d-.2),B=pt(q_,d-.2),f=Math.min(d,K.s.rows*K.s.dp+.6);P_.push(A[0],Math.min(k.h+d*k.rise/k.dp,13.6)+.12,A[1],B[0],K.s.h+f*K.s.rise/K.s.dp+.12,B[1]);V_.push(0,d,3,d);if(i){const e=i*2;I_.push(e-2,e-1,e,e,e-1,e+1)}}G_.setAttribute('position',new T.Float32BufferAttribute(P_,3));G_.setAttribute('uv',new T.Float32BufferAttribute(V_,2));G_.setIndex(I_);G_.computeVertexNormals();add(G_,dk);
-    const A0=pt(p,-.2),B0=pt(q_,-.2);sheet([[A0[0],A0[1]+s*0,2.3,0],[B0[0],B0[1],5.2,0]],blk);const Z=[];for(const w of So)if(w.x*s>0&&w.z>-66)Z.push([...pt(w,-.35),5.1,0]);sheet(Z,blk)}}
+   const R=[];const N2=54;for(let i=0;i<=N2;i++){const u=i/N2,b=cr(Tp,u);R.push([b[0],b[1],5.0,3.6])}sheet(R,blk);
+   // a tan walk in front of the first row, behind a low black rail
+   add(sweep(So,[[-.3,4.55],[2.5,4.55]]),walk);add(sweep(So,[[-.3,3.6],[-.3,5.25]]),blk);add(sweep(So,[[-.3,5.25],[-.12,5.25],[-.12,4.5]]),pale);
+   // where the south meets the side stands there is one aisle and no gap. The south is a step higher, so its edge is a low concrete wall that runs out as the rows climb
+   const stp=conc([.36,.32,.265]);for(const s of[1,-1]){const k=s<0?K.e:K.w,p=s<0?E[E.length-1]:W[0],q_=(So[0].x>0)===(s>0)?So[0]:So[So.length-1],eK=k.rows*k.dp,eS=K.s.d+K.s.rows*K.s.dp,P_=[],V_=[],I_=[],L=[],N=40;
+     for(let i=0;i<=N;i++){const t=i/N*1.26,A=pt(p,t<1?t*(eK+k.d):eK+k.d+(t-1)*28),B=pt(q_,t<1?t*eS:eS+(t-1)*24),hA=Math.min(wh_(k,s)-.15,k.h+Math.max(0,t*(eK+k.d)-k.d)*k.rise/k.dp),dS=t*eS,hB=Math.min(sh_-.15,dS<K.s.d?4.55:K.s.h+(dS-K.s.d)*K.s.rise/K.s.dp);P_.push(A[0],hA+.04,A[1]+.25,B[0],hA+.04,B[1]-.1);V_.push(0,t*28,1.2,t*28);L.push([B[0],B[1]+.06,Math.max(hA,hB)+.16,Math.min(hA,hB)-.8]);if(i){const e=i*2;I_.push(e-2,e-1,e,e,e-1,e+1)}}
+     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P_,3));g.setAttribute('uv',new T.Float32BufferAttribute(V_,2));g.setIndex(I_);g.computeVertexNormals();if(g.attributes.normal.getY(0)<0){for(let i=0;i<I_.length;i+=3)[I_[i],I_[i+1]]=[I_[i+1],I_[i]];g.setIndex(I_);g.computeVertexNormals()}add(g,stp);sheet(L,walk);
+     const A0=pt(p,-.2);sheet([[A0[0],A0[1],2.3,0],[q_.x-q_.nx*.35,q_.z,5.25,0]],blk);const Z=[];for(const w of So)if(w.x*s>0&&w.z>-66)Z.push([...pt(w,-.32),5.2,0]);sheet(Z,blk)}}
   for(const[p,k]of[[E[0],K.e],[W[W.length-1],K.w]]){const L=[];for(let i=0;i<=8;i++){const d=i/8*(k.rows*k.dp+1);L.push([...pt(p,d),k.h+d*k.rise/k.dp+.6,0])}sheet(L,pale)}
   /* ---- the second ring: a black parapet round the rim carrying the long ribbon of lights */
   const rib=led([VN.NAME+' FIELD','BLACK AND GOLD','MILE HIGH AND LOUD','THIRD DOWN','DEFENSE'],['#ffe7a8','#cfb87c'],-96,1.05);
@@ -163,7 +166,7 @@ export const OPT={ais:[.25,.225,.185],emK:15.5,emRot:0,em:[[.62,.46,.20],[.010,.
  apron:{e:29.4,w:29.4,n:-90,s:90,c:[.022,.078,.030]},
  band:{x:[31,62],z:[28,60],y:14,s:[31.5,42.9],rows:20,row0:2,sou:17.5,coat:[.050,.050,.054],sash:[.84,.60,.22],sw:.95,hat:[.050,.050,.054],plume:[.90,.66,.26]},
  towel:[[.95,.68,.24],[.90,.89,.86]],flags:[[.030,.030,.034],[.80,.58,.22]],post:0xf4f4f0,postH:11.4,pads:[.016,.016,.018],ribbon:['#0b0b0c',GO],conf:[[.95,.68,.22],[.95,.95,.93],[.10,.10,.11]],
- wallH:1.15,wallMat:({wall,y,n})=>{wall.colorNode=mix(vec3(.020,.020,.022),vec3(.50,.44,.34),step(1.05,y)).mul(n.mul(.35).add(.8));wall.roughnessNode=float(.6)},wallGap:({p})=>p.z.greaterThan(-52.4).and(p.z.lessThan(60.6)),
+ wallH:1.15,wallMat:({wall,y,n})=>{wall.colorNode=mix(vec3(.020,.020,.022),vec3(.50,.44,.34),step(1.05,y)).mul(n.mul(.35).add(.8));wall.roughnessNode=float(.6)},wallGap:({p})=>p.z.greaterThan(-50.1).and(p.z.lessThan(60.6)),
  lights:[{x:79.5,y:55.8,z:45.3,w:6.8,h:10.4,base:0,pole:1,aim:[0,0,14]},{x:80.5,y:53.7,z:-65.6,w:6.8,h:10.4,base:0,pole:1,aim:[0,0,-18]},{x:-103,y:50,z:37,w:17,h:2.8,base:42,bare:1,aim:[0,0,12]},{x:-103,y:50,z:-37,w:17,h:2.8,base:42,bare:1,aim:[0,0,-12]}],glow:[38,32],
  boards:()=>[[35.5,12.1,0,28.2,-115.7,0,20,-1]],
  flagAt:i=>{const f=[];for(const n of[-4.2,-3.5,-2.8,-2.1,2.1,2.8,3.5,4.2]){const p=US.at(n*12.4),[x,z]=pt(p,i.rd+.9);f.push([x,i.rh+1.3,z])}return f},
