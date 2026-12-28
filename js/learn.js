@@ -1,5 +1,6 @@
 // The first lesson: read the defense, then throw. Three looks with help, then two on your own. Every snap is the real game, slowed down at the moment that matters.
-const KEY='rtd-learn';export const learned=()=>{try{return localStorage.getItem(KEY)!=null}catch(e){return true}},mark=v=>{try{localStorage.setItem(KEY,v)}catch(e){}};
+// it comes up by itself once, ever: it counts as seen the moment it is on the screen, even if the game is closed half way
+const KEY='rtd-learn';let seen=false;export const learned=()=>{if(seen)return true;try{return localStorage.getItem(KEY)!=null}catch(e){return true}},mark=v=>{seen=true;try{localStorage.setItem(KEY,v)}catch(e){}};
 /* cov: what they play. play: ours, picked by running every play against every defense. want: the men the read should lead to (null: whoever is open) */
 const TEACH=[
  {k:'blitz',cov:'c0',play:5,want:[0,1,2,3],t:'Nobody is deep',s:'Look behind the front line. No safety back there, and extra men creeping up. That is a blitz. They will get to you fast, so throw right away.',go:'Now. Tap the lit man',ok:'They sent six and left everyone alone in single coverage. Quick throws beat a blitz.'},
@@ -32,7 +33,7 @@ export function make(H){const{S,V,$}=H,root=$('les'),svg=$('lsv');let st='',i=0,
       const h=pinned();if(h!==L.h_){L.h_=h;svg.innerHTML=h}},
     ev(e){if(e==='throw'&&S.P.ball){const r=S.P.ball.r;thr={r,o:Math.max(gap(r),gap(r,.35))};tgt=null;line('Ball is out')}},
     tap(){if(st==='look'||st==='told')snap();else if(st==='end')act('next')},
-    start(f){cb=f;i=0;score=0;const pick=(k,n)=>{const a=QUIZ.filter(q=>q.k===k);return a[Math.random()*a.length|0]},ks=['blitz','man','zone'].sort(()=>Math.random()-.5);quiz=[pick(ks[0]),pick(ks[1])];root.hidden=false;svg.removeAttribute('hidden');document.body.classList.add('les');stage();H.view(true);root.className='wd';st='hello';svg.innerHTML='';H.zones(false);card('Learn to read a defense','They tell you where to throw before the snap. Five plays, about two minutes.',[['begin','Start',1],['skip','Skip']],false)}};
+    start(f){mark('seen');cb=f;i=0;score=0;const pick=(k,n)=>{const a=QUIZ.filter(q=>q.k===k);return a[Math.random()*a.length|0]},ks=['blitz','man','zone'].sort(()=>Math.random()-.5);quiz=[pick(ks[0]),pick(ks[1])];root.hidden=false;svg.removeAttribute('hidden');document.body.classList.add('les');stage();H.view(true);root.className='wd';st='hello';svg.innerHTML='';H.zones(false);card('Learn to read a defense','They tell you where to throw before the snap. Five plays, about two minutes.',[['begin','Start',1],['skip','Skip']],false)}};
   function act(a){if(a==='skip'){out('skip')}else if(a==='begin'||a==='again')stage();else if(a==='snap')snap();else if(a==='next'){if(++i<all().length)stage();else end()}else if(a==='redo'){L.start(cb);stage()}else if(a==='out')out('done');else if(a.startsWith('a:')){const g=a.slice(2),q=cur(),y=g===q.k;st='told';card(y?NAME[q.k]+'. Yes':'It is '+NAME[q.k].toLowerCase(),WHY[q.k]+' '+DO[q.k],[['snap','Snap the ball',1]])}}
   function out(v){st='';root.className='';mark(v);root.hidden=true;svg.setAttribute('hidden','');root.innerHTML=svg.innerHTML='';document.body.classList.remove('les');H.zones(false);H.leave(cb)}
   root.addEventListener('pointerdown',e=>e.stopPropagation());root.addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(b.dataset.l)});
