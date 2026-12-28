@@ -1,6 +1,6 @@
 // Everyone who is not playing: both teams, coaches, medics, security, photographers, television crews and guests.
 // Twelve scanned people and the players' own bodies, posed once, dressed differently and merged into a few large meshes so a phone can draw hundreds of them.
-import {VN,sq} from './venue.js';
+import {VN,US,sq} from './venue.js';
 // people behind the end lines keep inside the wall, wherever this stadium has it
 const zin=(z,e)=>{const h=VN.hz?.[e>0?1:0];return !h||h>61.4||z<55.6?z:55.6+(z-55.6)*(h-55.6)/(61.4-55.6)};
 import * as T from 'three/webgpu';
@@ -86,7 +86,7 @@ export class Sideline{
   /* ---- who stands where. Metres on the stadium's axes: x across, z along ---- */
   place(){const taken=[],free=(x,z,r)=>{for(const p of taken)if(Math.hypot(p[0]-x,p[1]-z)<r)return false;taken.push([x,z]);return true},
       spot=(x0,x1,z0,z1,r=.62)=>{for(let i=0;i<40;i++){const x=sq(rn(x1,x0)),z=rn(z1,z0);if(free(x,z,r))return[x,z]}return null},
-      RED=VN.bench,NAVY=VN.opp?.bench||[.44,.095,.008],WHT=[.62,.62,.61],BLK=[.022,.022,.025],GRY=[.20,.20,.21],SKY=[.30,.29,.27],HI=[.50,.56,.03],ORG=[.58,.15,.015],GRN=[.085,.30,.045],BLU=[.03,.12,.42],KHK=[.34,.27,.17];
+      RED=US.bench,NAVY=US.opp?.bench||[.44,.095,.008],WHT=[.62,.62,.61],BLK=[.022,.022,.025],GRY=[.20,.20,.21],SKY=[.30,.29,.27],HI=[.50,.56,.03],ORG=[.58,.15,.015],GRN=[.085,.30,.045],BLU=[.03,.12,.42],KHK=[.34,.27,.17];
     for(const s of[-1,1])for(const z of[-18,20])for(let a=-1;a<=1;a+=.5)taken.push([s*(sq(30.2)>29?30.2:27.9),z+a]);
     for(const s of[-1,1]){const home=s<0,tm=home?'off':'def',kd=home?1:2,C=home?[RED,WHT,BLK,RED]:[NAVY,WHT,SKY,NAVY],X=home?.75:0,fc=-s*Math.PI/2,face=(j=.5)=>fc+(rn()-.5)*2*j;
       const N=(n,f)=>{for(let i=0;i<n;i++)f(i)},P=(x0,x1,z0,z1,r)=>{const p=spot(x0+X*(x0<30?1:0),x1,z0,z1,r);return p&&[s*p[0],p[1]]};

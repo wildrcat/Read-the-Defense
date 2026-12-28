@@ -72,7 +72,10 @@ function game(c,o,wk,kind){const S_=SCHOOLS[c.sch],b=TEAM[o],tm={};for(const k i
   const lv=c.yr*1.9+wk*.35+(S_.pr-1)*.45+(kind==='title'?2.2:kind==='semi'?1.4:kind==='rival'?.6:0);
   return{o,wk:wk+1,kind,tm,lv:+lv.toFixed(2),home:kind==='title'?1:kind==='semi'?(c.w>=5?1:0):(wk+c.yr)%2?0:1,wx:pick(WX[Math.min(wk,7)]),r:null}}
 export function newSeason(c){const riv=SCHOOLS[c.sch].rival,L=OPP.filter(o=>o!==riv).map(o=>[strong(TEAM[o])+Math.random()*7,o]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),n=Math.min(4,c.yr),o=[0,1,2,3,4].map(i=>L[Math.min(L.length-1,Math.round(i*1.3)+Math.min(n,2))]),S=[...new Set(o)];for(const q of L)if(S.length<5&&!S.includes(q))S.push(q);
-  Object.assign(c,{wk:0,w:0,l:0,sn:zero(),phase:'week',mod:{}});c.sched=S.slice(0,5).map((q,i)=>game(c,q,i,'reg'));c.sched.push(game(c,riv,5,'rival'));ready(c)}
+  Object.assign(c,{wk:0,w:0,l:0,sn:zero(),phase:'week',mod:{}});c.sched=S.slice(0,5).map((q,i)=>game(c,q,i,'reg'));c.sched.push(game(c,riv,5,'rival'));roads(c);ready(c)}
+/* road games are at the other five schools, in their stadiums. Everybody else, your rival included, comes to you. How strong the team is stays as close as it can to who was on the list */
+export function roads(c){const seen=new Set(c.sched.map(g=>g.at).filter(Boolean));for(const g of c.sched){if(g.r||g.at||g.home||c.live&&g===c.sched[c.wk])continue;if(g.kind==='rival'||g.kind==='title'){g.home=1;continue}
+  const L=Object.keys(SCHOOLS).filter(k=>k!==c.sch&&!seen.has(k)).sort((a,b)=>Math.abs(strong(TEAM[SCHOOLS[a].n])-strong(TEAM[g.o]))-Math.abs(strong(TEAM[SCHOOLS[b].n])-strong(TEAM[g.o])));let z=c.yr*7+(g.wk||0)*13;for(const q of c.id)z=(z*31+q.charCodeAt(0))>>>0;const k=L[z%Math.min(2,L.length)];if(!k){g.home=1;continue}seen.add(k);g.at=k;g.o=SCHOOLS[k].n;g.tm={...TEAM[g.o]};if(k==='bayou'&&g.wx==='day')g.wx='clear'}return c}
 const zero=()=>({att:0,cmp:0,yds:0,td:0,int:0,rush:0,my:0,g:0,goals:0,rtd:0});
 function ready(c){const g=c.sched[c.wk];if(!g)return;if(!g.goals)g.goals=goalsFor(c,g);story(c)}
 export function create({name,sch,style,tough,ql}){const c={v:1,id:Date.now().toString(36),name:(name||'').trim().slice(0,14)||'Rookie',sch,style,tough,ql,yr:0,trust:SCHOOLS[sch].trust,book:40,xp:0,picks:0,np:0,sk:{...STYLES[style].sk},tr:[],star:1,log:[],tot:zero(),best:{},tro:[],used:[],from:sch,wins:0,losses:0,rw:0,done:false,news:'',live:null};
@@ -86,7 +89,7 @@ export const gameName=(c,g)=>g.kind==='title'?'National title game':g.kind==='se
 export function spec(c,short){const g=cur(c),m=c.mod||{},tm={...g.tm};for(const k of['rush','cov','run','tack','off'])if(m[k])tm[k]=clamp(tm[k]+m[k],1,5);let st=g.st?{...g.st}:null,goals=[...g.goals,...(m.goal?[m.goal]:[])];
   if(c.trust<20&&!st&&!short)st={q:3,us:pick([0,3,3,7]),them:pick([10,10,13,14]),yl:25,bench:1};
   if(short){const e=(c.sk.arm+c.sk.acc+c.sk.poise+c.sk.speed)/20*3+(c.trust-40)*.02-(strong(tm)-15)*.22-g.lv*.12,d=clamp(Math.round(e*2-1.5+rnd(-7,7)),-9,6),b=pick([7,10,13,14,17,20]);let us=b+Math.max(0,d),th=b+Math.max(0,-d);const fix=v=>[1,2,4,5,8,11].includes(v)?v+({1:2,2:1,4:3,5:2,8:2,11:2})[v]:v;st={q:4,us:fix(us),them:fix(th),yl:pick([25,30,35,42]),short:1};goals=[]}
-  return{opp:g.o,wk:g.wk,lv:Math.max(0,g.lv+(m.lv||0)),tm,home:g.home,wx:g.wx,kind:g.kind,start:st,goals,short:!!short,ql:c.ql,tough:c.tough,me:meNow(c),book:c.book}}
+  return{opp:g.o,wk:g.wk,lv:Math.max(0,g.lv+(m.lv||0)),tm,home:g.home,at:g.at||null,wx:g.wx,kind:g.kind,start:st,goals,short:!!short,ql:c.ql,tough:c.tough,me:meNow(c),book:c.book}}
 export const NEEDXP=170;
 /* the game is over: what it was worth */
 export function finish(c,sp,s){const g=cur(c),win=s.us>s.them,L=[],rt=rating(s),big=g.kind!=='reg',h=sp.short?.5:1,m=c.mod||{};s.win=win;let xp=0,tr=0;const add=(t,x,q)=>{x=Math.round(x*h);q=Math.round(q*h);xp+=x;tr+=q;L.push({t,x,q})};
@@ -99,7 +102,7 @@ export function finish(c,sp,s){const g=cur(c),win=s.us>s.them,L=[],rt=rating(s),
   const at=`${SCHOOLS[c.sch].n} ${win?'over':'against'} ${g.o}, ${YEARS[c.yr].toLowerCase()} year`,B=(k,v,x)=>{if(v>0&&(!c.best[k]||v>c.best[k].v))c.best[k]={v,x:at+(x||'')}};B('yds',s.yds);B('td',s.td+s.rtd);if(s.att>=8)B('rt',Math.round(rt));B('long',s.long);B('my',s.my);
   const out={win,L,goals,got,xp,xp0:x0,trust0:t0,trust:c.trust,plays:between(b0,c.book),rt,s:{us:s.us,them:s.them,att:s.att,cmp:s.cmp,yds:s.yds,td:s.td,int:s.int},o:g.o,kind:g.kind,title:gameName(c,g)};
   c.news=headline(c,g,s,win,rt);c.lastR={win,rt,int:s.int,o:g.o,close:Math.abs(s.us-s.them)<=4,yds:s.yds,late:sp.short};c.mod={};c.live=null;c.wk++;
-  if(g.kind==='title'){c.end=win?'champ':'final';season(c)}else if(g.kind==='semi'){if(win)c.sched.push(playoff(c,'title'));else{c.end='semi';season(c)}}else if(c.wk>=WKS){if(c.w>=4)c.sched.push(playoff(c,'semi'));else{c.end='out';season(c)}}
+  if(g.kind==='title'){c.end=win?'champ':'final';season(c)}else if(g.kind==='semi'){if(win)c.sched.push(playoff(c,'title'));else{c.end='semi';season(c)}}else if(c.wk>=WKS){if(c.w>=4){c.sched.push(playoff(c,'semi'));for(const g of c.sched)if(g.r)delete g.at;roads(c)}else{c.end='out';season(c)}}
   if(c.phase==='week')ready(c);out.over=c.phase!=='week';return out}
 function playoff(c,k){const used=c.sched.map(g=>g.o),L=OPP.filter(o=>!used.includes(o)||k==='title').filter(o=>o!==used[used.length-1]).sort((a,b)=>strong(TEAM[b])-strong(TEAM[a]));const g=game(c,L[Math.random()*Math.min(3,L.length)|0],k==='title'?7:6,k);if(k==='title')g.wx=pick(['gold','clear','day']);return g}
 const T_=(c,n)=>c.tro.push({n,y:c.yr,s:SCHOOLS[c.sch].n});
@@ -164,7 +167,7 @@ function headline(c,g,s,win,rt){const n=c.name,S_=SCHOOLS[c.sch].n,d=Math.abs(s.
 
 /* ---- saving. Three careers, kept on this device, and a code that carries one anywhere */
 const KEY=i=>'rtd-career-'+i;
-export const load=i=>{try{const c=JSON.parse(localStorage.getItem(KEY(i))||'null');return ok(c)?c:null}catch(e){return null}};
+export const load=i=>{try{const c=JSON.parse(localStorage.getItem(KEY(i))||'null');return ok(c)?roads(c):null}catch(e){return null}};
 export const save=(i,c)=>{try{localStorage.setItem(KEY(i),JSON.stringify(c));return true}catch(e){return false}};
 export const wipe=i=>{try{localStorage.removeItem(KEY(i))}catch(e){}};
 export const hall=()=>{try{const h=JSON.parse(localStorage.getItem('rtd-hall')||'[]');return Array.isArray(h)?h:[]}catch(e){return[]}};
@@ -174,4 +177,4 @@ const pipe=async(b,S_)=>new Uint8Array(await new Response(new Blob([b]).stream()
 // what has already been played does not need its goals or the other team's strengths again
 export const slim=c=>({...c,live:null,sched:c.sched.map(g=>g.r?{o:g.o,wk:g.wk,kind:g.kind,home:g.home,wx:g.wx,lv:g.lv,r:g.r}:g)});
 export async function toCode(c){const t=new TextEncoder().encode(JSON.stringify(slim(c)));let b=t,p='RTDA';if(typeof CompressionStream!=='undefined'){b=await pipe(t,new CompressionStream('gzip'));p='RTDZ'}let s='';for(const x of b)s+=String.fromCharCode(x);return p+btoa(s).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
-export async function fromCode(t){t=String(t).replace(/\s+/g,'');const p=t.slice(0,4);if(p!=='RTDA'&&p!=='RTDZ'||t.length>40000)return null;try{const s=atob(t.slice(4).replaceAll('-','+').replaceAll('_','/'));let b=Uint8Array.from(s,q=>q.charCodeAt(0));if(p==='RTDZ')b=await pipe(b,new DecompressionStream('gzip'));const c=JSON.parse(new TextDecoder().decode(b));return ok(c)?c:null}catch(e){return null}}
+export async function fromCode(t){t=String(t).replace(/\s+/g,'');const p=t.slice(0,4);if(p!=='RTDA'&&p!=='RTDZ'||t.length>40000)return null;try{const s=atob(t.slice(4).replaceAll('-','+').replaceAll('_','/'));let b=Uint8Array.from(s,q=>q.charCodeAt(0));if(p==='RTDZ')b=await pipe(b,new DecompressionStream('gzip'));const c=JSON.parse(new TextDecoder().decode(b));return ok(c)?roads(c):null}catch(e){return null}}

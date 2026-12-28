@@ -16,5 +16,8 @@ let id='summit';try{id=localStorage.getItem('rtd-venue')||id}catch(e){}if(typeof
 /* the title game is played in the dome, but in your own colours: the building, the paint and the crowd on one side all turn to the school you play for */
 const hs=typeof window!=='undefined'&&id==='frontier'&&VENUES[window.__host]||null;
 export const VN=hs?{...VENUES.frontier,host:hs.id,off:hs.off,paint:hs.paint,num:hs.num,bench:hs.bench,css:hs.css,css2:hs.css2,hud:hs.hud,name:hs.name,NAME:hs.NAME,show:hs.show,away:hs.away||'p_def.webp',opp:hs.opp}:VENUES[id]||VENUES.summit;
+/* a road game is played in the other school's own stadium: the building, the paint, the crowd and the band are theirs. You bring your name, your colors and white shirts */
+const rd=typeof window!=='undefined'&&!hs&&window.__road!==VN.id&&VENUES[window.__road]||null;
+export const US=rd?{road:rd.id,name:rd.name,NAME:rd.NAME,css:rd.css,hud:rd.hud,off:`p_w_${rd.id}.webp`,ink:rd.bench,num:{bayou:[.80,.47,.02],flatiron:[.42,.31,.12]}[rd.id]||[.50,.49,.47],bench:rd.bench,away:VN.off,opp:{css:VN.css,grad:VN.hud,num:[.82,.81,.78],line:VN.num,bench:VN.bench}}:VN;
 /* half the width from wall to wall. Prairie's stands sit four and a half metres closer, so its sidelines are packed tighter: sq moves anything beyond the white border in to fit */
 export const HX=VN.hx,sq=HX>33?x=>x:x=>{const a=Math.abs(x);return a>26.6?Math.sign(x)*(26.6+(a-26.6)*.47):x};

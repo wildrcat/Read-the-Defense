@@ -50,7 +50,7 @@ export const cadStop=()=>{kill(cad,.04);cad=null};
 export const one=(n,g=1,o={})=>{if(on&&J[n])return clip(n,{g,...o})};
 /* home or road */
 export const setAway=v=>{away=v;A.setAway(v)};export const isAway=()=>away;
-export const opp=n=>'o'+Math.max(0,OPP.indexOf(n));
+export const opp=n=>'o'+OPP.indexOf(n);
 export const pick=a=>a[Math.random()*a.length|0];
 // down and distance, the way it is read out
 export const dn=G=>G.down<2?null:'d'+G.down+'_'+(G.yl+G.togo>=100?'g':Math.min(25,Math.max(1,Math.round(G.togo))));
