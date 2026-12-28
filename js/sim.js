@@ -31,12 +31,13 @@ const RT={
  drag:[[-3,2.4],[-32,5.4]],under:[[-3,2],[-32,4.4]],over:[[-2.6,4],[-32,6.6]],cross:[[-1.5,7.5],[-28,18.5]],deep:[[-1,13],[-30,21]],
  stick:[[0,5.8],[1.3,5.6],'s'],sit:[[-1,5.4],[-2.2,5.2],'s'],spot:[[-3.6,4.6],[-6.4,5.8],'s'],hook:[[-1.5,9],[-2.6,8.2],'s'],
  flat:[[3,1.4],[14,4]],arrow:[[6,2],[15,3.4]],whip:[[-3,3.6],[-3.4,4.4],[8,5.4]],wheel:[[5,1],[9,6],[10.5,36]],
+ nod:[[0,5.6],[1.4,6.2],[.6,10],[-1,38]],glance:[[0,6],[-7,19]],tunnel:[[.5,1.3],[-4,-.9],[-7.5,-.5]],leak:[[-1,.2],[-10,1.6],[-24,14],[-27,30]],bootx:[[-3,5],[-29,9.5]],
  bubble:[[1.2,-1.3],[7,-1],[12,3]],stalk:[[0,1.8],[0,2.2],'s'],
  // he reads it himself: sits down in the window against zone, breaks away from his man against man
  choice:[[0,5.8],[1.1,5.6],'s'],option:[[0,6.4],[-.6,6],'s']};
 const MANS={choice:[[0,5.6],[9,7]],option:[[0,6.2],[-13,8.4]],stick:[[0,5.6],[8,6.4]],spot:[[-3.6,4.6],[-14,7]],hitch:[[0,5.6],[-7,10]]};
 // the back, from beside the quarterback. Positive is the strong side
-const BK={swing:[[7,-2.6],[17,1.2]],wing:[[-6,-3.4],[-17,.6]],check:[[1,1],[0,4.6],'s'],flat:[[8,-.6],[21,3.2]],wflat:[[-5,-1],[-19,3]],angle:[[7.4,.4],[-7,9.6]],wheel:[[13,-1],[19,7],[20.4,38]],over:[[0,1],[-3,6.2],'s'],leak:[[-1,1.6],[-9,5.4]]};
+const BK={swing:[[7,-2.6],[17,1.2]],wing:[[-6,-3.4],[-17,.6]],check:[[1,1],[0,4.6],'s'],flat:[[8,-.6],[21,3.2]],wflat:[[-5,-1],[-19,3]],angle:[[7.4,.4],[-7,9.6]],wheel:[[13,-1],[19,7],[20.4,38]],over:[[0,1],[-3,6.2],'s'],leak:[[-1,1.6],[-9,5.4]],pa:[[0,-4.2],[-4,-1.4],[-6.4,1.6],'s'],pas:[[-.4,-4.2],[-7,-1.6],[-18,2.6]]};
 const FM={ // X, slot, tight end, Z, and the back when he is split out
  doubles:[-18,-9,6.4,18],trips:[-18,11.6,6.4,18],bunch:[-18,10.2,8.4,12],stack:[-16.4,-14.4,6.4,18],tight:[-11,-7.4,6.2,11],empty:[-18,-9.6,6.4,18,12.2],slot:[-18,-10.5,-6.2,18]};
 const PB=(n,f,r,b,d,read)=>({n,f,r,b,d,read});
@@ -93,7 +94,22 @@ PB('Empty verticals','empty',['go','seam','option','go','seam'],'2',3,'Four up, 
 PB('Back wheel','trips',['dig','drag','cross','post','wheel'],'34',3,'Everything drags across. The back sneaks up the sideline behind it.'),
 PB('Fade','doubles',['fade','slant','arrow','fade','check'],'2',0,'One on one outside. Put it where only he can get it.'),
 PB('Pick flat','bunch',['slant','sit','arrow','slant','wing'],'3',0,'Tight end leaks out behind two bodies. Quick.'),
-PB('Back corner','trips',['fade','corner7','drag','stop','wing'],'2',0,'High to low in the corner of the end zone.')];
+PB('Back corner','trips',['fade','corner7','drag','stop','wing'],'2',0,'High to low in the corner of the end zone.'),
+PB('Play action post','doubles',['post','drag','drag','dig','pa'],'24',3,'Fake the run and the safety steps up. The post goes in behind him.'),
+PB('Play action crossers','doubles',['go','deep','cross','back','pa'],'23b',2,'Linebackers bite on the fake. Both crossers come open over their heads.'),
+PB('Play action boot','doubles',['post','bootx','flat','corner','pas'],'23b',2,'The run fake pulls them one way. Work the crossers coming the other way.'),
+PB('Play action glance','trips',['glance','stalk','stalk','hitch','pa'],'23mb',1,'Hold the linebackers with the fake and throw the glance right behind them.'),
+PB('Play action leak','tight',['deep','go','leak','post','pa'],'24',3,'The tight end blocks, then sneaks all the way across the field. Be patient.'),
+PB('Play action seam','slot',['back','seam','flat','go','pa'],'4b',2,'The linebackers step up and the seam is empty behind them.'),
+PB('Tunnel screen','trips',['go','stalk','stalk','tunnel','wing'],'m',1,'He comes back inside behind two blockers. Throw it right away.'),
+PB('Stick nod','trips',['slant','qout','nod','go','wing'],'2m',3,'It looks like stick. When the linebacker sits on it, he is gone up the seam.'),
+PB('Ohio','slot',['hitch','seam','out','go','check'],'4',2,'Go route clears the corner out. The out comes open underneath it.'),
+PB('Dragon','trips',['slant','spot','flat','slant','wing'],'m',1,'Slant and flat on one side, a quick snag inside. Throw off the flat defender.'),
+PB('Arches','slot',['curl','under','seam','curl','swing'],'3b',2,'The slot runs under the curl. Take the curl when they chase him.'),
+PB('Cross country','trips',['back','over','dig','post','wing'],'2',3,'Post clears it, the dig behind it, the crosser under both.')];
+// the man each play is built to get open
+[2,0,1,1,0,0,3,2,1,1,1,1,0,2,3,0,1,1,4,1,2,0,1,2,1,0,0,2,0,1,2,1,1,1,1,0,0,1,0,4,2,1,1,3,1,2,1,1,4,0,2,1, 0,2,1,0,2,1,3,2,2,0,0,2].forEach((h,i)=>PLAYS[i].hot=h);
+for(const p of PLAYS)p.pa=p.n.startsWith('Play action');
 const SPD=[7.6,7.2,6.8,7.6,7];
 
 /* Coverages. z = zone landmark [x,y,deep], m = man, b = blitz. x is positive to the strong side */
@@ -164,7 +180,7 @@ export function setPlay(i){const L=PLAYS[i],F=FM[L.f],g=P.sg;P.pi=i;P.name=L.n;P
   P.rec=L.r.map((n,k)=>{const T_=k===4&&!F[4]?BK:RT,b=mk(k,T_[n]),m=T_===RT&&MANS[n]?mk(k,MANS[n]):null;return{i:k,rn:n,...b,ch:m,sp:SPD[k],x:b.pts[0][0],y:b.pts[0][1],vx:0,vy:0,ph:rnd(6)}});
   // near the goal line there is less room, so every route is shortened to fit in front of the end line
   const deep=Math.max(...P.rec.flatMap(q=>q.pts.map(p=>p[1]))),k=Math.min(1,(EL()-1.2)/deep);if(k<1)for(const q of P.rec)for(const w of[q,q.ch])if(w)w.pts=w.pts.map(p=>[p[0],p[1]>0?p[1]*k:p[1]]);
-  P.rec.forEach(runRoute);
+  P.rec.forEach((q,i)=>{runRoute(q);q.m=[90,90,114,90,99][i]});P.pa=!!L.pa;
   // a man in motion. If a defender runs with him it is man coverage, if they only slide over it is zone, unless they are lying
   P.mo=null;if(phys&&Math.random()<.34&&L.f!=='stack'){const c=L.f==='empty'?[1,4]:L.f==='bunch'?[1]:[1,3],r=P.rec[c[Math.random()*c.length|0]],to=r.pts[0][0],s_=Math.sign(to),from=r.i===3?clamp(to+s_*5.5,-24,24):to-s_*(L.f==='trips'?9:-6.5);if(Math.abs(from-to)>3)P.mo={r,from,to,x:from,lie:Math.random()<.15};if(P.mo)r.x=from}}
 function setRoutes(aud){setPlay(choose(aud))}
@@ -193,7 +209,7 @@ export function newPlay(){
   const bz=P.def.filter(d=>d.job==='b');bz.forEach((d,i)=>{if(i===0&&(bz.length>1||d.id==='N')){d.blk=2;d.shed=S0+rnd(1.1,.2)}});
   P.qb={x:0,y:-5,vx:0,vy:0,ix:0,iy:0,moved:false,m:101};P.heat=0;P.scr=false;P.brk=1.9;P.wait=17;
   P.open=P.rec.map(()=>0);
-  mode='pre';on.event('huddle');on.ui()}
+  P.pick=pickOn&&phys;mode='pre';on.event('huddle');on.ui()}
 function placeDef(){const a=align(P.show),b=align(P.cov),J=COV[P.cov].a;
   // underneath zones go to whoever is nearest from left to right, so three receivers to one side do not leave a man running across the field to his spot
   const un=P.def.filter(d=>{d.job=J[d.id];d.mir=null;d.flt=null;d.rbd=0;d.rub=0;return Array.isArray(d.job)&&!d.job[2]&&d.id[0]!=='C'}),L=un.map(d=>d.job).sort((p,q)=>p[0]-q[0]);un.sort((p,q)=>(b[p.id][0]-b[q.id][0])*P.sg).forEach((d,i)=>d.job=L[i]);P.nd=P.def.filter(d=>d.job[2]===1).length;P.isM=mans.has(P.cov.slice(0,2));
@@ -201,7 +217,7 @@ function placeDef(){const a=align(P.show),b=align(P.cov),J=COV[P.cov].a;
   const back=P.rec[4];P.def.filter(d=>d.job==='r').forEach(d=>d.man=back);
   const mm=P.def.filter(d=>d.job==='m').sort((p,q)=>p.bx-q.bx),rr=P.rec.slice(0,4).sort((p,q)=>p.x-q.x);
   mm.forEach((d,i)=>d.man=rr[i])}
-export function snap(){if(mode!=='pre')return;if(phys&&(P.look<P.brk||P.mo&&!P.mo.dn)){P.ask=true;return}if(P.mo)P.mo.r.x=P.mo.to;if(P.isM&&!P.run)for(const r of P.rec)if(r.ch){r.pts=r.ch.pts;r.stop=r.ch.stop;runRoute(r)}P.nb=box();G.tend=(G.tend||0)*.74+(P.run?.26:0);mode='live';P.t=0;on.event('snap');on.ui()}
+export function snap(){if(mode!=='pre')return;if(P.pick){choosePlay(suggest()[0]);return}if(phys&&(P.look<P.brk||P.mo&&!P.mo.dn)){P.ask=true;return}if(P.mo)P.mo.r.x=P.mo.to;if(P.isM&&!P.run)for(const r of P.rec)if(r.ch){r.pts=r.ch.pts;r.stop=r.ch.stop;runRoute(r)}P.nb=box();G.tend=(G.tend||0)*.74+(P.run?.26:0);mode='live';P.t=0;on.event('snap');on.ui()}
 const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()*.9999))*Math.cos(6.2832*Math.random());
 // where the receiver will be when a ball thrown now gets there
 export const lead=(r,touch)=>{const q=P.qb;let T=.5,l;for(let i=0;i<12;i++){l=routeAt(r,P.t+T);T=Math.max(.32,dist(q,l)/(touch?15:l.y>16?20.5:24))}return{x:l.x,y:l.y,T}};
@@ -229,6 +245,7 @@ function moveDef(d,dt){if(d.phys)return;if(reads(d,dt))return;
     if(d.rub>0)d.rub-=dt;else if(now.y<9&&P.t>.5&&!d.rbd)for(const r of R_)if(r!==now&&Math.hypot(r.x-d.x,r.y-d.y)<1.5&&Math.sign(r.vx||0)!==Math.sign(now.vx||0)&&Math.abs(now.vx||0)>3){d.rub=.42;d.rbd=1;break}
     const g=routeAt(now,P.t-d.lag*(P.nd<2?.80:1)),over=now.y>9?.9:.1,lev=P.nd===1?.85:.55,in_=clamp(-now.x*.05,-lev,lev);return steer(d,g.x+in_,Math.max(g.y+over,Math.min(d.by,now.y+3)),(d.rub>0?3.6:8.6)*v,dt,d.rub>0?12:25)}
   const z=d.job,zx=z[0]*P.sg,zy=z[1],sd=Math.sign(zx)||1;let tx=zx,ty=zy;
+  if(P.pa&&d.id[0]!=='C'){if(d.bite==null||d.biteP!==P){d.biteP=P;d.bite=(z[2]?.30:.62)*rnd(1.35,.55)+(G.tend||0)*.55-L_*.008}if(P.t<d.bite)return steer(d,d.bx*.92,Math.max(d.by-(z[2]?1.4:3.2),1.8),z[2]?2.6:4.4,dt,14)}
   // zone defenders read the passer's eyes, and cheat toward whatever he stares at
   const gz=P.gaze!=null&&P.t>.6?clamp(P.qb.x+P.gaze*(d.y-P.qb.y)-zx,-6,6)*Math.min(1,(P.t-.6)*1.4)*(z[2]?.30:.26)*(1+L_*.02):0;
   if(z[2]){ // deep: nobody gets behind him. One man, he stays over the top of him. Two at once, he has to split them
@@ -332,7 +349,7 @@ function pop(w){const b=P.ball,a=Math.random()*6.28,d=rnd(3.2,1.2);P.pk=w;P.tipp
 export function near(p){let m=99,w;for(const d of P.def){const q=dist(d,p);if(q<m){m=q;w=d}}return[m,w]}
 
 export function step(dt){
-  if(mode==='pre'){P.look+=dt;
+  if(mode==='pre'){if(P.pick){P.look=0;return}P.look+=dt;
     {const u=clamp(P.look/P.brk,0,1),e=u*u*(3-2*u);P.qb.y=mix(-7.6,-5,phys?e:1)}
     if(P.look>P.brk&&!P.ran){P.ran=true;on.ui()}if(G.t>0&&P.look>P.brk*.5&&!P.stop)G.t=Math.max(.1,G.t-dt);
     const k=P.wait?clamp((P.look-(P.wait-.8))/.8,0,1)*.3:0;for(const d of P.def){d.x=mix(d.ax,d.bx,k);d.y=mix(d.ay,d.by,k)}const M_=P.mo;if(M_){if(!M_.dn&&P.look>P.brk-.2){const s_=Math.sign(M_.to-M_.x);M_.x+=s_*dt*Math.min(6.4,2+(P.look-P.brk+.2)*14);if((M_.to-M_.x)*s_<=.05){M_.x=M_.to;M_.dn=1}}M_.r.x=M_.x;const off=M_.x-M_.to,fol=P.isM!==M_.lie;M_.dx=mix(M_.dx??off,off,Math.min(1,dt*3.2));let w=null;if(fol){w=P.def.find(d=>d.man===M_.r)||P.def.filter(d=>d.id!=='M'&&d.id!=='S2').sort((p,q)=>Math.abs(p.x-M_.to)-Math.abs(q.x-M_.to))[0]}for(const d of P.def)d.x=clamp(d.x+(d===w?M_.dx:d.job[2]||d.job==='b'?0:M_.dx*.10),-SX,SX)}if(P.want&&P.look>=P.brk+.25){const f=P.want;P.want=null;f();return}if(P.ask&&P.look>=P.brk+.25||P.wait&&P.look>=P.wait)snap();
@@ -407,7 +424,7 @@ export function end(kind,y){if(mode==='done')return;y=fin(y,0,'end '+kind);
   else if(safety){t='Safety';lost=true;G.them+=2;kickoff('them')}
   else if(kind==='pick'){G.int++;lost=true;if(P.six){t='Intercepted and returned for a touchdown';G.them+=7;kickoff('us')}else{t='Intercepted';turn(clamp(y0+y,1,99))}}
   else if(kind==='fum'){const F=P.fum;if(F.def){t=(P.hitThrow?'Hit as he threw. ':P.blind&&P.fum.from==='live'?'Hit from behind. ':'')+'Fumble, '+G.opp+' ball';lost=true;turn(clamp(y0+y,1,99))}else{G.yl=clamp(y0+Math.min(y,Math.round(F.c.y)),1,99);G.togo-=G.yl-y0;t=(P.hitThrow?'Hit as he threw. ':'')+(F.oob?'Fumble, out of bounds':'Fumble, recovered');if(G.togo<=0)first=true;else if(++G.down>4){lost=true;turn(G.yl)}}}
-  else{const gain=y>0?y+' yard ':'';t={sack:P.hit?'Sacked, loss of '+-y:'Out of bounds, loss of '+-y,rush:y>0?gain+'scramble':'Scramble for no gain',tip:'Tipped at the line of scrimmage',inc:P.miss||(P.dropped?'Dropped':'Broken up'),away:'Thrown away',catch:y>0?y+' yard gain':y<0?'Loss of '+-y:'No gain'}[kind];if(P.spk)t='Spiked. Clock stopped';if(P.kneel)t='Kneel down';else if(kind==='rush'&&P.run)t=y>0?y+' yard keeper':y<0?'Keeper, loss of '+-y:'Keeper for no gain';if(P.ho)t=y>0?y+' yard run':y<0?'Run for a loss of '+-y:'Run for no gain';if(kind==='tip')t=P.bat?'Batted down at the line':'Tipped by a defender';
+  else{const gain=y>0?y+' yard ':'';t={sack:P.hit?'Sacked, loss of '+-y:'Out of bounds, loss of '+-y,rush:y>0?gain+'scramble':'Scramble for no gain',tip:'Tipped at the line of scrimmage',inc:P.miss||(P.dropped?'Dropped':'Broken up'),away:'Thrown away',catch:y>0?y+' yard gain':y<0?'Loss of '+-y:'No gain'}[kind];if(P.spk)t='Spiked. Clock stopped';if(P.kneel)t='Kneel down';else if(kind==='rush'&&P.run)t=y>0?y+(P.run.qb?' yard quarterback run':' yard keeper'):y<0?'Keeper, loss of '+-y:'Keeper for no gain';if(P.ho)t=y>0?y+' yard run':y<0?'Run for a loss of '+-y:'Run for no gain';if(kind==='tip')t=P.bat?'Batted down at the line':'Tipped by a defender';
     if(G.togo<=0){first=true;t+=', first down'}else if(++G.down>4){lost=true;t+='. Turnover on downs';turn(G.yl)}}
   let s=c.tip;if(P.run){const R_=P.run,k=R_.key;s=G.tend>.62?'They are sitting on the run now. Throw one to back them off.':R_.opt&&k?(k.crash?'The end you were reading crashed down on the back. Keep it when he does.':'The end you were reading stayed home. Hand it off when he waits for you.'):P.nb>=8?'They had '+P.nb+' men in the box. That is a look to throw against.':P.nb<=6?'Only '+P.nb+' men in the box. That is the look to run into.':'Seven in the box is an even fight. Follow your blockers, then cut.'}if(P.spk||P.kneel)s='';P.yac=!P.ho&&(kind==='catch'||kind==='td')?Math.round(Math.max(0,y-(P.caught??y))):0;
   if(!good&&kind!=='fum'&&!P.run&&!P.spk){let b=0;P.open.forEach((o,i)=>{if(o>P.open[b])b=i});if(P.open[b]>2.6&&(!P.ball||P.ball.r!==P.rec[b])){P.hint=b;s+=' The circled receiver had the most room when '+(kind==='sack'?'you went down.':'you let it go.')}}
@@ -452,20 +469,64 @@ function kickStep(dt){const k=P.k;k.t+=dt;if(k.hit==null&&k.type==='punt'&&k.t>1
 export function kicked(o){const k=P.k;if(mode!=='kick')return;mode='done';P.kind='kick';G.run=false;let t;if(k.type==='fg'){if(o.good){G.us+=3;t=k.d+' yard field goal is good';kickoff('them')}else{t=(o.why||'Missed')+' from '+k.d;turn(Math.min(80,Math.max(20,G.yl-7)))}}else{const y=o.y>=100?80:clamp(Math.round(o.y),1,99);t=o.y>=100?'Punt into the end zone, touchback':(y-G.yl)+' yard punt';turn(y)}
   P.made=!!o.good;P.gain=0;P.lost=!o.good;P.msg=[t,''];P.at=performance.now();quarter();settle();on.event('kicked',o);on.ui()}
 
-export function audible(){if(mode==='pre'&&G.aud){G.aud--;if(P.run)setRun(P.call,-P.run.dir);else{setRoutes(true);placeDef()}if(P.wait)P.look=Math.min(P.look,P.wait-3);on.event('audible');on.ui()}}
+export function audible(){if(mode==='pre'&&G.aud){G.aud--;if(P.run){setRun(P.run.k,-P.run.dir)}else{setRoutes(true);placeDef()}if(P.wait)P.look=Math.min(P.look,P.wait-3);on.event('audible');on.ui()}}
 export function throwAway(){if(mode!=='live'||P.qb.phys||P.run&&!P.scr)return;if(P.scr){P.slide=true;return end('rush',Math.max(0,Math.floor(P.qb.y)))}G.att++;end('away',0)}
 export function start(g){G=g&&typeof g==='object'?g:fresh(g||1);newPlay()}
 
 /* ---------------- calls: pass, run, option, and playing the clock ---------------- */
-const RUNS=[['Inside zone',1.2,1.7],['Power',3.3,3.1],['Outside zone',6.4,5.4]];
+/* hole: how far out he aims, in yards. to: where he crosses behind the line. pull: linemen who leave their man and lead, counted from the far side (0 tackle, 1 guard, 3 and 4 are on the play side).
+   mesh: when he gets the ball. d: 0 inside, 1 off tackle, 2 outside. opt: you read the end. qb: he keeps it himself */
+export const RUNS=[
+{n:'Inside zone',hole:1.2,to:1.7,d:0,f:'doubles',g:0,t:'Press the center, then cut off his block.'},
+{n:'Split zone',hole:.5,to:1.2,d:0,f:'doubles',te:1,g:1,t:'Tight end comes back across. Look for the cutback.'},
+{n:'Duo',hole:1.0,to:1.1,d:0,f:'tight',mesh:.58,g:0,t:'Double teams, straight downhill. Best in short yardage.'},
+{n:'Power',k:1.0,hole:3.4,to:3.1,d:1,f:'doubles',pull:[1],g:1,t:'Far guard pulls and leads you through. Get on his back.'},
+{n:'Counter',k:1.1,hole:3.9,to:2.4,d:1,f:'doubles',pull:[1],te:2,step:1,mesh:.92,g:-1,t:'One step the wrong way, then follow two pullers.'},
+{n:'Trap',k:0.3,hole:.7,to:.8,d:0,f:'slot',pull:[1],trap:3,g:0,t:'They let a tackle through and hit him from the side.'},
+{n:'Outside zone',k:0.35,hole:6.4,to:5.4,d:2,f:'doubles',g:1,t:'Stretch it wide. One cut, then go.'},
+{n:'Pin and pull',k:1.7,hole:5.9,to:5.0,d:2,f:'doubles',pull:[3,2],g:1,t:'Two linemen out in front on the edge.'},
+{n:'Buck sweep',k:1.9,hole:5.4,to:4.4,d:2,f:'slot',pull:[1,3],g:-1,t:'Both guards pull and lead you around the corner.'},
+{n:'Draw',k:-0.2,hole:.6,to:.7,d:0,f:'trips',mesh:1.12,draw:1,g:0,t:'Looks like a pass until they are all upfield. Good on long downs.'},
+{n:'Quarterback draw',k:1.3,hole:.8,to:1.6,d:0,f:'trips',mesh:.80,draw:1,qb:1,g:0,t:'Drop back, let them rush past, then take off yourself.'},
+{n:'Quarterback power',k:2.0,hole:3.4,to:3.8,d:1,f:'doubles',pull:[1],mesh:.34,qb:1,g:1,t:'The back leads and you keep it. An extra blocker.'},
+{n:'Zone read',k:0.3,hole:1.5,to:2.0,d:0,f:'doubles',mesh:1.02,opt:1,g:0,t:'Read the end. He crashes, keep it. He waits, give it.'},
+{n:'Outside zone read',k:0.7,hole:6.0,to:5.0,d:2,f:'trips',mesh:.96,opt:1,g:1,t:'Same read, but the back is going wide.'},
+{n:'Counter read',k:0.8,hole:3.8,to:2.6,d:1,f:'slot',pull:[1],mesh:1.06,step:1,opt:1,g:-1,t:'A puller leads the back. You read the end he left behind.'}];
 export const box=()=>P.dl.length+P.def.filter(d=>d.ay<8.2&&Math.abs(d.ax)<8.6).length;
 /* the back's path, and who the line leaves alone */
-function setRun(call,dir){const opt=call==='option',g=dir||(Math.random()<.5?1:-1),k=opt?0:(P.run&&!P.run.opt&&dir?RUNS.findIndex(q=>q[0]===P.run.nm):Math.random()*3|0),R=opt?['Zone read',1.5,2.0]:RUNS[k],back=P.rec[4],side=-g; // he lines up away from the hole and crosses the quarterback's face
-  back.x=side*3;back.y=-5.1;back.pts=[[side*3,-5.1]];const path={pts:[[side*3,-5.1],[side*.5,-5.2],[g*R[2]*.55,-2.6],[g*R[1],.6],[g*R[1]*1.12,9]],stop:false,sp:6.6};runRoute(path);
-  P.run={nm:R[0],opt,dir:g,hole:g*R[1],path,key:null,mesh:opt?1.02:.66,give:null};P.name=R[0]+(g>0?' right':' left');
+function setRun(k,dir){const Q=RUNS[k],opt=!!Q.opt,g=dir||(Q.g?Q.g*P.sg:Math.random()<.5?1:-1),back=P.rec[4],side=-g; // he lines up away from the hole and crosses the quarterback's face
+  back.x=side*3;back.y=-5.1;back.pts=[[side*3,-5.1]];const s0=Q.qb?[[0,-5]]:Q.step?[[side*3,-5.1],[side*4.2,-4.9],[side*.5,-5.0]]:[[side*3,-5.1],[side*.5,-5.2]],path={pts:[...s0,[g*Q.to*.55,-2.6],[g*Q.hole,.6],[g*Q.hole*1.12,9]],stop:false,sp:6.6};runRoute(path);
+  P.run={k,nm:Q.n,opt,qb:Q.qb,Q,dir:g,hole:g*Q.hole,path,key:null,mesh:Q.mesh||.66,give:null};P.name=Q.n+(g>0?' right':' left');P.pa=false;P.read='';
   // the option leaves the end on the far side alone on purpose. He is the read
   if(opt){P.run.key=[...P.dl].sort((a,b)=>a.sx*g-b.sx*g)[0]}}
-export function call(c){if(mode!=='pre'||P.call===c)return;if(P.call==='pass')P.pass={back:{...P.rec[4]},name:P.name};P.call=c;if(c==='pass'){Object.assign(P.rec[4],P.pass.back);P.name=P.pass.name;P.run=null}else{P.run=null;setRun(c)}on.event('call',c);on.ui()}
+const still_=()=>{if(P.mo){P.mo.r.x=P.mo.to;P.mo=null}};
+const BASE=n=>PLAYS.findIndex(p=>p.f===n&&p.d);
+/* you, or the coach, send in a play. it is {t:'run'|'pass', i} */
+export function choosePlay(it){if(mode!=='pre'||!it)return;P.pick=false;P.run=null;P.it=it;if(it.t==='run'){setPlay(BASE(RUNS[it.i].f));still_();placeDef();setRun(it.i);P.call=RUNS[it.i].opt?'option':'run'}else{setPlay(it.i);if(P.look>P.brk)still_();placeDef();P.call='pass'}
+  const h=G.calls||(G.calls=[]);h.push(it.t+it.i);if(h.length>8)h.shift();if(P.look>P.brk&&P.wait)P.look=Math.min(P.look,P.wait-3);on.event('call',P.call);on.ui()}
+/* what a coach would send in for this down, distance, spot and look. Best first, always with a run and a pass among the first three */
+export function suggest(){if(P.sug)return P.sug;const go=100-G.yl,t=G.togo,dn=G.down,h=G.calls||[],nb=box(),hurry=late()&&G.us<=G.them,L=[];
+  RUNS.forEach((q,i)=>{let w=t<=2?3:t<=4?1.9:t<=6?1.25:dn===1?1.35:.5;if(q.draw)w=t>=8&&dn>1?1.7:t<=3?.3:.6;if(t<=2)w*=q.d===0?1.35:q.d===2?.6:1.1;if(q.n==='Duo'&&t<=2)w*=1.3;if(go<=5)w*=q.d===2?.7:1.2;w*=nb<=6?1.45:nb>=8?.6:1;if(q.d===2&&fam(P.show).includes('b'))w*=.7;if(hurry)w*=.3;if(!hurry&&late()&&G.us>G.them)w*=2;if(q.qb)w*=.55;L.push({t:'run',i,w})});
+  PLAYS.forEach((p,i)=>{let w=p.d===0?(go<=8?2.6:0):p.d===1?(t<=3?1.9:t<=6?1.4:.75):p.d===2?(t<=3?.6:t<=9?1.45:1.7):(go<18?0:t<=3?.45:t>=9?1.35:.95);if(go<12&&p.d===2)w*=.6;if(p.pa)w*=dn===1||t<=4?1.35:t>=9&&dn>1?.4:1;if(hurry&&p.pa)w*=.3;if(suits(p,P.show))w*=1.7;L.push({t:'pass',i,w})});
+  for(const x of L){if(h.includes(x.t+x.i))x.w*=.35;x.w*=.55+Math.random()*.9}L.sort((a,b)=>b.w-a.w);
+  // no more than four of a kind, no two that are nearly the same, and both kinds up front
+  const out=[],n={run:0,pass:0},seen=new Set();for(const x of L){const f=x.t==='run'?'r'+RUNS[x.i].d+(RUNS[x.i].qb||RUNS[x.i].opt||''):PLAYS[x.i].n.split(' ')[0];if(x.w<=0||n[x.t]>=5||seen.has(f))continue;seen.add(f);n[x.t]++;out.push(x);if(out.length===8)break}
+  for(const k of['run','pass'])if(!out.slice(0,3).some(x=>x.t===k)&&!(k==='run'&&(hurry||t>=12))){const j=out.findIndex(x=>x.t===k);if(j>2){const[z]=out.splice(j,1);out.splice(2,0,z)}}
+  return P.sug=out}
+export const dropPick=()=>{if(P){P.pick=false;if(P.look<P.brk)P.look=P.brk+.3}};
+let pickOn=false;export const setPick=v=>{pickOn=v};
+export const picking=()=>mode==='pre'&&!!P.pick;
+/* a drawing of a play, in yards, always run to the right */
+export function sketch(it){const men=[],ln=[],R_=it.t==='run'?RUNS[it.i]:null,L=R_?PLAYS[BASE(R_.f)]:PLAYS[it.i],F=FM[L.f],g=R_&&R_.g<0?-1:1;for(const x of[-4.4,-2.2,0,2.2,4.4])men.push([x,-.6]);
+  const at=k=>k===4&&!F[4]?[3,-5]:[F[k]*g,k===3||k===0?0:-.6];
+  if(R_){const X=k=>[-4.4,-2.2,0,2.2,4.4][k],pl=R_.pull||[];for(let k=0;k<5;k++)if(!pl.includes(k)&&!(R_.opt&&k===0&&!pl.length))ln.push({p:[[X(k),0],R_.draw?[X(k)*1.1,-1.6]:[X(k)+(R_.d===2||R_.n.includes('zone')?1.6:pl.length&&k<3?-.9:.3),2.4]],b:1});for(const k of pl)ln.push({p:[[X(k),-.8],[X(k)+1,-2.4],[R_.hole-1.4,-2.0],[R_.hole+.2,2.6]],b:1});
+    for(let k=0;k<4;k++){men.push(at(k));const a=at(k);if(k===2&&R_.te)ln.push({p:R_.te===2?[[a[0],-.9],[a[0]+2,-2.8],[R_.hole-.2,-2.2],[R_.hole+1.2,3.4]]:[[a[0],-.9],[a[0]-2,-1.8],[-5.4,-.6]],b:1});else ln.push({p:[a,[a[0]*.97,2.6]],b:1})}
+    const bx=F[4]?null:[-3,-5.1];men.push([0,-5]);men.push(bx||at(4));if(R_.qb){if(bx)ln.push({p:[bx,[R_.hole*.5,-3],[R_.hole,1.6]],b:1});ln.push({p:[[0,-5],...(R_.draw?[[0,-6.4]]:[]),[R_.hole*.8,-1.6],[R_.hole,1],[R_.hole*1.15,9]],hot:1})}
+    else{const s0=R_.step?[[-3,-5.1],[-4.2,-4.8],[-.4,-4.4]]:[[-3,-5.1],[0,-4.4]];ln.push({p:[...s0,[R_.to*.6,-2.6],[R_.hole,.6],[R_.hole*1.15,9]],hot:1})}
+    if(R_.opt)ln.push({p:[[0,-5],[-3,-4],[-7,1],[-8,5]],dash:1})}
+  else{men.push([0,-5]);L.r.forEach((n,k)=>{const a=at(k),b=k===4&&!F[4],T_=b?BK:RT,q=T_[n],stop=q[q.length-1]==='s',o=b?1:Math.sign(a[0]);men.push(a);ln.push({p:[a,...(stop?q.slice(0,-1):q).map(v=>[b?v[0]:a[0]+v[0]*o,v[1]])],hot:k===L.hot,stop,b:n==='stalk'})})}
+  return{men,ln,n:R_?R_.n:L.n,run:!!R_,d:R_?R_.t:L.read.split('. ')[0]+(L.read.includes('. ')?'.':'')}}
+export function call(c){if(mode!=='pre')return;const o=c==='option',L=RUNS.map((q,i)=>i).filter(i=>!!RUNS[i].opt===o);choosePlay(c==='pass'?{t:'pass',i:choose()}:{t:'run',i:L[Math.random()*L.length|0]})}
 export const canSpike=()=>mode==='pre'&&late()&&(G.q===2||G.us<=G.them)&&G.down<4,canKneel=()=>mode==='pre'&&(G.q>=4&&G.us>G.them&&G.t<QT()*.6||G.q===2&&G.t<40);
 const ready=f=>{if(P.look<P.brk+.25&&phys){P.want=f;return false}return true};
 export function spike(){if(!canSpike()||!ready(spike))return;G.t=Math.min(QT(),G.t+(G.off?7:0));P.spk=true;P.t=.6;G.att++;end('away',0)}
@@ -477,24 +538,26 @@ export function keep(){if(mode!=='live'||!P.run||!P.run.opt||P.run.give!=null||P
 function handOff(){const c=P.rec[4],R_=P.run;R_.give=true;P.ho=true;P.car=c;P.caught=c.y;mode='run';P.rt=0;const dx=R_.hole-c.x,dy=.8-c.y,m=Math.hypot(dx,dy)||1;c.vx=dx/m*4.6;c.vy=dy/m*4.6;c.phys=false;on.event('handoff',c);on.ui()}
 /* Run blocking. Each lineman tries to get between his man and the hole and drive him out of it. How long he holds the block is decided by strength, and by who they are */
 function trench(dt){const R_=P.run,q=P.qb,t=P.t,c=mode==='run'?P.car:P.scr?q:P.rec[4],hx=P.scr&&R_.opt?-R_.dir*6:R_.hole,str=(tm().run-3)*.17+Math.max(0,(G.tend||0)-.30)*1.15+(G.togo<=2||G.yl>=95?.16:0)+(D_.lv>0?.12:D_.lv<0?-.16:0);
-  if(!R_.set){R_.set=1;const lu=rnd(1,-1)+rnd(1,-1);/* some snaps the line just wins, some it just loses */P.dl.forEach(d=>{const near_=Math.abs(d.sx-R_.hole);d.shed=d===R_.key?0:rnd(3.1,1.35)+lu*.9-str*.9-(near_<2.4?.10:0)+(Math.random()<.11+str*.12?-1.0:0);d.push=rnd(2.3,.5)+lu*1.1-str*.9});P.def.forEach(d=>d.hmax=rnd(1.7,.7)+lu*.8-str*.7-(d.gap?.9:0));
-    if(R_.key)R_.key.crash=Math.random()<.5;const lbs=P.def.filter(d=>d.id[0]!=='C').sort((a,b)=>a.ay-b.ay);lbs.forEach(d=>{d.fool=rnd(.85,.42);d.see=rnd(.80,.42)+lu*.34-str*.16+(d.id[0]==='S'?.22:0)});if(Math.random()<.24+str*.25){const g=lbs[Math.random()*3|0];if(g){g.see=.12;g.fool=.8;g.gap=1}} // a linebacker guesses the gap
+  const Q=R_.Q,g=R_.dir,IX=k=>g>0?k:4-k;
+  if(!R_.set){R_.set=1;R_.pl=(Q.pull||[]).map((k,j)=>({o:P.ol[IX(k)],j}));for(const z of R_.pl){const d=P.dl.find(q=>q.blk===IX(Q.pull[z.j]));if(d&&d!==R_.key){const c_=IX(2);if(!R_.pl.some(q=>q.o===P.ol[2])&&!P.dl.some(q=>q.blk===2)&&!Q.trap)d.blk=2;else if(!Q.trap)d.down=1}}if(Q.trap){const d=P.dl.find(q=>q.blk===IX(3)),far=P.dl.find(q=>q.blk===IX(1));if(far)far.blk=2;if(d){d.blk=IX(1);d.trap=1}}
+    const lu=rnd(1,-1)+rnd(1,-1)+(Q.k||0);/* some snaps the line just wins, some it just loses */P.dl.forEach(d=>{const near_=d.trap?9:Math.abs(d.sx-R_.hole);d.shed=d===R_.key?0:rnd(3.1,1.35)+lu*.9-str*.9-(near_<2.4?.10:0)+(Math.random()<.11+str*.12?-1.0:0);d.push=rnd(2.3,.5)+lu*1.1-str*.9;if(Q.draw){d.shed+=R_.mesh*.55;d.push-=1.4}if(d.down)d.shed=Math.max(d.shed,1.5);if(Q.d===2&&d.sx*g>0)d.shed+=.7});P.def.forEach(d=>d.hmax=rnd(1.7,.7)+lu*.8-str*.7-(d.gap?.9:0));
+    if(R_.key)R_.key.crash=Math.random()<.5;const lbs=P.def.filter(d=>d.id[0]!=='C').sort((a,b)=>a.ay-b.ay);lbs.forEach(d=>{d.fool=rnd(.85,.42);d.see=rnd(.80,.42)+lu*.34-str*.16+(d.id[0]==='S'?.22:0)+(Q.k||0)*.10+(Q.draw?R_.mesh*.62:Q.step?.20:0)});if(Math.random()<(Q.draw?.10:.24)+str*.25){const g=lbs[Math.random()*3|0];if(g){g.see=.12;g.fool=.8;g.gap=1}} // a linebacker guesses the gap
     P.def.forEach(d=>{if(d.see==null)d.see=rnd(1.15,.8)})}
   for(const d of P.dl){if(d.phys)continue;if(d.stun>0){d.stun-=dt;const k=Math.exp(-dt*1.6);d.vx*=k;d.vy*=k;d.x+=d.vx*dt;d.y+=d.vy*dt;continue}
     if(d===R_.key){ // squeeze down on the back, or sit and wait for the quarterback
       d.eng=false;if(t<.30){steer(d,d.sx,.9,2.5,dt,12);continue}
       if(R_.give==null||R_.give===false&&t-R_.kt<(d.crash?.85:.05)||R_.give&&!d.crash&&P.rt<.5){if(d.crash)chase(d,P.rec[4],5.6,dt,17);else steer(d,-R_.dir*4.3,-1.7,3.0,dt,12);continue}
       d.beat=d.beat||t;chase(d,c,(d.crash?6.3:6.9)*D_.v,dt,d.crash?11:16);continue}
-    const o=P.ol[d.blk],g=dist(d,o);if(!d.beat&&(t>d.shed||g>2.3&&t>.9||c&&c.y>d.y+3.2)){d.beat=t}
+    const o=P.ol[d.blk],g=dist(d,o);if(!d.beat&&(t>d.shed||g>2.3&&t>(d.trap||d.down?1.25:.9)||c&&c.y>d.y+3.2)){d.beat=t}
     if(d.beat){d.eng=false;const D=dist(d,c);chase(d,c,(t-d.beat<.4?3.4:D<3?5.8:6.5)*D_.v,dt,14);continue}
-    d.eng=g<1.35&&t>.15;const away=Math.sign(d.sx-hx)||1,k=clamp(t/Math.max(.4,d.shed),0,1);if(d.eng)steer(d,d.x+away*.42*(1-k*.8),d.y+d.push*.30*(1-k),1.9,dt,10);else steer(d,o.x,o.y+.75,3.6,dt,12)}
+    d.eng=g<1.35&&t>.15;const away=Math.sign(d.sx-hx)||1,k=clamp(t/Math.max(.4,d.shed),0,1);if(d.eng)steer(d,d.x+away*.42*(1-k*.8),d.y+d.push*.30*(1-k),1.9,dt,10);else if(d.trap&&t<.7)steer(d,d.sx,-.9,2.2,dt,10);else if(d.down)steer(d,d.sx+g*.3,.7,1.6,dt,8);else steer(d,o.x,o.y+.75,3.6,dt,12)}
   // the line: four men on men, the spare one climbs to a linebacker
   const free=P.def.filter(d=>d.id[0]!=='C'&&!d.phys&&!(d.stun>0)&&d.ay<9).sort((a,b)=>Math.abs(a.x-hx)-Math.abs(b.x-hx));for(const d of P.def)d.held=0;
-  P.ol.forEach((o,i)=>{if(o.phys)return;const d=P.dl.find(z=>z.blk===i);if(d&&!d.phys&&!d.beat&&d!==R_.key){const in_=Math.sign(hx-d.x)||1;steer(o,d.x+in_*.40,d.y-.82,t<.2?3.4:4.6,dt,20);return}
+  P.ol.forEach((o,i)=>{if(o.phys)return;const pz=!Q.trap&&R_.pl.find(z=>z.o===o);if(pz&&c.y<.8&&t<2.2&&!pz.dn){const x1=R_.hole-g*.5-g*pz.j*-1.3;if((o.x-x1)*g<-.5&&t<1.8)return steer(o,x1+g*.8,-2.0-pz.j*.25,6.4,dt,24);pz.dn=1}const d=P.dl.find(z=>z.blk===i);if(d&&!d.phys&&!d.beat&&d!==R_.key){const in_=Math.sign(hx-d.x)||1;steer(o,d.x+in_*.40,d.y-.82,t<.2?3.4:4.6,dt,20);return}
     let b=null,m=8;for(const f of free){if(f.tk_&&f.tk_!==o||(f.hld||0)>f.hmax)continue;const z=dist(f,o);if(z<m){m=z;b=f}}
     if(b){b.tk_=o;const D=dist(b,c)||1;steer(o,b.x+(c.x-b.x)/D*.6,b.y+(c.y-b.y)/D*.6,6.0,dt,17);if(dist(b,o)<1.3){b.held=1;b.hld=(b.hld||0)+dt;o.on_=b}else o.on_=null}else{o.on_=null;steer(o,mix(o.x,c.x,.1),o.y+2.4,3.6,dt,9)}});
   // tight end and receivers: the nearest man who is not already blocked
-  if(mode==='live'){const busy=new Set();for(const r of P.rec.slice(0,4)){let b=null,m=12;for(const d of P.def){if(busy.has(d)||d.phys||d.tk_)continue;const z=dist(d,r);if(z<m){m=z;b=d}}if(b){busy.add(b);steer(r,b.x+(c.x-b.x)*.10,b.y-.9,5.8,dt,15);if(dist(b,r)<1.15){b.held=1;b.hld=(b.hld||0)+dt*.7;r.blkd=b}else r.blkd=null}}}
+  if(mode==='live'){const busy=new Set();for(const r of P.rec.slice(0,4)){if(r.i===2&&Q.te&&!r.phys){const x1=Q.te===2?R_.hole+g*.8:-g*5.0;if(!r.dn&&Math.abs(r.x-x1)>1.1&&t<1.7){steer(r,x1,Q.te===2?-2.4:-1.6,6.6,dt,22);continue}r.dn=1}let b=null,m=12;for(const d of P.def){if(busy.has(d)||d.phys||d.tk_)continue;const z=dist(d,r);if(z<m){m=z;b=d}}if(b){busy.add(b);steer(r,b.x+(c.x-b.x)*.10,b.y-.9,5.8,dt,15);if(dist(b,r)<1.15){b.held=1;b.hld=(b.hld||0)+dt*.7;r.blkd=b}else r.blkd=null}}}
   P.heat=P.scr?mix(P.heat,.3,dt*3):0}
 /* a defender who has not read the play yet still thinks it might be a pass */
 const R_f=d=>P.run.kt!=null&&P.t-P.run.kt<(d.fool||0);
@@ -502,8 +565,12 @@ function reads(d,dt){if(!P.run||d.phys||d.stun>0)return false;if(P.t<d.see){cons
   const c=mode==='run'?P.car:P.scr&&!(R_f(d))?P.qb:P.rec[4],deep=d.id[0]==='S'&&d.ay>11;if(d.held>0){chase(d,c,1.1,dt,9);return true}
   if(mode!=='live'&&(!P.ho||P.rt>1.5))return false;if(P.scr&&mode==='live'&&!R_f(d)&&c.y>0){chase(d,c,(deep?7.4:7.5)*D_.v,dt,deep?18:20);return true}chase(d,c,(d.id[0]==='C'?5.2:deep?(P.rt>.9&&d.fool>(d.id==='S1'?.72:.76)?2.6:5.2):6.0)*D_.v,dt,14);return true}
 function runLive(dt){const R_=P.run,b=P.rec[4],q=P.qb;if(!P.scr&&!q.phys){q.ix=q.iy=0;const k=Math.exp(-dt*6);q.vx*=k;q.vy*=k}
+  if(R_.qb&&!P.scr){if(R_.Q.draw&&!q.phys){q.vy=P.t<.5?-3.2:0;q.y+=q.vy*dt}if(!b.phys&&Math.abs(b.x)<8)steer(b,R_.hole,2,6.2,dt,22);if(P.t>=R_.mesh&&!q.phys){R_.give=false;P.scr=true;R_.kt=P.t;q.vx=R_.dir*1.2;q.vy=2.4;for(const d of P.def)d.fool=Math.min(d.fool||0,.30);on.event('keep');on.ui()}return}
+  if(R_.qb&&P.scr&&!b.phys){steer(b,b.x*.7+R_.hole*.3,b.y+4,6.0,dt,16);return}
+  if(R_.give==null&&R_.Q.step&&P.t<.34){if(!b.phys)steer(b,b.x-R_.dir*2,b.y+.2,3.4,dt,16);return}
   if(R_.give==null){const mx=q.x+(-R_.dir)*.15,my=q.y+.62,u=P.t/R_.mesh;if(P.t<.18)steer(b,b.x,b.y,.5,dt,10);else{const D=Math.hypot(mx-b.x,my-b.y),tl=Math.max(.05,R_.mesh-P.t);if(!b.phys)steer(b,mx,my,clamp(D/tl*1.15,1.2,6),dt,34)}
     if(P.t>=R_.mesh){if(b.phys||q.phys)return;handOff()}}
   else if(P.scr&&!b.phys){steer(b,b.x+R_.dir*3,b.y+4,5.6,dt,14)}}
+export function forceRun(i){newPlay();P.pick=false;choosePlay({t:'run',i})}
 // for checking the book: this play against this coverage
 export function forceNew(i,c){newPlay();P.cov=P.show=c;const a=COV[c].a;for(const d of P.def){d.job=a[d.id];d.blk=undefined}setPlay(i);P.mo=null;placeDef()}
