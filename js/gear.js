@@ -1,6 +1,6 @@
 // Everything around the game that is a real object: the chain crew, coolers, benches, camera carts, goalposts that shake, streamers in the wind, and a field that remembers every step.
 import * as T from 'three/webgpu';
-import {uniform} from 'three/tsl';
+import {uniform,uv,texture,vec2,vec3,float,fract,floor,length,smoothstep,mix,fwidth,max} from 'three/tsl';
 import {R,POSE,newPose,copyPose} from './rig.js';
 import {YD,bakeStatic} from './players.js';
 import {Prop,Cloth} from './phys.js';
@@ -19,9 +19,15 @@ export class Gear{
     this.cyl.push(...folk);
     this.clocks();this.chains(P3);this.coolers();this.streamers(scene);this.sway=[{a:0,v:0},{a:0,v:0}]}
   /* the play clocks, bolted to the wall behind each end zone, low and flat like the real ones. Every wall is in its own place, so each was measured: distance, height of the middle, how far out, and which way the wall turns */
-  clocks(){const c=document.createElement('canvas');c.width=192;c.height=96;this.pcC=c;const t=this.pcT=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const m=new T.MeshBasicNodeMaterial({map:t}),k=std(0x43464b,.5),face=new T.PlaneGeometry(2.2,1.1),box=new T.BoxGeometry(2.36,1.26,.16);
+  clocks(){const c=document.createElement('canvas');c.width=56;c.height=28;this.pcC=c;const t=this.pcT=new T.CanvasTexture(c);t.anisotropy=4;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;const m=new T.MeshBasicNodeMaterial();
+    // rows of white bulbs. Up close each one is its own round light with dark board around it, and the ones that are off still show. Too far off to tell apart, they run together into a solid number
+    {const G=vec2(56,28),q=uv().mul(G),w=max(fwidth(q.x),fwidth(q.y)),far=smoothstep(.30,.75,w),on=smoothstep(.35,.65,texture(t,mix(floor(q).add(.5).div(G),uv(),far)).r),d=length(fract(q).sub(.5)),soft=w.mul(.7).add(.03),bulb=smoothstep(float(.40).add(soft),float(.40).sub(soft),d),hot=smoothstep(.40,.0,d).mul(.45).add(.75);
+      m.colorNode=mix(vec3(.030,.031,.034).mul(bulb).add(.004),vec3(1.0,1.0,1.02).mul(1.55).mul(hot).mul(bulb).add(vec3(.035)),on).mul(far.oneMinus()).add(mix(vec3(.006),vec3(1.12,1.12,1.14),on).mul(far))}
+    const k=std(0x43464b,.5),face=new T.PlaneGeometry(2.2,1.1),box=new T.BoxGeometry(2.36,1.26,.16);
     for(const e of[-1,1])for(const s of[-1,1]){const[z,y,x,turn,sc]=PCL(e),g=new T.Group(),f=new T.Mesh(face,m),b=new T.Mesh(box,k);f.position.z=.09;g.add(f,b);g.position.set(s*x,y,e*(z-.09));g.rotation.y=(e>0?Math.PI:0)-s*e*-turn;g.scale.setScalar(sc);g.userData.pc=1;this.S.add(g)}this.playClock('')}
-  playClock(p){const g=this.pcC.getContext('2d');g.fillStyle='#050506';g.fillRect(0,0,192,96);if(p!==''){g.fillStyle=+p<=5?'#ff4a2e':'#ffb52e';g.font='700 96px "Saira Condensed","Arial Narrow",Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(p.padStart(2,'0'),96,52)}this.pcT.needsUpdate=true}
+  playClock(p){const g=this.pcC.getContext('2d'),B=[[1,1,1,0,1,1,1],[0,0,1,0,0,1,0],[1,0,1,1,1,0,1],[1,0,1,1,0,1,1],[0,1,1,1,0,1,0],[1,1,0,1,0,1,1],[1,1,0,1,1,1,1],[1,0,1,0,0,1,0],[1,1,1,1,1,1,1],[1,1,1,1,0,1,1]];g.fillStyle='#000';g.fillRect(0,0,56,28);g.fillStyle='#fff';
+    // two numbers, 15 bulbs wide and 22 high, strokes three bulbs thick
+    if(p!=='')p.padStart(2,'0').split('').forEach((c,i)=>{const x=11+i*19,y=3,s=B[+c],R=(a,b,w,h)=>g.fillRect(x+a,y+b,w,h);if(c==='1'){R(6,0,4,22);R(3,3,3,3);return}if(s[0])R(1,0,13,3);if(s[3])R(1,9.5|0,13,4);if(s[6])R(1,19,13,3);if(s[1])R(0,1,3,11);if(s[2])R(12,1,3,11);if(s[4])R(0,11,3,10);if(s[5])R(12,11,3,s[6]?10:11)});this.pcT.needsUpdate=true}
   /* two sticks ten yards apart with a real chain between them, and the down marker */
   chains(P3){const pole=std(0xd8d8d2,.4),org=std(0xff5a10),blk=std(0x101216),mk=(top)=>{const g=new T.Group(),p=new T.Mesh(new T.CylinderGeometry(.022,.022,2.2,8),pole);g.add(p);if(top){const d=new T.Mesh(new T.CylinderGeometry(.19,.19,.03,20),org);d.rotation.z=Math.PI/2;d.position.y=1.0;g.add(d)}else{const d=new T.Mesh(new T.BoxGeometry(.05,.34,.34),org),e=new T.Mesh(new T.BoxGeometry(.055,.24,.24),blk);d.position.y=e.position.y=1.0;g.add(d,e)}g.traverse(o=>{o.castShadow=true;o.layers.enable(3)});this.S.add(g);return g};
     this.sticks=[mk(1),mk(1),mk(0)].map(g=>{g.position.set(-26.9,1.1,0);const q=new Prop(g,.05,1.1,.05,2.6);q.tall=1;this.props.push(q);return q});
