@@ -438,9 +438,17 @@ export function theirDrive(){const st=clamp(.36+.038*Math.min(10,G.wk-1)+(tm().o
 /* fourth down */
 export const fgDist=()=>117-G.yl;
 export function kick(type){if(mode!=='pre')return;mode='kick';P.k={type,t:0,d:fgDist(),y:type==='fg'?-7:-13,aim:0,up:type==='fg'?0:1};on.event('kick',P.k);on.ui()}
-export function strike(){const k=P.k;if(mode!=='kick'||k.hit!=null||k.t<.9)return;k.hit=k.t;k.aim=k.type==='fg'?meter(k.t):0;on.event('strike',k);on.ui()}
-export const meter=t=>Math.sin((t-.9)*3.1+.6);
-function kickStep(dt){const k=P.k;k.t+=dt;if(k.hit==null&&k.type==='punt'&&k.t>1.2)strike();else if(k.hit==null&&k.t>9)strike();if(k.hit!=null)G.t=Math.max(0,G.t-dt)}
+/* A field goal takes two taps. The first sets the power: enough to get there, but swing too hard and the ball hooks or slices. The second sets the line, on a marker that moves faster the longer the kick is,
+   and faster again with the game on the line. The green parts are honest: they come from how far the ball really carries and how wide the posts look from there */
+export const kickNeed=d=>clamp((8.8+.4*d-19)/15.2+.02,.33,.95),HARD=.97,AIM=13;
+const kickSpeed=k=>(4.3+Math.max(0,k.d-20)*.018)*(G.q>=4&&late()&&Math.abs(G.us-G.them)<=3?1.12:1);
+export function strike(auto){const k=P.k;if(mode!=='kick'||k.hit!=null||k.t<.9)return;
+  if(k.type==='fg'){if(k.pw==null){k.pw=auto?.5:kickPow(k.t);k.t2=k.t;k.side=Math.random()<.5?1:-1;k.pull=k.pw>HARD?(Math.random()<.5?1:-1)*(2+Math.random()*2.5):0;if(!auto){on.ui();return}}else if(!auto&&k.t-k.t2<.22)return;k.aim=meter(k.t)}
+  k.hit=k.t;on.event('strike',k);on.ui()}
+const kickPow=t=>{const u=Math.max(0,t-.9)*1.5%2;return u>1?2-u:u};
+/* where the marker is, -1 to 1 */
+export const meter=t=>{const k=P.k;return k.pw==null?kickPow(t)*2-1:k.side*Math.cos((t-k.t2)*kickSpeed(k))};
+function kickStep(dt){const k=P.k;k.t+=dt;if(k.hit==null&&k.type==='punt'&&k.t>1.2)strike();else if(k.hit==null&&k.t>9)strike(true);if(k.hit!=null)G.t=Math.max(0,G.t-dt)}
 export function kicked(o){const k=P.k;if(mode!=='kick')return;mode='done';P.kind='kick';G.run=false;let t;if(k.type==='fg'){if(o.good){G.us+=3;t=k.d+' yard field goal is good';kickoff('them')}else{t=(o.why||'Missed')+' from '+k.d;turn(Math.min(80,Math.max(20,G.yl-7)))}}else{const y=o.y>=100?80:clamp(Math.round(o.y),1,99);t=o.y>=100?'Punt into the end zone, touchback':(y-G.yl)+' yard punt';turn(y)}
   P.made=!!o.good;P.gain=0;P.lost=!o.good;P.msg=[t,''];P.at=performance.now();quarter();settle();on.event('kicked',o);on.ui()}
 

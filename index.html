@@ -5,7 +5,7 @@
 <!-- Third party asset credits are in licenses.txt -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@300;400;500&family=Saira+Condensed:wght@500;700;800&display=swap">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/audio.js":"./js/audio.js?v=3.3","./js/clean.js":"./js/clean.js?v=3.3","./js/gear.js":"./js/gear.js?v=3.3","./js/people.js":"./js/people.js?v=3.3","./js/phys.js":"./js/phys.js?v=3.3","./js/players.js":"./js/players.js?v=3.3","./js/post.js":"./js/post.js?v=3.3","./js/prairie.js":"./js/prairie.js?v=3.3","./js/plan.js":"./js/plan.js?v=3.3","./js/bayou.js":"./js/bayou.js?v=3.3","./js/highland.js":"./js/highland.js?v=3.3","./js/frontier.js":"./js/frontier.js?v=3.3","./js/brazos.js":"./js/brazos.js?v=3.3","./js/rig.js":"./js/rig.js?v=3.3","./js/show.js":"./js/show.js?v=3.3","./js/sideline.js":"./js/sideline.js?v=3.3","./js/sim.js":"./js/sim.js?v=3.3","./js/taau.js":"./js/taau.js?v=3.3","./js/venue.js":"./js/venue.js?v=3.3","./js/world.js":"./js/world.js?v=3.3"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/audio.js":"./js/audio.js?v=3.4","./js/clean.js":"./js/clean.js?v=3.4","./js/gear.js":"./js/gear.js?v=3.4","./js/people.js":"./js/people.js?v=3.4","./js/phys.js":"./js/phys.js?v=3.4","./js/players.js":"./js/players.js?v=3.4","./js/post.js":"./js/post.js?v=3.4","./js/prairie.js":"./js/prairie.js?v=3.4","./js/plan.js":"./js/plan.js?v=3.4","./js/bayou.js":"./js/bayou.js?v=3.4","./js/highland.js":"./js/highland.js?v=3.4","./js/frontier.js":"./js/frontier.js?v=3.4","./js/brazos.js":"./js/brazos.js?v=3.4","./js/rig.js":"./js/rig.js?v=3.4","./js/show.js":"./js/show.js?v=3.4","./js/sideline.js":"./js/sideline.js?v=3.4","./js/sim.js":"./js/sim.js?v=3.4","./js/taau.js":"./js/taau.js?v=3.4","./js/venue.js":"./js/venue.js?v=3.4","./js/world.js":"./js/world.js?v=3.4"}}</script>
 <style>
 :root{color-scheme:dark;--ink:#f4f3ee;--dim:#b9c4d0;--night:#070b12;--red:#e8392f;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:max(16px,env(safe-area-inset-left,0px));--sr:max(16px,env(safe-area-inset-right,0px))}
 *{box-sizing:border-box;min-width:0}
@@ -71,7 +71,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{o
 #stick{position:fixed;left:calc(var(--sl) + 2px);bottom:calc(16px + var(--sb));width:124px;height:124px;border-radius:62px;background:#0a10194d;box-shadow:inset 0 0 0 1px #ffffff4d;touch-action:none}#stick::after{content:"";position:absolute;inset:-14px;border-radius:80px}
 #knob{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:26px;background:#ffffffd9;pointer-events:none}
 #vw{position:fixed;left:calc(var(--sl) + 166px);bottom:calc(76px + var(--sb));min-height:44px;padding:0 13px;font-size:16px}
-#mtr{position:fixed;left:50%;bottom:calc(84px + var(--sb));translate:-50% 0;width:276px;height:22px;border-radius:11px;background:#0a1019d1;box-shadow:inset 0 0 0 1px #ffffff40;pointer-events:none;overflow:hidden}#mz{position:absolute;left:50%;top:0;bottom:0;translate:-50% 0;background:#4fbf6b8c}#mn{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
+#mtr{position:fixed;left:50%;bottom:calc(84px + var(--sb));translate:-50% 0;width:276px;height:22px;border-radius:11px;background:#0a1019d1;box-shadow:inset 0 0 0 1px #ffffff40;pointer-events:none;overflow:hidden}#mz{position:absolute;left:50%;top:0;bottom:0;translate:-50% 0;background:#4fbf6b8c}#mh{position:absolute;right:0;top:0;bottom:0;background:#ff5a428c}#ml{position:fixed;left:50%;translate:-50% 0;bottom:calc(112px + var(--sb));font-size:15px;font-weight:400;color:#fff;text-shadow:0 1px 4px #000a;pointer-events:none}#mn{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
 #rpl{position:fixed;left:50%;top:calc(12px + var(--st));translate:-50% 0;padding:5px 16px;font-size:19px;font-weight:300;pointer-events:none}
 #tip{position:fixed;left:50%;top:calc(92px + var(--st));translate:-50% 0;width:max-content;max-width:min(420px,86vw);text-align:center;pointer-events:none;font-size:17px;background:#0a1019d1;border-radius:10px;padding:7px 14px}
 #pow{position:fixed;left:50%;bottom:calc(88px + var(--sb));white-space:nowrap;translate:-50% 0;pointer-events:none;font-size:15px;color:#fff;background:#0a1019d1;border-radius:10px;padding:5px 12px}
@@ -79,7 +79,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{o
 @media (max-width:375px){#sit{padding:5px 9px 7px}#wxs{font-size:14px}}
 @media (orientation:portrait){#rpl{top:calc(142px + var(--st))}#tip{top:calc(142px + var(--st))}}
 @media (min-width:700px),(orientation:landscape){#card{bottom:calc(14px + var(--sb));width:172px}#vw{left:calc(var(--sl) + 182px);bottom:calc(14px + var(--sb))}#msg{right:auto;margin:0;width:min(410px,52vw);bottom:calc(14px + var(--sb))}#bar{justify-content:flex-end}#bar button{flex:0 0 150px}}
-@media (max-height:460px){#mtr{bottom:calc(27px + var(--sb))}#card{width:138px;padding:5px 5px 3px}#vw{left:calc(var(--sl) + 148px)}#pn{font-size:15px}#lv{font-size:20px}}
+@media (max-height:460px){#mtr{bottom:calc(27px + var(--sb))}#ml{bottom:calc(53px + var(--sb))}#card{width:138px;padding:5px 5px 3px}#vw{left:calc(var(--sl) + 148px)}#pn{font-size:15px}#lv{font-size:20px}}
 body.live #bar{justify-content:flex-end}body.live #bar button{flex:0 0 150px}
 #err{position:fixed;inset:auto 16px 40% 16px;max-width:380px;margin:auto;background:#0a101af2;border-radius:14px;padding:16px;text-align:center}
 </style>
@@ -89,7 +89,7 @@ body.live #bar{justify-content:flex-end}body.live #bar button{flex:0 0 150px}
 <div id="gap" role="status" hidden>Black bar on top? Turn the phone upright, then sideways again.</div>
 <div id="rd" hidden>Read him</div>
 <div id="card" hidden><svg viewBox="0 0 120 104"><defs><marker id="ar" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#fff"/></marker><marker id="dt" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="4" markerHeight="4"><circle cx="4" cy="4" r="3.4" fill="#fff"/></marker></defs><g id="art"></g></svg><div id="pn"></div></div>
-<div id="mtr" hidden aria-hidden="true"><i id="mz"></i><b id="mn"></b></div>
+<div id="ml" hidden></div><div id="mtr" hidden aria-hidden="true"><i id="mz"></i><i id="mh"></i><b id="mn"></b></div>
 <div id="pow" hidden>Hold for a touch pass</div>
 <svg id="spot" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none" aria-hidden="true"></svg>
 <div id="tip" role="status" hidden></div>
@@ -167,7 +167,7 @@ body.rv #hud,body.rv #bar,body.rv #msg,body.rv #tip,body.rv #big{display:none!im
 window.__stuck=(a,b)=>{$('lt').textContent=a;$('le').textContent=b||'';$('lr').hidden=false};
 $('lr').onclick=()=>{location.reload();setTimeout(()=>{$('lt').textContent='Close the game and open it again.'},4000)};
 const go=v=>{if(on)return;on=true;window.__venue=v;set('rtd-venue',v);set('rtd-try',v);$('pick').hidden=true;$('load').hidden=false;window.__beat=performance.now();
- import('./js/main.js?v=3.3').catch(e=>{console.error(e);window.__fail=1;__stuck('The game could not be downloaded. Check your connection and start over.',String(e.message||e))});
+ import('./js/main.js?v=3.4').catch(e=>{console.error(e);window.__fail=1;__stuck('The game could not be downloaded. Check your connection and start over.',String(e.message||e))});
  const w=setInterval(()=>{if(window.__ready||window.__fail){clearInterval(w);return}if(document.visibilityState!=='visible')window.__beat=performance.now();if(performance.now()-window.__beat>45000){__stuck('This is taking too long.','Start over to try again with lighter graphics.');clearInterval(w)}},1500)};
 if(get('rtd-try')&&!q){window.__lite=1;$('pn').textContent='The last load did not finish, so this one uses lighter graphics. You can turn them up in Settings.'}
 if(q){go(q);return}const last=get('rtd-venue');for(const b of document.querySelectorAll('#pick .vc')){if(b.dataset.v===last)b.classList.add('on');b.onclick=()=>go(b.dataset.v)}$('pick').hidden=false})()
