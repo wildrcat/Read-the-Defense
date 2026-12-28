@@ -15,7 +15,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='4.1';
+const VERSION='4.2';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -25,18 +25,25 @@ const TIERS=[
 /* Phones draw without any memory of earlier frames: hardware edge smoothing instead, which their chips do almost for free. Nothing left over from one frame can flash in the next. */
 if(coarse||qs.has('phone'))for(const t of TIERS)Object.assign(t,{phone:true,taa:false,up:false,ao:false,blur:0,sharp:0,glow:.36,scale:t===TIERS[0]?1:t===TIERS[1]?.88:1,lodD:t===TIERS[2]?6:t===TIERS[1]?4.4:4});
 let saved=null,season={wk:1,w:0,l:0};try{saved=localStorage.getItem('rtd-quality');const q=JSON.parse(localStorage.getItem('rtd-season')||'null');if(q&&q.wk>0)season=q}catch(e){}
+/* iPhones with the A18 chip or later all have one of these screens. Other phones start light and move up a level by themselves */
+const newPhone=/iPhone/.test(navigator.userAgent)?['402x874','420x912','440x956'].includes(Math.min(screen.width,screen.height)+'x'+Math.max(screen.width,screen.height)):false;
 const auto=qs.get('q')==null&&(saved==null||saved==='auto');
-let tier=qs.get('q')!=null?+qs.get('q'):saved!=null&&saved!=='auto'?+saved:(coarse||small)?1:2;tier=clamp(tier|0,0,2);if(window.__lite&&auto)tier=0;
+let tier=qs.get('q')!=null?+qs.get('q'):saved!=null&&saved!=='auto'?+saved:(coarse||small)?(small&&!newPhone?0:1):2;tier=clamp(tier|0,0,2);if(window.__lite&&auto)tier=0;
 /* what this phone managed last time in this stadium, good for two days, so it is not measured again on every visit */
-const GK='rtd-speed-'+(window.__venue||'')+Math.max(screen.width,screen.height);let known=null;if(auto&&!qs.has('gl'))try{const g=JSON.parse(localStorage.getItem(GK));if(g&&Date.now()-g.at<1728e5&&g.k>=.62&&g.k<=1&&g.t>=0&&g.t<=tier){known=g;tier=g.t}}catch(e){}
+const GK='rtd-speed2-'+Math.max(screen.width,screen.height)+'-',GV=GK+(window.__venue||'');let known=null;if(auto&&!qs.has('gl'))try{const g=JSON.parse(localStorage.getItem(GV)),d=+localStorage.getItem(GK+'t');if(localStorage.getItem(GK+'t')!=null&&d>=0&&d<=2&&!window.__lite)tier=d;if(g&&Date.now()-g.at<1728e5&&g.k>=.62&&g.k<=1&&g.t===tier)known=g}catch(e){}
 let Q=TIERS[tier]
 /* ---------- loading with real progress ---------- */
-const FILES={rig:['player.json',1346],far:['lod.json',20],off:[VN.off,307],def:[VN.away||'p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.webp',300],brick:['m_brick.webp',306],conc:['m_conc.webp',65],crowd:['crowd.webp',168],people:['staff3d.json',211],side3:['side3d.json',338],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',136],skGold:['s_gold.webp',18],skGold2:['s_gold2.webp',12],skGrey:['s_grey.webp',20],skStar:['s_star.webp',32],skStorm:['s_storm.webp',35]};
+const ZP='DecompressionStream'in window?'.bin':'.json';
+const FILES={rig:['player'+ZP,391],far:['lod.json',20],off:[VN.off,307],def:[VN.away||'p_def.webp',348],nor:['p_nor.webp',343],orm:['p_orm.webp',171],faces:['faces.webp',206],knit:['knit.webp',44],mask:['p_mask.webp',38],turf:['turf.webp',295],turfN:['turf_n.webp',662],noise:['noise.webp',300],brick:['m_brick.webp',306],conc:['m_conc.webp',65],crowd:['crowd.webp',168],people:['staff3d'+ZP,90],side3:['side3d'+ZP,130],side:['side.webp',200],ref:['ref.webp',81],coach:['coach.webp',151],ball:['ball.webp',41],ballN:['ball_n.webp',146],skDay:['s_day.webp',136],skGold:['s_gold.webp',18],skGold2:['s_gold2.webp',12],skGrey:['s_grey.webp',20],skStar:['s_star.webp',32],skStorm:['s_storm.webp',35]};
 const total=Object.values(FILES).reduce((a,b)=>a+b[1],0);let got=0;/* The bar counts work that is really done: bytes that arrived, pictures unpacked, parts built, and then every surface as the graphics chip gets it ready. */
-let shown=0;const LT=[];const prog=(t,f)=>{if(!LT.length||LT[LT.length-1][0]!==t)LT.push([t,performance.now()]);shown=Math.max(shown,f);window.__beat=performance.now();$('ld').style.width=(shown*100).toFixed(1)+'%';$('lt').textContent=t+', '+Math.round(shown*100)+'%'};
+let shown=0;const prog=(t,f)=>{shown=Math.max(shown,f);window.__beat=performance.now();$('ld').style.width=(shown*100).toFixed(1)+'%';$('lt').textContent=t+', '+Math.round(shown*100)+'%'};
 const PRE=window.__pre||{},CACHE=(async()=>{try{return await caches.open('rtd-'+window.__av)}catch(e){return null}})();
-async function grab(k){const f=FILES[k][0],u='a/'+f+'?h='+window.__av,early=PRE[f]&&await PRE[f].catch(()=>null);if(early){got+=FILES[k][1];prog('Downloading',Math.min(1,got/total)*.42);if(!f.endsWith('.json'))return early;return unjson(new TextDecoder().decode(early))}
-  const c=await CACHE,old=c&&await c.match(u).catch(()=>null),r=old||await fetch(u);if(!r.ok)throw new Error('Could not load '+f);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Downloading',Math.min(1,got/total)*.42)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(c&&!old)c.put(u,new Response(o)).catch(()=>{});if(!f.endsWith('.json'))return o.buffer;return unjson(new TextDecoder().decode(o))}
+async function grab(k){const f=FILES[k][0],u='a/'+f+'?h='+window.__av,early=PRE[f]&&await PRE[f].catch(()=>null);if(early){got+=FILES[k][1];prog('Downloading',Math.min(1,got/total)*.42);if(f.endsWith('.bin'))return unbin(early);if(!f.endsWith('.json'))return early;return unjson(new TextDecoder().decode(early))}
+  const c=await CACHE,old=c&&await c.match(u).catch(()=>null),r=old||await fetch(u);if(!r.ok)throw new Error('Could not load '+f);const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length/1000;prog('Downloading',Math.min(1,got/total)*.42)}const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}if(c&&!old)c.put(u,new Response(o)).catch(()=>{});if(f.endsWith('.bin'))return unbin(o);if(!f.endsWith('.json'))return o.buffer;return unjson(new TextDecoder().decode(o))}
+/* 3D models travel as differences between neighbours, split byte by byte and zipped, which is about half the size (pack.py). This puts them back */
+async function unbin(z){const b=await new Response(new Response(z).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),ml=new Uint32Array(b,0,1)[0],M=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,ml))),o=b.slice(4+ml),D=new DataView(o),b0=4+new Uint32Array(o,0,1)[0];
+  for(const[off,n,c,sz,bits]of M){const at=b0+off,s=new Uint8Array(o.slice(at,at+n*sz)),m=n/c,k=bits<0?0:2**-bits;for(let j=0;j<c;j++){let v=0;for(let i=0,q=j*m;i<m;i++,q++){let z=0;for(let e=0;e<sz;e++)z|=s[q+e*n]<<(8*e);z>>>=0;v=(v+((z>>>1)^-(z&1)))|0;const p=at+(i*c+j)*sz;if(sz===4)D.setFloat32(p,v*k,true);else if(sz===2)D.setUint16(p,v&65535,true);else D.setUint8(p,v&255)}}}
+  return o}
 function unjson(txt){const J=JSON.parse(txt);if(!J.b64)return J;const bs=atob(J.b64),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);return u.buffer}
 const GA={on:false,n:0,done:0,L:[]};let pics=0;async function img(...a){const t=await img_(...a);prog('Unpacking pictures',.42+Math.min(1,++pics/22)*.10);return t}
 async function img_(buf,type,srgb,rep,maxS){const b=await createImageBitmap(new Blob([buf],{type}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...(maxS?{resizeWidth:maxS[0]||maxS,resizeHeight:maxS[1]||maxS,resizeQuality:'high'}:{})});const t=new T.Texture(b);t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=coarse?4:8;if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t}
@@ -81,7 +88,7 @@ async function boot(){
   await warm();cut();L.cut.value=0;await paint();prog('Ready',1);try{localStorage.removeItem('rtd-try')}catch(e){}
   $('load').hidden=true;$('over').hidden=false;ui();nextUp();
   const hot=window.claude?.hot;if(hot){hot.snapshot?.(()=>S.mode==='menu'||S.mode==='over'||S.G.over?{}:{G:S.G});const go=d=>{if(d&&d.G&&d.G.q&&!d.G.over){S.start(d.G);begin(true)}};hot.ready?hot.ready(go):go(hot.data)}
-  last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true;LT.push(['menu',performance.now()]);FILES.cheer=['cheer.json',974];grab('cheer').then(A.real).catch(()=>{}).then(async()=>{for(const k in WEATHER)await getEnv(k)});if(window.__old)try{caches.keys().then(L=>L.forEach(q=>q.startsWith('rtd-')&&q!=='rtd-'+window.__av&&caches.delete(q)))}catch(e){}}
+  last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true;FILES.cheer=['cheer.json',974];grab('cheer').then(A.real).catch(()=>{}).then(async()=>{for(const k in WEATHER)await getEnv(k)});if(window.__old)try{caches.keys().then(L=>L.forEach(q=>q.startsWith('rtd-')&&q!=='rtd-'+window.__av&&caches.delete(q)))}catch(e){}}
 /* ---------- weather: one per game ---------- */
 let air=null;const uKey=uniform(new T.Color(1,1,1));let wantW=null;try{wantW=localStorage.getItem('rtd-weather')}catch(e){}if(qs.get('w'))wantW=qs.get('w');
 const envRT={},envPix={},ENVF=128;
@@ -652,8 +659,9 @@ async function warm(){tick(1/60);S.P.hint=0;S.P.cov='c2';drawZones();const ob=[]
   for(const q of par)q.visible=false;for(const[o,f,v]of ob){o.frustumCulled=f;o.visible=v}zones.clear();S.P.hint=null;if(!window.__freeze)await gauge()}
 /* how fast is this phone, really? The usual view of the field is drawn a few times and the best time decides how sharp the picture starts */
 async function gauge(){if(!auto||!renderer.backend.gl)return;if(known){dprK=known.k;applyScale();Gv.ms=known.ms;return}const gl=renderer.backend.gl,px=new Uint8Array(4);prog('Checking your device',.98);await paint();const run=()=>{camera.position.set(0,1.95,7);camera.rotation.set(-.03,0,0);setFov(camera.aspect<1?72:46);camera.updateMatrixWorld();const m=S.mode;let b=1e9;for(let i=0;i<5;i++){const a=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(i)b=Math.min(b,performance.now()-a)}return b};
-  let ms=run();if(ms>34&&tier>0){tier=0;Q=TIERS[0];setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);buildPost();resize();flushSize();run();ms=run()}
-  if(ms>13){dprK=clamp(Math.sqrt(13/ms),.62,1);applyScale()}Gv.ms=ms;camera.userData.f=0;try{localStorage.setItem(GK,JSON.stringify({t:tier,k:+dprK.toFixed(3),ms:Math.round(ms),at:Date.now()}))}catch(e){}}
+  const t0=tier;let ms=run();if(ms>34&&tier>0){tier=0;Q=TIERS[0];setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);buildPost();resize();flushSize();run();ms=run()}
+  if(ms>13){dprK=clamp(Math.sqrt(13/ms),.62,1);applyScale()}Gv.ms=ms;camera.userData.f=0;/* a phone that finds the lightest level easy is given the next one from its next visit on */
+  try{localStorage.setItem(GK+'t',tier===0&&t0===0&&small&&ms<=7&&!window.__lite?1:tier);localStorage.setItem(GV,JSON.stringify({t:tier,k:+dprK.toFixed(3),ms:Math.round(ms),at:Date.now()}))}catch(e){}}
 let oops=0;
 /* Battery: phones with fast screens are held to 60 pictures a second, the menu flyover to 30, and a paused game barely draws at all */
 function loop(now){if(coarse&&!V.fast_){const g=now-last;if(g>=0&&g<(paused?95:S.mode==='menu'||S.mode==='over'?27:10.5))return}const raw=now-last;last=now;if(window.__freeze)return;
@@ -665,28 +673,7 @@ function loop(now){if(coarse&&!V.fast_){const g=now-last;if(g>=0&&g<(paused?95:S
 /* Quality governor. Each play is timed. Between plays, where the camera cuts anyway, the picture gets a little lighter if the phone fell behind and sharper again when there is room.
    A phone in low power mode is held to 30 frames a second no matter how light the picture is, so if a step does not help it is taken back and that pace is accepted. */
 const Gv={n:0,sum:0,cap:0,good:0,wait:0,try_:null,ms:0};
-/* how it really ran while you played: every frame of a live play, sorted into bands */
-const FR={n:0,sum:0,b:[0,0,0,0,0],w:0};function logFrame(raw){const m=S.mode;if(paused||raw>400||document.visibilityState!=='visible'||!(m==='pre'||m==='live'||m==='air'||m==='run'||m==='done')||V.rv)return;FR.n++;FR.sum+=raw;FR.b[raw<18?0:raw<25?1:raw<35?2:raw<60?3:4]++;FR.w=Math.max(FR.w,raw)}
-/* the speed test. The same view of the field is drawn over and over with one thing left out at a time, which shows what each thing costs on this phone */
-async function speedTest(){const be=renderer.backend,gl=be.gl,N=navigator,out=[],p1=x=>x.toFixed(1),say=t=>{$('rt_').value=t};$('rep').hidden=false;$('rcp').hidden=true;$('rh').textContent='Testing, keep the game open';say('Working');window.__freeze=1;await paint();
-  let G='';if(gl){const d=gl.getExtension('WEBGL_debug_renderer_info');G=d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL):''}
-  const os=(N.userAgent.match(/OS (\d+[_\d]*) like/)||N.userAgent.match(/Android [\d.]+/)||N.userAgent.match(/Windows|Mac OS X|Linux/)||['?']);
-  out.push(`Read the Defense ${VERSION}, ${VN.name}, ${WEATHER[wx_].name}`,`${(os[1]?'iOS '+os[1].replace(/_/g,'.'):os[0])}, screen ${screen.width}x${screen.height} at ${devicePixelRatio}, ${G||'WebGPU'}, ${N.hardwareConcurrency||'?'} cores`,`Graphics ${TIERS[tier].name}${isAuto()?' (auto)':''}, sharpness ${Math.round(dprK*100)}%, picture ${renderer.domElement.width}x${renderer.domElement.height}, quick shaders ${be.parallel?'yes':'no'}`);
-  const t0=window.__tap||LT[0]?.[1]||0;out.push('','LOADING, seconds from the tap');let a=t0;for(const[n,t]of LT){if(n==='menu'){out.push(`${p1((t-t0)/1000)} menu ready`);break}out.push(`${p1((t-t0)/1000)} ${n.toLowerCase()}`);a=t}
-  if(FR.n>60){const q=FR.b.map(x=>Math.round(x/FR.n*100));out.push('',`PLAYING, ${FR.n} frames`,`average ${p1(1000/(FR.sum/FR.n))} fps, slowest ${Math.round(FR.w)} ms`,`60 fps ${q[0]}%, 45 ${q[1]}%, 30 ${q[2]}%, 20 ${q[3]}%, worse ${q[4]}%`)}else out.push('','PLAYING: play a drive first to fill this in');
-  try{const px=new Uint8Array(4),cp=camera.position.clone(),cq=camera.quaternion.clone(),cf=camera.fov,vis=[],hide=o=>{if(o&&o.visible){vis.push(o);o.visible=false}},back=()=>{while(vis.length)vis.pop().visible=true};
-    camera.position.set(0,1.95,wz(-5));camera.rotation.set(-.03,0,0);camera.fov=camera.aspect<1?72:46;camera.updateProjectionMatrix();camera.updateMatrixWorld();
-    const time=async()=>{let b=1e9;for(let i=0;i<7;i++){const s=performance.now();draw();if(gl)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(i>1)b=Math.min(b,performance.now()-s)}await paint();return b};
-    await time();const full=await time(),L_=[];const row=async(n,f)=>{f();L_.push([n,full-await time()]);back()};
-    await row('players',()=>all.forEach(p=>[...p.lod,p.fp].forEach(hide)));await row('stadium and crowd',()=>hide(stad.group));await row('sideline people',()=>hide(side.group));await row('grass blades',()=>hide(blades));await row('grass',()=>{hide(turf);hide(blades)});
-    {const s=key.shadow,u=s.autoUpdate;s.autoUpdate=false;s.needsUpdate=false;L_.push(['shadows',full-await time()]);s.autoUpdate=u}
-    {const k=Q.scale*dprK;post.sp.setResolutionScale(k*.5);await time();const h=await time();L_.push(['drawing at full sharpness',full-h]);post.sp.setResolutionScale(k);if(Q.taa)post.cut()}
-    await row('everything in the scene',()=>scene.children.forEach(o=>{if(!o.isLight)hide(o)}));
-    let c0=performance.now();for(let i=0;i<20;i++)draw();const cpu=(performance.now()-c0)/20;
-    out.push('',`ONE FRAME: ${p1(full)} ms (16.7 or less is 60 fps), of which script ${p1(cpu)}`,'time saved by leaving out');for(const[n,v]of L_)out.push(`${p1(Math.max(0,v)).padStart(5)} ${n}`);
-    camera.position.copy(cp);camera.quaternion.copy(cq);camera.fov=cf;camera.updateProjectionMatrix();camera.updateMatrixWorld();if(gl&&gl.getError())out.push('graphics error '+gl.getError())}catch(e){out.push('test stopped: '+(e.message||e))}
-  window.__freeze=0;last=performance.now();settle=0;$('rh').textContent='Done. Copy this and send it over';$('rcp').hidden=false;$('rcp').textContent='Copy';say(out.join('\n'))}
-function govern(raw){logFrame(raw);if(!isAuto()||raw>250||document.visibilityState!=='visible'||paused||S.mode==='menu'||S.mode==='over'||S.mode==='cpu')return;if(settle<20){settle++;return}Gv.n++;Gv.sum+=raw}
+function govern(raw){if(!isAuto()||raw>250||document.visibilityState!=='visible'||paused||S.mode==='menu'||S.mode==='over'||S.mode==='cpu')return;if(settle<20){settle++;return}Gv.n++;Gv.sum+=raw}
 const isAuto=()=>saved==null||saved==='auto';
 function retune(){if(!isAuto()||Gv.n<70)return;const f=ft=Gv.sum/Gv.n;Gv.n=Gv.sum=0;const set=k=>{dprK=k;applyScale()};
   if(Gv.try_){const t=Gv.try_;Gv.try_=null;if(f>t.f*.94){Gv.cap=Math.min(f,t.f);set(t.k);Gv.wait=8;return}}
@@ -747,7 +734,7 @@ for(const b of $('rvc').children){b.id='rc_'+b.dataset.k;b.onclick=(()=>{const q
 press_('rvx',closeView);press_('rvp',()=>{const q=V.rv;q.on=!q.on;if(q.on&&q.t>=q.t1-.02)q.t=q.t0;viewUi()});press_('rvq',()=>{V.rv.sp=(V.rv.sp+1)%3;$('rvd').textContent='Save video';viewUi()});press_('rvk',keepPlay);$('rvd').onclick=saveVideo;$('rvt').addEventListener('input',e=>{const q=V.rv;if(!q||q.rec)return;q.scrub=1;q.t=q.t0+(q.t1-q.t0)*e.target.value/1000});for(const t of['change','pointerup'])$('rvt').addEventListener(t,()=>{if(V.rv)V.rv.scrub=0});
 const stickX=()=>mv.x||(keys.d?1:0)-(keys.a?1:0);
 press_('main',primary);press_('aud',()=>S.mode==='live'?S.juke(stickX()):S.mode==='done'?openView():S.audible());press_('kck',()=>S.mode==='done'?S.timeout():S.kick(kickType()));
-press_('card',()=>sheet(true));press_('sp_',()=>speedTest());press_('rcl',()=>{$('rep').hidden=true});$('rcp').addEventListener('click',async()=>{const t=$('rt_');try{await navigator.clipboard.writeText(t.value);$('rcp').textContent='Copied'}catch(e){t.focus();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(x){}$('rcp').textContent=ok?'Copied':'Hold the text to copy'}});press_('tmo',S.timeout);press_('pto',S.timeout);press_('pcl',()=>sheet(false));press_('pk_',()=>{sheet(false);S.dropPick();S.kick(kickType())});press_('spk',S.spike);press_('knl',S.kneel);
+press_('card',()=>sheet(true));press_('tmo',S.timeout);press_('pto',S.timeout);press_('pcl',()=>sheet(false));press_('pk_',()=>{sheet(false);S.dropPick();S.kick(kickType())});press_('spk',S.spike);press_('knl',S.kneel);
 const canKeep=()=>S.mode==='live'&&!!S.P.run?.opt&&S.P.run.give==null&&!S.P.qb.phys;
 const canThrowAway=()=>S.P.scr||canKeep()||S.P.qb.phys||!S.P.run&&S.P.t>1.3;
 const kickType=()=>S.fgDist()<=60?'fg':'punt',canKick=()=>{const G=S.G;return S.mode==='pre'&&(G.down===4||S.late()&&G.t<25&&S.fgDist()<=60)};
@@ -804,7 +791,7 @@ let artK='';function art(){const P=S.P,it=P.it||{t:'pass',i:P.pi},fl=it.t==='run
 /* ---- picking a play. The coach's list comes first, then the whole book by kind */
 const TABS=[['Coach',()=>S.suggest()],['Runs',()=>S.RUNS.map((q,i)=>({t:'run',i}))],...[['Quick',p=>p.d===1],['Medium',p=>p.d===2&&!p.pa],['Deep',p=>p.d===3&&!p.pa],['Play action',p=>p.pa],['Goal line',p=>p.d===0]].map(([n,f])=>[n,()=>S.PLAYS.map((p,i)=>({t:'pass',i,p})).filter(x=>f(x.p))])];let tab=0,shP=null,open_=false;
 $('pt').innerHTML=TABS.map((t,i)=>`<button role="tab" data-i="${i}">${t[0]}</button>`).join('');
-function fillSheet(){const L=TABS[tab][1]();for(const b of $('pt').children)b.setAttribute('aria-selected',String(+b.dataset.i===tab));$('pl').innerHTML=L.map(it=>{const k=S.sketch(it),d=drawPlay(k,false);return`<button class="pc_" data-t="${it.t}" data-i="${it.i}"><svg viewBox="${d.v}" aria-hidden="true">${d.o}</svg><div><b>${k.n}<i>${tab?'':k.run?'Run':'Pass'}</i></b><span>${k.d}</span></div></button>`}).join('');$('pl').scrollLeft=0}
+function fillSheet(){const L=TABS[tab][1]();for(const b of $('pt').children)b.setAttribute('aria-selected',String(+b.dataset.i===tab));$('pl').innerHTML=L.map(it=>{const k=S.sketch(it),d=drawPlay(k,false);return`<button class="pc_" data-t="${it.t}" data-i="${it.i}" aria-label="${k.n}. ${k.d}"><svg viewBox="${d.v}" aria-hidden="true">${d.o}</svg><div><b>${k.n}</b>${tab?'':`<i>${k.run?'Run':'Pass'}</i>`}</div></button>`}).join('');$('pl').scrollLeft=0}
 function sheet(on){open_=!!on&&S.mode==='pre';if(open_)shP=null;ui()}
 function sheetUi(){const m=S.mode,P=S.P,on=m==='pre'&&!V.rv&&(S.picking()||open_);if(m!=='pre')open_=false;$('ps').hidden=!on;document.body.classList.toggle('pk',on);if(!on)return;const G=S.G,key=P;if(shP!==key){shP=key;tab=0;fillSheet()}$('pq').textContent=S.ord(G.down)+' and '+(G.yl+G.togo>=100?'goal':G.togo);$('pto').hidden=!(G.to>0)||!!P.stop;$('pto').textContent='Timeout '+G.to;$('pk_').hidden=!canKick();$('pk_').textContent=kickType()==='fg'?S.fgDist()+' yd kick':'Punt';$('pcl').hidden=S.picking()}
 /* a card is chosen on a clean tap, so the row can still be flicked sideways */
