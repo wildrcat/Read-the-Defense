@@ -473,21 +473,21 @@ export function tick(sec){G.t-=sec;quarter()}
 function quarter(){if(G.over||G.t>0)return;if(G.q===2){G.q=3;G.to=3;G.t=QT();G.run=false;G.half=true;kickoff('them');return}
   if(G.q>=4){if(G.us!==G.them){G.over=true;G.t=0;return}G.q++;G.t=QT();G.run=false;G.ot=true;kickoff('us');return}G.q++;G.t=QT();G.run=false}
 /* The other side's possession, played out down by down from their own numbers. Returns the whole drive so it can be shown. */
-export function theirDrive(){const st=clamp(.29+.038*Math.min(10,G.hard??G.wk-1)+(tm().off-3)*.075,.15,.95),y0=clamp(Math.round(G.cpu??30),1,99),t0=G.t,q0=G.q,path=[y0];let y=y0,down=G.cd?.down||1,togo=G.cd?.togo||Math.min(10,100-y),n=0,res='',pts=0,back=25,tos=0;const ot=G.q>4,k_=pace();G.cd=null;
+export function theirDrive(){const st=clamp(.29+.038*Math.min(10,G.hard??G.wk-1)+(tm().off-3)*.075,.15,.95),y0=clamp(Math.round(G.cpu??30),1,99),t0=G.t,q0=G.q,path=[y0],plays=[];let y=y0,down=G.cd?.down||1,togo=G.cd?.togo||Math.min(10,100-y),n=0,res='',pts=0,back=25,tos=0;const ot=G.q>4,k_=pace();G.cd=null;
   while(!res&&n<24){// ahead, with you out of timeouts and not enough clock left to matter: they take a knee
     if(G.q===4&&G.them>G.us&&!G.to&&G.t<(4-down)*41){n+=4-down;G.t=0;res='time';break}
-    n++;let g=0,sec=0,stop=false;const lng=togo>7,pass=Math.random()<(lng?.70:.52);
-    if(pass){const u=Math.random();if(u<.068-.03*st){g=-Math.round(rnd(9,4))}else if(u<.40-.13*st){stop=true}else if(u<.424-.13*st)res='int';else{g=Math.round(3+-Math.log(1-Math.random()*.985)*(4.3+3.2*st));if(Math.random()<.14&&G.t<120)stop=true}}else{g=Math.round(rnd(3.2,-1.6)+-Math.log(1-Math.random()*.985)*(2.15+1.7*st));if(Math.random()<.011)res='fum'}
-    y=Math.max(1,y+g);togo-=g;sec=rnd(7,4.5);
+    n++;let g=0,sec=0,stop=false;const pa={d:down,g:togo,a:y,b:y,k:'run'};plays.push(pa);const lng=togo>7,pass=Math.random()<(lng?.70:.52);
+    if(pass){const u=Math.random();pa.k='pass';if(u<.068-.03*st){g=-Math.round(rnd(9,4));pa.k='sack'}else if(u<.40-.13*st){stop=true;pa.k='inc'}else if(u<.424-.13*st){res='int';pa.k='int'}else{g=Math.round(3+-Math.log(1-Math.random()*.985)*(4.3+3.2*st));if(Math.random()<.14&&G.t<120)stop=true}}else{g=Math.round(rnd(3.2,-1.6)+-Math.log(1-Math.random()*.985)*(2.15+1.7*st));if(Math.random()<.011){res='fum';pa.k='fum'}}
+    y=Math.max(1,y+g);pa.b=pa.k==='int'?Math.min(104,y+14):Math.min(100,y);togo-=g;sec=rnd(7,4.5);
     if(!stop){const L=G.q===2&&G.t<120||G.q===4&&G.t<240;if(G.q===4&&G.them>G.us&&G.t<150&&G.to>0){G.to--;tos++}else sec+=(L&&G.them<=G.us?rnd(16,10):G.q===4&&G.t<300&&G.them>G.us?rnd(36,31):rnd(31,20))*k_}
     if(burn(sec))sec=0;if(y>=100){y=100;res='td';pts=7;path.push(y);break}path.push(y);if(res){back=100-clamp(y+(res==='int'?Math.round(rnd(14,2)):0),1,99);break}
     if(G.t<=0){res='time';break}
     if(togo<=0){down=1;togo=Math.min(10,100-y);continue}
-    if(++down>4){const d=117-y,go=G.q>=4&&G.them<G.us&&G.t<170&&(d>54||G.us-G.them>3);if(d<=54&&!go){const p=clamp(1.12-(d-20)*.0125,.40,.99);if(Math.random()<p){res='fg';pts=3}else{res='miss';back=clamp(100-y+7,20,99)}}else if(go||(y>55&&togo<=2&&Math.random()<.6)){const ok=Math.random()<(togo<=2?.62:.32);if(ok){const g2=togo+Math.round(rnd(5));y=Math.min(100,y+g2);path.push(y);if(y>=100){res='td';pts=7}else{down=1;togo=Math.min(10,100-y)}}else{res='downs';back=100-y}}else{res='punt';const net=Math.round(rnd(48,34));back=100-(y+net);if(back<=0)back=20}}}
+    if(++down>4){const d=117-y,go=G.q>=4&&G.them<G.us&&G.t<170&&(d>54||G.us-G.them>3);if(d<=54&&!go){const p=clamp(1.12-(d-20)*.0125,.40,.99);const ki={d:4,g:togo,a:y,b:110,k:'miss'};plays.push(ki);if(Math.random()<p){res='fg';ki.k='fg';pts=3}else{res='miss';back=clamp(100-y+7,20,99)}}else if(go||(y>55&&togo<=2&&Math.random()<.6)){const ok=Math.random()<(togo<=2?.62:.32),pg={d:4,g:togo,a:y,b:y,k:togo<=2?'run':'inc'};plays.push(pg);if(ok){const g2=togo+Math.round(rnd(5));y=Math.min(100,y+g2);pg.b=y;if(togo>2)pg.k='pass';path.push(y);if(y>=100){res='td';pts=7}else{down=1;togo=Math.min(10,100-y)}}else{res='downs';back=100-y}}else{res='punt';const net=Math.round(rnd(48,34));back=100-(y+net);if(back<=0)back=20;plays.push({d:4,g:togo,a:y,b:Math.min(100,y+net),k:'punt'})}}}
   G.them+=pts;const used=Math.min(t0,t0-Math.max(0,G.t));if(res==='td'||res==='fg')back=25;if(!res)res='time';
-  if(res==='time'){if(G.t>0)G.t=0;quarter();if(!G.over&&!G.half&&G.poss==='them'&&!G.ot){G.cpu=y;G.cd=togo<=0?{down:1,togo:Math.min(10,100-y)}:{down:Math.min(4,down+1),togo};return{tos,y0,y1:y,n,used,res:'quarter',pts,path,q:q0,t0}}}else series(back);
+  if(res==='time'){if(G.t>0)G.t=0;quarter();if(!G.over&&!G.half&&G.poss==='them'&&!G.ot){G.cpu=y;G.cd=togo<=0?{down:1,togo:Math.min(10,100-y)}:{down:Math.min(4,down+1),togo};return{tos,plays,y0,y1:y,n,used,res:'quarter',pts,path,q:q0,t0}}}else series(back);
   if(ot){G.otp=(G.otp||0)+1;settle()}
-  return{tos,y0,y1:y,n,used,res,pts,path,q:q0,t0}}
+  return{tos,plays,y0,y1:y,n,used,res,pts,path,q:q0,t0}}
 /* fourth down */
 export const fgDist=()=>117-G.yl;
 export function kick(type){if(mode!=='pre')return;if(P.pc!=null)hurryUp();G.t=Math.max(1,G.t);mode='kick';P.k={type,t:0,d:fgDist(),y:type==='fg'?-7:-13,aim:0,up:type==='fg'?0:1};on.event('kick',P.k);on.ui()}
