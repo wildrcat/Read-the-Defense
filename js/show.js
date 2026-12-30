@@ -59,24 +59,29 @@ export const dn=G=>G.down<2?null:'d'+G.down+'_'+(G.yl+G.togo>=100?'g':Math.min(2
 export const gain=y=>y>0?(y>60?'big':'g'+y):y<0?'l'+Math.min(20,-y):'nog';
 
 /* Coming out of the huddle on the road. The song winds up while the play is being picked, muffled, as if through the wall of the stadium, and the loud part lands as the huddle breaks. It is cut dead when everybody is set.
-   The tracks are public domain (CC0), cut so the hit lands on the break. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
+   Until he adds a song, the home side's drumline does it. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
 const DB=()=>new Promise((y,n)=>{const q=indexedDB.open('rtd-song',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
 const store=async(m,f)=>{const d=await DB();try{return await new Promise((y,n)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>y(q.result);t.onerror=t.onabort=()=>n(t.error)})}finally{d.close()}};
 const LEAD=7,TAIL=16;let own=null,file=null;
-const cutSong=async(b,at)=>{const C=A.bus().C;const q=await new Promise((y,n)=>{const p=C.decodeAudioData(b.slice(0),y,n);p?.catch?.(n)}),sr=q.sampleRate,d=Math.max(0,Math.min(at,q.duration-2)),a=Math.max(0,d-LEAD),n=Math.max(1,Math.floor((Math.min(q.duration,d+TAIL)-a)*sr)),ch=Math.min(2,q.numberOfChannels),o=[];let pk=0,e=0;for(let c=0;c<ch;c++){const x=q.getChannelData(c).slice(a*sr|0,(a*sr|0)+n);for(const v of x){pk=Math.max(pk,Math.abs(v));e+=v*v}o.push(x)}
+/* where a song hits hardest: the loudest, punchiest stretch that comes straight after a quieter one, landed on the hit itself */
+function findDrop(q){const sr=q.sampleRate,h=sr/50|0,x=q.getChannelData(0),y=q.numberOfChannels>1?q.getChannelData(1):x,n=x.length/h|0,E=new Float32Array(n),H=new Float32Array(n);let p=0;for(let i=0;i<n;i++){let e=0,d=0;for(let k=i*h;k<(i+1)*h;k+=2){const v=(x[k]+y[k])*.5,w=v-p;p=v;e+=v*v;d+=w*w}E[i]=e;H[i]=d}
+  const pc=a=>[...a].sort((u,v)=>u-v)[n*.95|0]||1,pe=pc(E),ph=pc(H),C_=new Float32Array(n+1);for(let i=0;i<n;i++){E[i]=E[i]/pe+H[i]/ph;C_[i+1]=C_[i]+E[i]}
+  let best=0,bs=-1;for(let i=150;i<n-300;i++){const a=(C_[i+300]-C_[i])/300,b=(C_[i]-C_[i-125])/125,on=Math.max(E[i],E[i+1],E[i+2])/((C_[i]-C_[i-6])/6+.05),s=a*Math.min(2.6,Math.max(.7,Math.sqrt((a+.05)/(b+.05))))*Math.pow(Math.min(3,Math.max(.5,on)),.35);if(s>bs){bs=s;best=i}}
+  if(bs<0)return 0;const a=Math.max(0,best*h-(sr*.05|0)),z=Math.min(x.length,best*h+(sr*.15|0));let m=0;for(let i=a;i<z;i++)m=Math.max(m,Math.abs(x[i]));for(let i=a;i<z;i++)if(Math.abs(x[i])>m*.5)return Math.max(0,i/sr-.004);return best*h/sr}
+const cutSong=async(b,at)=>{const C=A.bus().C;const q=await new Promise((y,n)=>{const p=C.decodeAudioData(b.slice(0),y,n);p?.catch?.(n)}),sr=q.sampleRate,d=Math.max(0,Math.min(at??findDrop(q),q.duration-2)),a=Math.max(0,d-LEAD),n=Math.max(1,Math.floor((Math.min(q.duration,d+TAIL)-a)*sr)),ch=Math.min(2,q.numberOfChannels),o=[];let pk=0,e=0;for(let c=0;c<ch;c++){const x=q.getChannelData(c).slice(a*sr|0,(a*sr|0)+n);for(const v of x){pk=Math.max(pk,Math.abs(v));e+=v*v}o.push(x)}
   return{sr,ch:o,lead:d-a,at:d,len:q.duration,g:Math.min(1/(pk||1),.30/(Math.sqrt(e/n/ch)||1))}};
 export const song={get on(){return!!own&&own.use},get has(){return!!own},get name(){return own?own.name:''},get at(){return own?own.at:0},
   async load(){try{const v=await store('readonly',s=>s.get('song'));if(v&&!own)own=v}catch(e){}},
-  async pick(f){A.audioOn();file=await f.arrayBuffer();own={...await cutSong(file,0),name:f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40),use:true};own.buf=null;await keep()},
+  async pick(f){A.audioOn();file=await f.arrayBuffer();own={...await cutSong(file),name:f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40),use:true};own.buf=null;await keep()},
   async move(d){if(!own)return;A.audioOn();if(!file)try{file=await store('readonly',s=>s.get('file'))}catch(e){}if(!file)return;const at=Math.max(0,Math.min(own.len-2,own.at+d)),o=own;own={...await cutSong(file,at),name:o.name,use:o.use};await keep()},
   async use(v){if(!own)return;own.use=v;await keep()},
   test(){A.audioOn();stopMusic(.05);hype.drop(true)}};
 const keep=async()=>{const o={...own};delete o.buf;try{await store('readwrite',s=>{if(file)s.put(file,'file');return s.put(o,'song')});return true}catch(e){return false}};
 let hy=null,hid=0;const MP3=.0;
-async function hypeTrack(){const C=A.bus().C;if(!C)return null;if(song.on){if(!own.buf){const b=C.createBuffer(own.ch.length,own.ch[0].length,own.sr);own.ch.forEach((x,i)=>b.copyToChannel(x,i));own.buf=b}return{b:own.buf,d:own.lead,g:own.g}}const n=hype.kind;await need('song_'+n+'.json');const b=await buf('hype_'+n);return b&&{b,d:7.0+MP3,g:.66}}
-export const SONGS=[['metal','Metal'],['brass','Brass'],['rap','Rap'],['club','Club']];
-export const hype={kind:'metal',
+async function hypeTrack(){const C=A.bus().C;if(!C)return null;if(song.on){if(!own.buf){const b=C.createBuffer(own.ch.length,own.ch[0].length,own.sr);own.ch.forEach((x,i)=>b.copyToChannel(x,i));own.buf=b}return{b:own.buf,d:own.lead,g:own.g}}const b=await buf('third');return b&&{b,d:0,g:.8}}
+export const SONGS=[['band','Drumline']];
+export const hype={kind:'band',
   get on(){return!!hy},
-  async start(from,open){const id=++hid,k=await hypeTrack(),S=buses();if(!k||!S||id!==hid||!on)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
+  async start(from,open){const id=++hid,k=await hypeTrack(),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
   build(){return hype.start(0,false)},drop(t){return hype.start(0,true,t)},
   stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(h)kill(h,t)}};
