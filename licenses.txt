@@ -33,7 +33,7 @@ Stadium crowd: recorded at Millerntor Stadium by itmightgetloud ("CRWDReac-SOCCE
 
 Band: "The Aggie War Hymn" by J. V. "Pinky" Wilson (1921, public domain), from the CC0 arrangement by George Hernandez (https://flat.io/score/696a4bd6a082dab1a5955d36-the-aggie-war-hymn), performed with the MS Basic sound library from MuseScore (MIT). Other drumline and brass pieces are original.
 Voices: made with Kokoro-82M (Apache 2.0).
-Crowd murmur: "360703 eguobyte large-crowd-medium-distance-stereo" (CC0, Wikimedia Commons). Booing: "Soundgoats - Audience Booing" (public domain, Wikimedia Commons).
+Crowd murmur: "360703 eguobyte large-crowd-medium-distance-stereo" (CC0, Wikimedia Commons).
 Train horn, helmet, cleats, radio and ball sounds are original.
 
 
@@ -51,4 +51,4 @@ Frontier Dome, its team name and its wheel emblem are also made up for this game
 Flatiron Field band: "She'll Be Coming 'Round the Mountain" (traditional, 1890s) is in the public domain; the arrangement and recording were made for this game.
 Brazos Stadium band: "I've Been Working on the Railroad" (Levee Song, printed 1894) is in the public domain; the arrangement and recording were made for this game.
 Brazos Stadium, its team name and its live oak emblem are made up for this game and are not connected with or endorsed by any university or team.
-Road hype track (a/show_r.json): original composition and recording made for this game.
+Road songs: excerpts of "Rap with Metals", "Urban Brastard", "Rap Hard Loop" and "House B Hard Off" from FreePD.com, released under CC0 1.0 (public domain). Copy used: https://github.com/0lhi/FreePD

@@ -59,7 +59,7 @@ export const dn=G=>G.down<2?null:'d'+G.down+'_'+(G.yl+G.togo>=100?'g':Math.min(2
 export const gain=y=>y>0?(y>60?'big':'g'+y):y<0?'l'+Math.min(20,-y):'nog';
 
 /* Coming out of the huddle on the road. The song winds up while the play is being picked, muffled, as if through the wall of the stadium, and the loud part lands as the huddle breaks. It is cut dead when everybody is set.
-   The track is ours. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
+   The tracks are public domain (CC0), cut so the hit lands on the break. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
 const DB=()=>new Promise((y,n)=>{const q=indexedDB.open('rtd-song',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
 const store=async(m,f)=>{const d=await DB();try{return await new Promise((y,n)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>y(q.result);t.onerror=t.onabort=()=>n(t.error)})}finally{d.close()}};
 const LEAD=7,TAIL=16;let own=null,file=null;
@@ -72,9 +72,10 @@ export const song={get on(){return!!own&&own.use},get has(){return!!own},get nam
   async use(v){if(!own)return;own.use=v;await keep()},
   test(){A.audioOn();stopMusic(.05);hype.drop(true)}};
 const keep=async()=>{const o={...own};delete o.buf;try{await store('readwrite',s=>{if(file)s.put(file,'file');return s.put(o,'song')});return true}catch(e){return false}};
-let hy=null,hid=0;
-async function hypeTrack(){const C=A.bus().C;if(!C)return null;if(song.on){if(!own.buf){const b=C.createBuffer(own.ch.length,own.ch[0].length,own.sr);own.ch.forEach((x,i)=>b.copyToChannel(x,i));own.buf=b}return{b:own.buf,d:own.lead,g:own.g}}await need('show_r.json');const b=await buf('hype');return b&&{b,d:6.857,g:.62}}
-export const hype={
+let hy=null,hid=0;const MP3=.0;
+async function hypeTrack(){const C=A.bus().C;if(!C)return null;if(song.on){if(!own.buf){const b=C.createBuffer(own.ch.length,own.ch[0].length,own.sr);own.ch.forEach((x,i)=>b.copyToChannel(x,i));own.buf=b}return{b:own.buf,d:own.lead,g:own.g}}const n=hype.kind;await need('song_'+n+'.json');const b=await buf('hype_'+n);return b&&{b,d:7.0+MP3,g:.66}}
+export const SONGS=[['metal','Metal'],['brass','Brass'],['rap','Rap'],['club','Club']];
+export const hype={kind:'metal',
   get on(){return!!hy},
   async start(from,open){const id=++hid,k=await hypeTrack(),S=buses();if(!k||!S||id!==hid||!on)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
   build(){return hype.start(0,false)},drop(t){return hype.start(0,true,t)},

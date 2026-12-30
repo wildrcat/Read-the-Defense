@@ -67,7 +67,6 @@ export function erupt(v=1){if(!C)return;if(away_){level(.10,.15);clip('ooh',.55,
 export function storm(v=1){if(!C)return;level(1.1+v,.08);hush();now_=clip('td',.25+v*.95);yell?.G.gain.setTargetAtTime(yl(.95),C.currentTime+11,3)}
 /* a big play: the place jumps, then settles */
 export const burst2=v=>{hush();now_=clip('big',v)};
-export const boo=(g=.6)=>clip('boo',g);
 let last_=-9;export function burst(v=.6){if(!C||away_||C.currentTime-last_<2.5)return;last_=C.currentTime;hush();now_=clip('big',v,.96+Math.random()*.08)}
 export const calm=()=>hush(.9);
 /* the horn */

@@ -80,7 +80,7 @@ export class Player{
   update(dt,a){
     if(this.ofs){const o=this.ofs;if(o[2]<0){o[0]=this.x-a.x;o[1]=this.z-a.z;o[2]=0;o[3]=clamp(Math.hypot(o[0],o[1])/4.6,.25,1.5)}o[2]+=dt/o[3];if(o[2]>=1)this.ofs=null;else{const u=1-o[2],k=u*u*(3-2*u);a.x+=o[0]*k;a.z+=o[1]*k}}
     if(this.rag)return this.updateRag(dt,a);
-    if(this.rise&&!this.gh&&this.rise.d>.8){const u=this.rise.t/this.rise.d;a={...a,stance:u<.56?'dl':'ready',quick:u<.56?30:4.2,face:this.S.yaw,hold:0,hands:undefined,grab:undefined,grip:undefined,carry:0,cheer:0,swim:0}}
+    if(this.rise&&!this.gh&&this.rise.d>.8){const u=this.rise.t/this.rise.d;a={...a,stance:u<.60?'dl':'ready',quick:u<.60?30:3.0,face:this.S.yaw,hold:0,hands:undefined,grab:undefined,grip:undefined,carry:0,cheer:0,swim:0}}
     dt=Math.max(dt,1e-3);const S=this.S,B=this.body,P=B.pose,I=R.ix,_=0;let mx=a.x-this.x,mz=a.z-this.z;const ml=Math.hypot(mx,mz);
     this.x=a.x;this.z=a.z;const jump=ml>1.6;const tvx=jump?0:mx/dt,tvz=jump?0:mz/dt,ox=S.vx,oz=S.vz;spring(S,'vx',tvx,16,dt);spring(S,'vz',tvz,16,dt);this.vx=S.vx;this.vz=S.vz;spring(S,'lx',(S.vx-ox)/dt,6.5,dt);spring(S,'lz',(S.vz-oz)/dt,6.5,dt);
     const sp=Math.hypot(S.vx,S.vz);this.sp_=sp;this.t+=dt;
@@ -139,7 +139,7 @@ export class Player{
     {const A=R.soft||(R.soft=['Spine1','Spine2','Neck','Head','L Clavicle','L UpperArm','L Forearm','L Hand','R Clavicle','R UpperArm','R Forearm','R Hand','L Thigh','L Calf','L Foot','R Thigh','R Calf','R Foot'].map(n=>I[n])),pq=this.pq||(this.pq=new Float32Array(R.n*4));
       if(jump||!this.pqOn){pq.set(P.q);this.pqOn=1}else{const rt=this.role==='QB'&&!fallen&&!a.fall?70:fallen?5+Math.min(16,this.fallT*34):21,ka=1-Math.exp(-dt*rt),kl=1-Math.exp(-dt*(fallen?6+Math.min(16,this.fallT*34):34)),n0=I['L Thigh'];for(const i of A){const e=i*4,dq=pq[e]*P.q[e]+pq[e+1]*P.q[e+1]+pq[e+2]*P.q[e+2]+pq[e+3]*P.q[e+3],k0=i>=n0?kl:ka,an=rt===70?0:2*Math.acos(Math.min(1,Math.abs(dq))),k=an>.05?Math.min(k0,(i>=n0?24:17)*dt/an):k0,s=dq<0?-k:k,u=1-k,x=pq[e]*u+P.q[e]*s,y=pq[e+1]*u+P.q[e+1]*s,z=pq[e+2]*u+P.q[e+2]*s,w=pq[e+3]*u+P.q[e+3]*s,l=1/Math.sqrt(x*x+y*y+z*z+w*w);pq[e]=P.q[e]=x*l;pq[e+1]=P.q[e+1]=y*l;pq[e+2]=P.q[e+2]=z*l;pq[e+3]=P.q[e+3]=w*l}B.sub(0)}}
     // coming back from the ground, or shaking off a tackler: ease from where physics left the body into the animation
-    if(this.rise&&!this.gh){const r=this.rise;r.t+=dt;const u=clamp(r.t/r.d,0,1),lg=r.d>.8,w1=lg?clamp(u/.52,0,1):u,w=w1*w1*(3-2*w1),wr=lg?clamp(u/.46,0,1):clamp(u*1.25-.05,0,1),w2=wr*wr*(3-2*wr),qT=B.Q(0),pT=B.P(0),sg=r.qw[0]*qT[0]+r.qw[1]*qT[1]+r.qw[2]*qT[2]+r.qw[3]*qT[3]<0?-1:1,q=[0,1,2,3].map(z=>r.qw[z]*(1-w2)+qT[z]*sg*w2),l=1/Math.hypot(...q);
+    if(this.rise&&!this.gh){const r=this.rise;r.t+=dt;const u=clamp(r.t/r.d,0,1),lg=r.d>.8,w1=lg?clamp((u-.04)/.56,0,1):u,w=w1*w1*(3-2*w1),wr=lg?clamp((u-.04)/.52,0,1):clamp(u*1.25-.05,0,1),w2=wr*wr*(3-2*wr),qT=B.Q(0),pT=B.P(0),sg=r.qw[0]*qT[0]+r.qw[1]*qT[1]+r.qw[2]*qT[2]+r.qw[3]*qT[3]<0?-1:1,q=[0,1,2,3].map(z=>r.qw[z]*(1-w2)+qT[z]*sg*w2),l=1/Math.hypot(...q);
       for(let i=1;i<R.n;i++){const e=i*4,s_=r.q[e]*P.q[e]+r.q[e+1]*P.q[e+1]+r.q[e+2]*P.q[e+2]+r.q[e+3]*P.q[e+3]<0?-1:1;let m=0;for(let z=0;z<4;z++){const v=r.q[e+z]*(1-w)+P.q[e+z]*s_*w;P.q[e+z]=v;m+=v*v}m=1/Math.sqrt(m);for(let z=0;z<4;z++)P.q[e+z]*=m}
       B.root.q=[0,0,0,1];B.root.p[0]=B.root.p[1]=B.root.p[2]=0;for(let z=0;z<4;z++)P.q[z]=q[z]*l;const k=B.k;P.r[0]=(pT[0]+r.dx*(1-w))/k;P.r[1]=mix(r.y,pT[1],w)/k;P.r[2]=(pT[2]+r.dz*(1-w))/k;B.fk();
       // no foot or knee goes through the turf on the way up

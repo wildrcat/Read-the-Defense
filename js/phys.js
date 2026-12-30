@@ -8,6 +8,7 @@ const PT=['Pelvis','Spine2','Neck','Head','L UpperArm','L Forearm','L Hand','R U
 const PEL=0,CH=1,NK=2,HD=3,LS=4,LE=5,LH=6,RS=7,RE=8,RH=9,LP=10,LK=11,LA=12,LT=13,RP=14,RK=15,RA=16,RT=17,N=18;
 const RAD=[.150,.165,.11,.155,.115,.062,.05,.115,.062,.05,.115,.078,.058,.035,.115,.078,.058,.035],MASS=[15,20,5,6,6,3,1.6,6,3,1.6,9,6,3,1,9,6,3,1];
 const STEP=1/120,ITER=7;
+const SEG=[PEL,CH,CH,HD,LS,RS,LP,RP,LS,LE,LE,LH,RS,RE,RE,RH,LP,LK,LK,LA,LA,LT,RP,RK,RK,RA,RA,RT];
 let IDX=null,BONES=null,RESTF=null;
 function init(){IDX=PT.map(n=>R.ix[n]);
   // pairs: [a,b,stiffness,mode] mode 0 rigid, 1 at least, 2 at most
@@ -84,6 +85,12 @@ export class Rag{
     const dx=v[0]-this.vl[0],dz=v[1]-this.vl[1],dv=Math.hypot(dx,dz),f=this.frame(PEL),bk=dv>.1?clamp(-(dx*f[6]+dz*f[8])/dv,0,1):0;
     let q=0;if(th>.36)q+=(th-.36)*7;if(sag>.09)q+=(sag-.09)*11;q+=this.tied*1.25*(1+sp*.10);if(uy/L<.45)q+=3;if(dv>1.35)q+=(dv-1.35)*(2.0+bk*1.5);q+=this.load*1.9;q*=1-.45*Math.min(1,this.fight);if(th<.30&&sag<.07&&!this.tied&&this.load<.05&&dv<1)q-=.9;
     this.bal=clamp(this.bal-q*STEP,0,1);this.fight=Math.max(0,this.fight-STEP*1.6);this.up=Math.min(1,this.bal*2.4);if(this.bal<=0)this.fell=1}
+  /* A man wearing pads, with two hundred pounds on him, does not whirl like a top. How fast the whole body turns, round the upright line and round its own spine, is held to what real tackles show */
+  steady(){const x=this.x,o=this.o,w=this.w,dn=this.live&&!this.fell?0:1;for(let k=0;k<2;k++){let M=0,cx=0,cy=0,cz=0,vx=0,vy=0,vz=0;for(let i=0;i<N;i++){const j=i*3,m=1/w[i];M+=m;cx+=x[j]*m;cy+=x[j+1]*m;cz+=x[j+2]*m;vx+=(x[j]-o[j])*m;vy+=(x[j+1]-o[j+1])*m;vz+=(x[j+2]-o[j+2])*m}cx/=M;cy/=M;cz/=M;vx/=M;vy/=M;vz/=M;
+      let ux=0,uy=1,uz=0;if(k){ux=x[6]-x[0];uy=x[7]-x[1];uz=x[8]-x[2];const m=1/(Math.hypot(ux,uy,uz)||1);ux*=m;uy*=m;uz*=m}let L=0,I=0;for(let i=0;i<N;i++){const j=i*3,m=1/w[i],a=x[j]-cx,b=x[j+1]-cy,c=x[j+2]-cz,d=x[j]-o[j]-vx,e=x[j+1]-o[j+1]-vy,f=x[j+2]-o[j+2]-vz,q=a*ux+b*uy+c*uz;L+=m*((b*f-c*e)*ux+(c*d-a*f)*uy+(a*e-b*d)*uz);I+=m*(a*a+b*b+c*c-q*q)}
+      const W=L/(I||1),lim=(k?(dn?1.9:2.6):(dn?1.7:2.8))*STEP,ex=Math.abs(W)-lim;if(ex<=0)continue;const D=Math.sign(W)*ex*.30;for(let i=0;i<N;i++){const j=i*3,a=x[j]-cx,b=x[j+1]-cy,c=x[j+2]-cz;o[j]+=(uy*c-uz*b)*D;o[j+1]+=(uz*a-ux*c)*D;o[j+2]+=(ux*b-uy*a)*D}}}
+  // how far from standing he is right now: 0 on his feet, 1 on the grass
+  lean(){const x=this.x,L=Math.hypot(x[3]-x[0],x[4]-x[1],x[5]-x[2])||1;return clamp(Math.max(1-(x[4]-x[1])/L,1-x[1]/(.92*this.k)),0,1)}
   calm(){const x=this.x,o=this.o,p=PEL*3,c=CH*3,mp=.55,mc=.45;let r=[0,1,2].map(z=>(x[c+z]-o[c+z])-(x[p+z]-o[p+z]));const m=Math.hypot(...r),lim=2.3*STEP;if(m>lim){const k=1-lim/m;for(let z=0;z<3;z++){const d=r[z]*k;for(const i of[CH,NK,LS,RS,HD])o[i*3+z]+=d*mp;for(const i of[PEL,LP,RP])o[i*3+z]-=d*mc}}
     for(const i of[PEL,CH,NK,LS,RS,LP,RP]){const j=i*3+1,v=x[j]-o[j];if(v>1.1*STEP)o[j]=x[j]-1.1*STEP}
     const L=Math.hypot(x[c]-x[p],x[c+1]-x[p+1],x[c+2]-x[p+2])||1,dn=x[p+1]-x[c+1]-L*.34;if(dn>0){const q=dn*.16;for(const i of[CH,NK,LS,RS,HD]){x[i*3+1]+=q*.5;o[i*3+1]+=q*.46}for(const i of[PEL,LP,RP,LK,RK,LA,RA]){x[i*3+1]-=q*.8;o[i*3+1]-=q*.72}}}
@@ -126,21 +133,35 @@ export class World{
       // once he has a hold, a tackler drops his hips and hangs his weight on the man
       for(const r of Q){let n=0,to=null;for(const g of r.grips)if(!g.off&&!g.wait){n++;to=g.to}if(n&&r.live&&!to.fell){r.hang=Math.min(1,(r.hang||0)+STEP*1.9);r.sink=r.fell?0:r.hang*.34;const w=Math.min(1,n*.55)*r.hang*(r.fell?.34:.50)*r.M*(1-.40*Math.min(1,to.fight));to.load+=w/to.M}else{r.hang=0;r.sink*=.97}}
       for(const r of Q)for(const g of r.grips)if(!g.off){(r.reach||(r.reach={}))[g.i]=1;r.reach[g.i-1]=1;if(!g.wait){g.to.on++;if(g.j>=LP)g.to.tied++}}
-      for(const r of Q){r.t+=STEP;r.sub();r.calm();r.poise()}
+      for(const r of Q){r.t+=STEP;r.sub();r.calm();r.steady();r.poise()}
       for(let n=0;n<ITER;n++){for(const r of Q){r.hold(n===0);r.solve()}if(n%2===0){for(let i=0;i<Q.length;i++)for(let j=i+1;j<Q.length;j++)this.pair(Q[i],Q[j],n===0);this.stand(n===0);this.fixed()}for(const r of Q)r.ground()}
       if(this.ball)this.ball.step(STEP,this);
       // a real body cannot be flung: cap runaway speed, and let still bodies sleep
       for(const r of Q){const lv=r.live&&!r.fell;if(!lv&&r.t>.8&&r.lo>.85&&r.x[1]<.48&&r.x[4]<.60)r.rest=Math.min(1,(r.rest||0)+STEP*1.5);const lie=r.rest?1-.86*r.rest*r.rest*(3-2*r.rest):1;if(r.fell&&!r.ft)r.ft=r.t;const tf=r.live?(r.fell?r.t-r.ft:0):r.t;for(let i=0;i<N;i++){const j=i*3,vx=r.x[j]-r.o[j],vy=r.x[j+1]-r.o[j+1],vz=r.x[j+2]-r.o[j+2],s=Math.sqrt(vx*vx+vy*vy+vz*vz),m=(tf<.6?10.5:tf<1.1?7:3)*STEP;if(s>m){const k=m/s;r.o[j]=r.x[j]-vx*k;r.o[j+1]=r.x[j+1]-vy*k;r.o[j+2]=r.x[j+2]-vz*k}else if(lie<1){r.x[j]=r.o[j]+vx*lie;r.x[j+1]=r.o[j+1]+vy*lie;r.x[j+2]=r.o[j+2]+vz*lie}}}}
     }
-  pair(a,b,first){const A=a.x,B=b.x;if(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])>2.3)return;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const m=i*3,n=j*3,rr=(a.r[i]+b.r[j])*.94,dx=B[n]-A[m];if(dx>rr||dx<-rr)continue;const dy=B[n+1]-A[m+1];if(dy>rr||dy<-rr)continue;const dz=B[n+2]-A[m+2],d2=dx*dx+dy*dy+dz*dz;if(d2>=rr*rr||d2<1e-8)continue;const d=Math.sqrt(d2),wa=a.w[i],wb=b.w[j],k=(rr-d)/d*.5/(wa+wb),p=k*wa,q=k*wb;A[m]-=dx*p;A[m+1]-=dy*p;A[m+2]-=dz*p;B[n]+=dx*q;B[n+1]+=dy*q;B[n+2]+=dz*q;
-    const e=.82,Oa=a.o,Ob=b.o;
-    // momentum passes between the bodies at the point of contact, almost without bounce
-    if(first){const nx=dx/d,ny=dy/d,nz=dz/d,vn=((B[n]-Ob[n])-(A[m]-Oa[m]))*nx+((B[n+1]-Ob[n+1])-(A[m+1]-Oa[m+1]))*ny+((B[n+2]-Ob[n+2])-(A[m+2]-Oa[m+2]))*nz;if(vn<0){const J=-vn*1.04/(wa+wb),ja=J*wa,jb=J*wb;Oa[m]+=nx*ja;Oa[m+1]+=ny*ja;Oa[m+2]+=nz*ja;Ob[n]-=nx*jb;Ob[n+1]-=ny*jb;Ob[n+2]-=nz*jb;const p_=J/STEP;if(p_>14){a.imp=Math.max(a.imp||0,p_);b.imp=Math.max(b.imp||0,p_)}}}Oa[m]-=dx*p*e;Oa[m+1]-=dy*p*e;Oa[m+2]-=dz*p*e;Ob[n]+=dx*q*e;Ob[n+1]+=dy*q*e;Ob[n+2]+=dz*q*e}}
+  /* Body against body. Every limb is a solid rod from joint to joint, not a row of balls, so nothing slips through between a hip and a knee.
+     The push is shared out along both rods by where they touch, and by weight */
+  pair(a,b,first){const A=a.x,B=b.x,Oa=a.o,Ob=b.o;if(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])>2.3)return;
+    for(let s=0;s<SEG.length;s+=2){const i0=SEG[s],i1=SEG[s+1],p=i0*3,q=i1*3,ra=Math.max(a.r[i0],a.r[i1]),x0=Math.min(A[p],A[q])-ra,x1=Math.max(A[p],A[q])+ra,y0=Math.min(A[p+1],A[q+1])-ra,y1=Math.max(A[p+1],A[q+1])+ra,z0=Math.min(A[p+2],A[q+2])-ra,z1=Math.max(A[p+2],A[q+2])+ra;
+      for(let t=0;t<SEG.length;t+=2){const j0=SEG[t],j1=SEG[t+1],m=j0*3,n=j1*3,rb=Math.max(b.r[j0],b.r[j1]);
+        if(Math.min(B[m],B[n])-rb>x1||Math.max(B[m],B[n])+rb<x0||Math.min(B[m+2],B[n+2])-rb>z1||Math.max(B[m+2],B[n+2])+rb<z0||Math.min(B[m+1],B[n+1])-rb>y1||Math.max(B[m+1],B[n+1])+rb<y0)continue;
+        const ux=A[q]-A[p],uy=A[q+1]-A[p+1],uz=A[q+2]-A[p+2],vx=B[n]-B[m],vy=B[n+1]-B[m+1],vz=B[n+2]-B[m+2],wx=A[p]-B[m],wy=A[p+1]-B[m+1],wz=A[p+2]-B[m+2],aa=ux*ux+uy*uy+uz*uz,ee=vx*vx+vy*vy+vz*vz,f=vx*wx+vy*wy+vz*wz,c=ux*wx+uy*wy+uz*wz,bb=ux*vx+uy*vy+uz*vz,den=aa*ee-bb*bb;
+        let g=den>1e-9?clamp((bb*f-c*ee)/den,0,1):.5,h=(bb*g+f)/ee;if(h<0){h=0;g=clamp(-c/aa,0,1)}else if(h>1){h=1;g=clamp((bb-c)/aa,0,1)}
+        const dx=B[m]+vx*h-A[p]-ux*g,dy=B[m+1]+vy*h-A[p+1]-uy*g,dz=B[m+2]+vz*h-A[p+2]-uz*g,rr=(mix(a.r[i0],a.r[i1],g)+mix(b.r[j0],b.r[j1],h))*.96,d2=dx*dx+dy*dy+dz*dz;if(d2>=rr*rr||d2<1e-8)continue;
+        const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,nz=dz/d,g1=1-g,h1=1-h,w0=a.w[i0]*g1,w1=a.w[i1]*g,w2=b.w[j0]*h1,w3=b.w[j1]*h,K=w0*g1+w1*g+w2*h1+w3*h;
+        if(first){ // momentum passes between them where they touch, almost without bounce, and cloth and pads drag on each other
+          const rx=(B[m]-Ob[m])*h1+(B[n]-Ob[n])*h-(A[p]-Oa[p])*g1-(A[q]-Oa[q])*g,ry=(B[m+1]-Ob[m+1])*h1+(B[n+1]-Ob[n+1])*h-(A[p+1]-Oa[p+1])*g1-(A[q+1]-Oa[q+1])*g,rz=(B[m+2]-Ob[m+2])*h1+(B[n+2]-Ob[n+2])*h-(A[p+2]-Oa[p+2])*g1-(A[q+2]-Oa[q+2])*g,vn=rx*nx+ry*ny+rz*nz;let jx=0,jy=0,jz=0;
+          if(vn<0){const J=-vn*1.03/K;jx=nx*J;jy=ny*J;jz=nz*J;const p_=J/STEP;if(p_>14){a.imp=Math.max(a.imp||0,p_);b.imp=Math.max(b.imp||0,p_)}}
+          const fr=.10/K;jx-=(rx-vn*nx)*fr;jy-=(ry-vn*ny)*fr;jz-=(rz-vn*nz)*fr;
+          Oa[p]+=jx*w0;Oa[p+1]+=jy*w0;Oa[p+2]+=jz*w0;Oa[q]+=jx*w1;Oa[q+1]+=jy*w1;Oa[q+2]+=jz*w1;Ob[m]-=jx*w2;Ob[m+1]-=jy*w2;Ob[m+2]-=jz*w2;Ob[n]-=jx*w3;Ob[n+1]-=jy*w3;Ob[n+2]-=jz*w3}
+        const L=Math.min(rr-d,.05)*.72/K,e=.90,X=nx*L,Y=ny*L,Z=nz*L;
+        A[p]-=X*w0;A[p+1]-=Y*w0;A[p+2]-=Z*w0;A[q]-=X*w1;A[q+1]-=Y*w1;A[q+2]-=Z*w1;B[m]+=X*w2;B[m+1]+=Y*w2;B[m+2]+=Z*w2;B[n]+=X*w3;B[n+1]+=Y*w3;B[n+2]+=Z*w3;
+        Oa[p]-=X*w0*e;Oa[p+1]-=Y*w0*e;Oa[p+2]-=Z*w0*e;Oa[q]-=X*w1*e;Oa[q+1]-=Y*w1*e;Oa[q+2]-=Z*w1*e;Ob[m]+=X*w2*e;Ob[m+1]+=Y*w2*e;Ob[m+2]+=Z*w2*e;Ob[n]+=X*w3*e;Ob[n+1]+=Y*w3*e;Ob[n+2]+=Z*w3*e}}}
   /* bolted-down things and the field wall: nothing goes through them */
   fixed(){const F=this.fix;if(!F)return;for(const r of this.rags){const x=r.x,o=r.o,far=Math.abs(x[0])>24||x[2]<F.z0+4||x[2]>F.z1-4;if(!far&&!F.boxes.length)continue;for(let i=0;i<N;i++){const j=i*3,q=r.r[i],push=(z,d)=>{x[j+z]+=d;const v=x[j+z]-o[j+z];if(v*d<0)o[j+z]=x[j+z]+v*.12;for(const k of[0,1,2])if(k!==z)o[j+k]=mix(o[j+k],x[j+k],.10);if(Math.abs(d)>.012)r.contact=Math.max(r.contact,Math.min(4,Math.abs(v)/STEP))};
       if(x[j+1]<1.9){if(x[j]>F.X-q)push(0,F.X-q-x[j]);else if(x[j]<q-F.X)push(0,q-F.X-x[j]);if(x[j+2]<F.z0+q)push(2,F.z0+q-x[j+2]);else if(x[j+2]>F.z1-q)push(2,F.z1-q-x[j+2])}
       for(const b of F.boxes){const dx=x[j]-b.x,dz=x[j+2]-b.z,ex=b.hx+q-Math.abs(dx),ez=b.hz+q-Math.abs(dz),ey=b.h+q-x[j+1];if(ex<=0||ez<=0||ey<=0)continue;if(ey<ex&&ey<ez)push(1,ey);else if(ex<ez)push(0,Math.sign(dx)*ex);else push(2,Math.sign(dz)*ez)}}}}
-  stand(first){for(const p of this.posts)for(const r of this.rags){if(r.pl===p.pl)continue;const x=r.x,o=r.o;for(let i=0;i<N;i++){const j=i*3;if(x[j+1]>p.h)continue;const dx=x[j]-p.x,dz=x[j+2]-p.z,rr=p.r+r.r[i],d=Math.sqrt(dx*dx+dz*dz);if(d>=rr||d<1e-4)continue;const k=(rr-d)/d*((r.live&&!r.fell?r.t:r.t-(r.ft||0))>.8?.06:.30);x[j]+=dx*k;x[j+2]+=dz*k;o[j]+=dx*k*.9;o[j+2]+=dz*k*.9;
+  stand(first){for(const p of this.posts)for(const r of this.rags){if(r.pl===p.pl)continue;const x=r.x,o=r.o;for(let i=0;i<N;i++){const j=i*3;if(x[j+1]>p.h)continue;const dx=x[j]-p.x,dz=x[j+2]-p.z,rr=p.r+r.r[i],d=Math.sqrt(dx*dx+dz*dz);if(d>=rr||d<1e-4)continue;const k=(rr-d)/d*((r.live&&!r.fell?r.t:r.t-(r.ft||0))>.8?.14:.34);x[j]+=dx*k;x[j+2]+=dz*k;o[j]+=dx*k*.9;o[j+2]+=dz*k*.9;
       if(first){const nx=dx/d,nz=dz/d,vn=((x[j]-o[j])/STEP-p.vx)*nx+((x[j+2]-o[j+2])/STEP-p.vz)*nz;if(vn<0){const wa=r.w[i],wb=1/(p.m||95),J=-vn/(wa+wb)*.6;o[j]-=nx*J*wa*STEP;o[j+2]-=nz*J*wa*STEP;p.ix-=nx*J;p.iz-=nz*J;if(x[j+1]<.62)p.low+=J}}}}}
 }
 /* ---------------- the ball ----------------
