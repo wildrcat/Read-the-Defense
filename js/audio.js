@@ -13,15 +13,16 @@ let N,B,rn,wd,wK={rain:1};
 export function weather(w){wK=w;if(!C)return;rn.G.gain.setTargetAtTime(w.rain?.016:0,C.currentTime,.4);wd.G.gain.setTargetAtTime(w.snow?.55:w.cold?.25:.06,C.currentTime,.6)}
 const loop=(buf,type,f,q,g)=>{const s=C.createBufferSource();s.buffer=buf;s.loop=true;const F=C.createBiquadFilter();F.type=type;F.frequency.value=f;F.Q.value=q;const G=C.createGain();G.gain.value=g;s.connect(F).connect(G).connect(out);s.start(0,Math.random()*2);return{F,G}};
 export function audioOn(){try{if(!C){C=new(window.AudioContext||window.webkitAudioContext)();out=C.createDynamicsCompressor();const m=C.createGain();m.gain.value=.9;const lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=19000;const lim=C.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;out.connect(lp).connect(m).connect(lim).connect(C.destination);out.master=m;crowdBus=C.createGain();crowdLP=C.createBiquadFilter();crowdLP.type='lowpass';crowdLP.frequency.value=19000;crowdBus.connect(crowdLP).connect(m);out.lp=lp;N=noise(3);B=noise(4,true);
-crowd=[loop(N,'bandpass',900,.4,.010)];rn=loop(N,'highpass',5200,.3,.012);wd=loop(B,'lowpass',240,.4,0);
+crowd=[loop(N,'bandpass',900,.4,.010)];rn=loop(N,'highpass',5200,.3,.012);wd=loop(B,'lowpass',240,.4,0);rum=loop(B,'bandpass',150,.5,0);rum.G.disconnect();rum.G.connect(crowdBus);
   weather(wK);decode()}
   if(C.state==='suspended')C.resume()}catch(e){}}
 export const mute=v=>{muted=v;if(C)out.master.gain.setTargetAtTime(v?0:.9,C.currentTime,.05)};
 /* The crowd is made of voices. Hundreds of short, separate shouts and syllables, each with its own pitch, vowel and place in the stands, are mixed once into two loops:
    the chatter of a full stadium, and the same people on their feet screaming. The game only fades between them. */
-let talk,yell,swell=0;
+let talk,yell,wave,rum,swell=0;
 function bed(q){talk=roarLoop(q,'talk');talk.G.disconnect();talk.G.connect(crowdBus);talk.G.gain.setTargetAtTime(.30+Math.min(1,swell)*.42,C.currentTime,.3)}
-const yl=v=>v<.2?0:Math.min(1.7,.55*Math.pow(v,1.6));
+// visitors get the whole of it: forty yards of people yelling at one huddle
+const yl=v=>v<.2?0:Math.min(away_?1.95:1.7,(away_?.72:.55)*Math.pow(v,1.6));
 /* 0 hushed, .5 interested, 1 loud, 2 the whole place comes apart */
 let crowdBus,crowdLP,away_=false;export const setAway=v=>{away_=v};export const bus=()=>({C,out,master:out?.master});
 export const duck=v=>{if(C)crowdBus.gain.setTargetAtTime(v,C.currentTime,.18)};
@@ -31,7 +32,7 @@ export const dull=()=>{if(!C)return;const f=crowdLP.frequency,n=C.currentTime;f.
 export const tunnel=on=>{if(!C)return;const n=C.currentTime;crowdLP.frequency.cancelScheduledValues(n);crowdLP.frequency.setTargetAtTime(on?330:19000,n,on?.01:.16)};
 /* on the road the same play means the opposite thing to the people watching */
 export function roar(v,t=.6){level(away_?(v>=.65?.20:v<=.4?1.2:v):v,t)}
-export function level(v,t=.6){tape.add('level',[v,t]);swell=v;if(!C)return;const n=C.currentTime;crowd[0].G.gain.setTargetAtTime(.010+v*.035,n,t);talk?.G.gain.setTargetAtTime(.22+Math.min(1,v)*.42,n,t);yell?.G.gain.cancelScheduledValues(n);yell?.G.gain.setTargetAtTime(yl(v),n,v>.7?Math.min(t,.25):t*1.6)}
+export function level(v,t=.6){tape.add('level',[v,t]);swell=v;if(!C)return;const n=C.currentTime;crowd[0].G.gain.setTargetAtTime(.010+v*.035,n,t);talk?.G.gain.setTargetAtTime(.22+Math.min(1,v)*.42,n,t);rum?.G.gain.setTargetAtTime(away_&&v>.7?Math.min(.5,(v-.7)*.45):0,n,t);yell?.G.gain.cancelScheduledValues(n);yell?.G.gain.setTargetAtTime(yl(v),n,v>.7?Math.min(t,.25):t*1.6)}
 export const _test=()=>talk;
 export function hit(f=90,g=.9,d=.16,hp=0){tape.add('hit',[f,g,d,hp]);if(!C||!Number.isFinite(f+g+d+hp))return;const n=C.currentTime,o=C.createOscillator(),G=C.createGain();o.frequency.setValueAtTime(f*1.8,n);o.frequency.exponentialRampToValueAtTime(f*.5,n+d);G.gain.setValueAtTime(g,n);G.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(G).connect(out);o.start();o.stop(n+d);
   const s=C.createBufferSource(),F=C.createBiquadFilter(),H=C.createGain();s.buffer=N;F.type='bandpass';F.frequency.value=hp||f*14;H.gain.setValueAtTime(g*.45,n);H.gain.exponentialRampToValueAtTime(.001,n+d*.7);s.connect(F).connect(H).connect(out);s.start(n,Math.random()*2,d)}
@@ -54,7 +55,7 @@ export function foot(v){tape.add('foot',[v]);if(!C||v<.02)return;const n=C.curre
 
 /* A real crowd, recorded, going off. Several takes are stacked so it sounds like a full stadium. It skips the compressor, so it is truly louder than everything else */
 let raw=null,now_=null;const RB={};
-const decode=()=>{if(raw&&C){const J=raw;raw=null;for(const k in J)C.decodeAudioData(J[k],q=>{RB[k]=q;if(k==='loop'){yell=roarLoop(q);yell.G.disconnect();yell.G.connect(crowdBus);yell.G.gain.setTargetAtTime(yl(swell),C.currentTime,.3)}if(k==='bed')bed(q)},()=>{})}};
+const decode=()=>{if(raw&&C){const J=raw;raw=null;for(const k in J)C.decodeAudioData(J[k],q=>{RB[k]=q;if(k==='loop'){yell=roarLoop(q);yell.G.disconnect();wave=C.createGain();yell.G.connect(wave).connect(crowdBus);for(const[f,g]of[[.11,.09],[.29,.07]]){const o=C.createOscillator(),q=C.createGain();o.frequency.value=f;q.gain.value=g;o.connect(q).connect(wave.gain);o.start()}yell.G.gain.setTargetAtTime(yl(swell),C.currentTime,.3)}if(k==='bed')bed(q)},()=>{})}};
 export function real(j){try{raw={};for(const k in j){const t=atob(j[k]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);raw[k]=u.buffer}decode()}catch(e){console.error('crowd sound',e)}}
 export const ready=()=>!!(RB.td&&RB.loop&&RB.big&&RB.ooh&&yell);
 /* the same stadium on its feet, for as long as the game wants it: the end is folded into the start so it never clicks */

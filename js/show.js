@@ -7,6 +7,8 @@ const J={},cache=new Map();let B=null,on=true,away=false;
 export const enable=v=>{on=v;if(!v){paStop();stopMusic(.2);coachStop()}};
 export const has=n=>!!J[n];
 export async function load(){for(const f of['show_a.json','show_b.json','show_c.json',...(VN.show?[VN.show]:[])])try{Object.assign(J,await(await fetch('a/'+f)).json())}catch(e){console.warn('sound pack',f,e)}}
+/* sounds only a road game needs are fetched the first time there is one */
+const got=new Map();export const need=f=>{if(!got.has(f))got.set(f,fetch('a/'+f).then(r=>r.json()).then(j=>Object.assign(J,j)).catch(e=>{got.delete(f);console.warn('sound pack',f,e)}));return got.get(f)};
 async function buf(n){const C=A.bus().C;if(!C||!J[n])return null;let p=cache.get(n);if(p){cache.delete(n);cache.set(n,p);return p}const t=atob(J[n]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);p=C.decodeAudioData(u.buffer).catch(()=>null);cache.set(n,p);if(cache.size>36)cache.delete(cache.keys().next().value);return p}
 const node=(C,k,v,to)=>{const n=C['create'+k]();for(const q in v)n[q]&&typeof n[q]==='object'&&'value'in n[q]?n[q].value=v[q]:n[q]=v[q];if(to)n.connect(to);return n};
 const pan3=(C,[x,y,z],to,far)=>{const p=C.createPanner();p.panningModel=far?'HRTF':'equalpower';p.distanceModel='inverse';p.refDistance=far?1:3.2;p.rolloffFactor=far?0:1.05;if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z}else p.setPosition(x,y,z);p.connect(to);return p};
@@ -36,7 +38,7 @@ export async function pa(list,delay=0){if(!on)return;list=list.filter(n=>n&&J[n]
 const wait=s=>new Promise(r=>setTimeout(r,Math.max(0,s*1000)));
 /* band */
 let mus=null,muId=0;export async function music(n,{g=1,delay=0,at=0}={}){if(!on||!J[n])return;stopMusic(.4);const id=muId;await wait(delay);if(id!==muId||!on)return;const S=buses();if(!S)return;const h=await clip(n,{to:S.mu,g});if(id!==muId){kill(h);return}mus=h}
-export function stopMusic(t=.5){muId++;kill(mus,t);mus=null}
+export function stopMusic(t=.5){muId++;hype.stop(t);kill(mus,t);mus=null}
 export const playing=()=>!!mus&&A.bus().C&&mus.end>A.bus().C.currentTime;
 /* coach */
 let coId=0,coNow=null;export function coachStop(){coId++;kill(coNow,.05);coNow=null}
@@ -55,3 +57,25 @@ export const pick=a=>a[Math.random()*a.length|0];
 // down and distance, the way it is read out
 export const dn=G=>G.down<2?null:'d'+G.down+'_'+(G.yl+G.togo>=100?'g':Math.min(25,Math.max(1,Math.round(G.togo))));
 export const gain=y=>y>0?(y>60?'big':'g'+y):y<0?'l'+Math.min(20,-y):'nog';
+
+/* Coming out of the huddle on the road. The song winds up while the play is being picked, muffled, as if through the wall of the stadium, and the loud part lands as the huddle breaks. It is cut dead when everybody is set.
+   The track is ours. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
+const DB=()=>new Promise((y,n)=>{const q=indexedDB.open('rtd-song',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
+const store=async(m,f)=>{const d=await DB();try{return await new Promise((y,n)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>y(q.result);t.onerror=t.onabort=()=>n(t.error)})}finally{d.close()}};
+const LEAD=7,TAIL=16;let own=null,file=null;
+const cutSong=async(b,at)=>{const C=A.bus().C;const q=await new Promise((y,n)=>{const p=C.decodeAudioData(b.slice(0),y,n);p?.catch?.(n)}),sr=q.sampleRate,d=Math.max(0,Math.min(at,q.duration-2)),a=Math.max(0,d-LEAD),n=Math.max(1,Math.floor((Math.min(q.duration,d+TAIL)-a)*sr)),ch=Math.min(2,q.numberOfChannels),o=[];let pk=0,e=0;for(let c=0;c<ch;c++){const x=q.getChannelData(c).slice(a*sr|0,(a*sr|0)+n);for(const v of x){pk=Math.max(pk,Math.abs(v));e+=v*v}o.push(x)}
+  return{sr,ch:o,lead:d-a,at:d,len:q.duration,g:Math.min(1/(pk||1),.30/(Math.sqrt(e/n/ch)||1))}};
+export const song={get on(){return!!own&&own.use},get has(){return!!own},get name(){return own?own.name:''},get at(){return own?own.at:0},
+  async load(){try{const v=await store('readonly',s=>s.get('song'));if(v&&!own)own=v}catch(e){}},
+  async pick(f){A.audioOn();file=await f.arrayBuffer();own={...await cutSong(file,0),name:f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40),use:true};own.buf=null;await keep()},
+  async move(d){if(!own)return;A.audioOn();if(!file)try{file=await store('readonly',s=>s.get('file'))}catch(e){}if(!file)return;const at=Math.max(0,Math.min(own.len-2,own.at+d)),o=own;own={...await cutSong(file,at),name:o.name,use:o.use};await keep()},
+  async use(v){if(!own)return;own.use=v;await keep()},
+  test(){A.audioOn();stopMusic(.05);hype.drop(true)}};
+const keep=async()=>{const o={...own};delete o.buf;try{await store('readwrite',s=>{if(file)s.put(file,'file');return s.put(o,'song')});return true}catch(e){return false}};
+let hy=null,hid=0;
+async function hypeTrack(){const C=A.bus().C;if(!C)return null;if(song.on){if(!own.buf){const b=C.createBuffer(own.ch.length,own.ch[0].length,own.sr);own.ch.forEach((x,i)=>b.copyToChannel(x,i));own.buf=b}return{b:own.buf,d:own.lead,g:own.g}}await need('show_r.json');const b=await buf('hype');return b&&{b,d:6.857,g:.62}}
+export const hype={
+  get on(){return!!hy},
+  async start(from,open){const id=++hid,k=await hypeTrack(),S=buses();if(!k||!S||id!==hid||!on)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
+  build(){return hype.start(0,false)},drop(t){return hype.start(0,true,t)},
+  stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(h)kill(h,t)}};

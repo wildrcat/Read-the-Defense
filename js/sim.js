@@ -264,7 +264,7 @@ function steer(d,x,y,sp,dt,acc=19){x=clamp(x,-SX,SX);y=Math.min(y,EL()-.2);const
 const FF=.72,RUNB={f:9.4,b:10.6,l:11.4};
 const chase=(d,c,sp,dt,acc,lead=1)=>{const t=Math.min(1.5,dist(d,c)/sp)*.92*lead;steer(d,c.x+c.vx*t,c.y+c.vy*t,sp,dt,acc)};
 /* They cannot turn on a dime, so they play with their heads: am and az are how far ahead (seconds) they read a route in man and in zone, rd how much sooner they break on a throw, r1 and r2 how close they must be to knock it down or bother it */
-const T0_={am:.40,az:.40,rd:.12,r1:1.25,r2:2.7};export const TUNE={...T0_};export const easy=()=>Object.assign(TUNE,{am:0,az:0,rd:-.10,r1:.75,r2:1.3});
+const T0_={am:.40,az:.40,rd:.12,r1:1.25,r2:2.7};export const TUNE={bat:.36,mid:.26,int:.052,up:.05,...T0_};export const easy=()=>Object.assign(TUNE,{am:0,az:0,rd:-.10,r1:.75,r2:1.3});
 function moveDef(d,dt){if(d.phys)return;if(reads(d,dt))return;
   const b=P.ball;if(d.stun>0){d.stun-=dt;const k=Math.exp(-dt*(d.fell?6:1.6));d.vx*=k;d.vy*=k;d.x+=d.vx*dt;d.y+=d.vy*dt;return}
   const v=D_.v,L_=G.level;
@@ -382,7 +382,7 @@ function after(dt){P.dead=(P.dead||0)+dt;const all=[...P.rec,...P.def,...P.dl,..
   if(P.kind==='td'&&c&&P.dead>.5)for(const a of[...P.rec,...P.ol,P.qb])if(a!==c){const D=dist(a,c),ring=1.5+(a.ph||0)%1.4;if(D<22&&D>ring)steer(a,c.x+(a.x-c.x)/D*ring,c.y+(a.y-c.y)/D*ring,Math.min(5.6,1.2+D*.6),dt,9)}
   if(P.dead<.7&&c&&P.kind!=='td')for(const d of P.def)if(!d.phys&&d!==P.tk&&d!==c&&dist(d,c)<9&&dist(d,c)>2.4)steer(d,c.x,c.y,4.5,dt,12);if(P.kind!=='sack'&&P.kind!=='rush')lane(dt);bump(dt);inside()}
 // a hand gets on it and the ball stays up: anyone can have it
-function pop(w){const b=P.ball,a=Math.random()*6.28,d=rnd(3.2,1.2);P.pk=w;P.tipped=true;P.ball={from:{x:b.x,y:b.y},to:{x:clamp(b.x+Math.cos(a)*d,-25.5,25.5),y:Math.min(b.y+Math.sin(a)*d,EL())},aim:b.aim,route:b.route,res:0,T:rnd(1.05,.75),t:0,t0:P.t,r:b.r,touch:false,h0:Math.max(1.5,(b.h||1.5)*.9144),hz:1.2,peak:0,pop:true};on.event('pop',w)}
+function pop(w){const b=P.ball,a=Math.random()*6.28,up=Math.random()<.45,d=up?rnd(2.8,.9):rnd(4.4,1.8);P.pk=w;P.tipped=true;P.ball={from:{x:b.x,y:b.y},to:{x:clamp(b.x+Math.cos(a)*d,-25.5,25.5),y:Math.min(b.y+Math.sin(a)*d,EL())},aim:b.aim,route:b.route,res:0,T:up?rnd(1.0,.72):rnd(.58,.40),t:0,t0:P.t,r:b.r,touch:false,h0:Math.max(1.5,(b.h||1.5)*.9144),hz:1.2,peak:0,pop:true};on.event('pop',w)}
 export function near(p){let m=99,w;for(const d of P.def){const q=dist(d,p);if(q<m){m=q;w=d}}return[m,w]}
 
 export function step(dt){
@@ -424,16 +424,16 @@ export function step(dt){
     P.late=h;on.event('knock',h)}}
   if(mode==='air'&&!P.late&&P.ball.t<.5){const h=contact();if(h){P.late=h;on.event('knock',h)}}
   if(mode==='air'){const b=P.ball;b.t+=dt;const k=Math.min(1,b.t/b.T);b.x=mix(b.from.x,b.to.x,k);b.y=mix(b.from.y,b.to.y,k);b.h=(mix(b.h0||1.95,b.hz||1.42,k)+4.905*b.T*b.T*k*(1-k))/.9144;
-    if(k>.12&&k<.86&&b.h<2.7){const[m,w]=near(b);if(m<.80&&!w.saw){w.saw=true;if(Math.random()<.42){P.pk=w;const u=Math.random();if(u<.08)return startReturn(w);return u<.28?pop(w):end('tip',0)}}}
-    if(k<.45&&b.h<2.72&&!b.pop)for(const d of P.dl)if(!d.bat&&!d.phys&&dist(d,b)<.62){d.bat=true;if(Math.random()<.30){P.pk=d;P.bat=true;on.event('bat',d);return Math.random()<.45?pop(d):end('tip',0)}}
+    if(k>.12&&k<.86&&b.h<2.7&&!b.pop){const[m,w]=near(b);if(m<.80&&!w.saw){w.saw=true;if(Math.random()<TUNE.mid){P.pk=w;const u=Math.random();if(u<.11)return startReturn(w);return u<.22?pop(w):end('tip',0)}}}
+    if(k<.45&&b.h<2.72&&!b.pop)for(const d of P.dl)if(!d.bat&&!d.phys&&dist(d,b)<.62){d.bat=true;if(Math.random()<TUNE.bat){P.pk=d;P.bat=true;on.event('bat',d);return Math.random()<.18?pop(d):end('tip',0)}}
     if(k>=1){const[m,w]=near(b.to),rr=b.res,far=dist(P.qb,b.to)-dist(P.qb,b.route);
       if(rr>.45){ // off target: he has to lay out for it, or it is gone
         if(m<.95&&m<rr){P.pk=w;if(Math.random()<.18)return startReturn(w);return end('inc',0)}
         P.miss=Math.abs(far)>rr*.55?(far>0?'Overthrown':'Underthrown'):'Off target';if(rr>1.35)return end('inc',0);
         P.dive=true;if(Math.random()<.60+ME.dive-slick*2*ME.wet-(m<1.4?.25:0)){P.car=b.r;P.caught=b.to.y;P.miss='';return G.yl+b.to.y>=100?end('td',100-G.yl):end('catch',Math.round(b.to.y))}return end('inc',0)}
-      if(b.pop){const R_=[...P.rec,...P.def].filter(a=>!a.phys).map(a=>[dist(a,b.to),a]).sort((x,y)=>x[0]-y[0])[0];if(!R_||R_[0]>1.15||Math.random()<.42)return end('inc',0);if(P.def.includes(R_[1])){if(Math.random()<.35)return end("inc",0);return startReturn(R_[1])}P.car=R_[1];P.caught=b.to.y;mode='run';P.rt=0;return on.event('catch')}
-      const hd=D_.hands;if(m<TUNE.r1){P.pk=w;if(w.m<120&&Math.random()<.034*hd)return startReturn(w);if(Math.random()<.84*hd)return Math.random()<.16?pop(w):end('inc',0)}
-      else if(m<TUNE.r2&&Math.random()<.34*hd){P.pk=w;return Math.random()<.13?pop(w):end('inc',0)}
+      if(b.pop){const R_=[...P.rec,...P.def].filter(a=>!a.phys).map(a=>[dist(a,b.to),a]).sort((x,y)=>x[0]-y[0])[0];if(!R_||R_[0]>1.15||Math.random()<.30)return end('inc',0);if(P.def.includes(R_[1])){if(Math.random()<.22)return end("inc",0);return startReturn(R_[1])}P.car=R_[1];P.caught=b.to.y;mode='run';P.rt=0;return on.event('catch')}
+      const hd=D_.hands;if(m<TUNE.r1){P.pk=w;if(w.m<120&&Math.random()<TUNE.int*hd)return startReturn(w);if(Math.random()<.84*hd)return Math.random()<TUNE.up?pop(w):end('inc',0)}
+      else if(m<TUNE.r2&&Math.random()<.24*hd){P.pk=w;return Math.random()<TUNE.up?pop(w):end('inc',0)}
       if(Math.random()<slick*ME.wet*(m<2.4?1.6:.7)){P.dropped=true;return end('inc',0)}
       P.car=b.r;P.caught=b.to.y;mode='run';P.rt=0;on.event('catch')}
     return}
