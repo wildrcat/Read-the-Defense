@@ -59,7 +59,7 @@ function goalsFor(c,g,n=3){const k=lenK(c)*(g.st?.5:1)*(1+.12*c.yr),x={c,tm:g.tm
 /* ---- keeping count during a game */
 export const stats=()=>({att:0,cmp:0,yds:0,td:0,int:0,sk:0,rush:0,us:0,them:0,win:false,bz:0,big:0,d3:0,my:0,who:[],open:null,half:null,pa:0,brk:0,cur:0,best:0,fum:0,long:0,rtd:0,dn:1});
 export function track(s,e,S){const G=S.G,P=S.P;if(!G)return;if(e==='snap'){s.dn=G.down;return}if(e==='them'){if(s.open===null)s.open=G.us;return}if(e==='half'){s.half=G.us-G.them;return}
-  if(e!=='end')return;const kd=P.kind,y=P.gain||0,mine=P.scr||P.run&&P.run.qb&&!P.ho,pass=(kd==='catch'||kd==='td')&&!mine&&!P.ho;
+  if(e!=='end'||P.kind==='flag')return;const kd=P.kind,y=P.gain||0,mine=P.scr||P.run&&P.run.qb&&!P.ho,pass=(kd==='catch'||kd==='td')&&!mine&&!P.ho;
   Object.assign(s,{att:G.att,cmp:G.cmp,yds:G.yds,td:G.td,int:G.int,sk:G.sk,rush:G.rush});
   if(pass){s.cur++;s.best=Math.max(s.best,s.cur);if(P.car&&!s.who.includes(P.car.i))s.who.push(P.car.i);if(y>=20)s.big++;if(y>=8&&fam(P.cov).includes('b'))s.bz++;if(P.pa&&y>=15)s.pa++}else if(['inc','tip','pick'].includes(kd))s.cur=0;
   if(mine&&(kd==='rush'||kd==='td'||kd==='catch'))s.my+=y;if(kd==='td'&&(P.scr||P.ho||mine))s.rtd++;if((pass||mine||P.ho)&&y>s.long)s.long=y;

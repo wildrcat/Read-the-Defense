@@ -212,14 +212,14 @@ function align(key){const c=COV[key],g=P.sg,r=P.rec.map(q=>({x:q.pts[0][0]})),o=
   return o}
 export function newPlay(){
   let cr=false;{const w=G.run,tw=G.t<=120&&G.t>0&&two();G.run=false;G.off=0;if(w){const q=G.q;cr=true;if(tw)cr=false;else{const o=Math.min(G.kn?39:PILE*pace(),G.t);if(burn(o))cr=false;else G.off=o;quarter();if(G.q!==q){G.off=0;cr=false}}}}const kn_=G.kn;G.kn=0;if(G.over||G.poss==='them')return;G.level=clamp((G.hard??(G.wk-1)*.8)+Math.min(4,G.q)*.7+D_.lv,0,14);
-  G.aud=2+ME.aud;P={sg:Math.random()<.5?1:-1,t:0,look:0,yl:G.yl};P.call='pass';
+  {const p=road&&G.down>=3?clamp(.24-(G.mo||0)*.30+(late()?.12:0)-(ME.aud?.12:0),0,.48):0;G.deaf=Math.random()<p}G.aud=G.deaf?0:2+ME.aud;P={sg:Math.random()<.5?1:-1,t:0,look:0,yl:G.yl};P.call='pass';
   const l=G.level;P.cov=pick(POOL(l));if(VAR[P.cov]&&Math.random()<Math.min(.8,.55+l*.03))P.cov=pick(VAR[P.cov]);P.show=P.cov;
   if(Math.random()<Math.min(.7,.22+l*.05)){const o=Object.keys(COV).filter(k=>COV[k].sh!==COV[P.cov].sh&&k!=='c0');P.show=pick(o)}
   setRoutes();
   const c=COV[P.cov];
   const nb=Object.values(c.a).filter(v=>v==='b').length;
   {// pockets vary. League passers get rid of it in just under three seconds, so most pockets last about that long, some collapse at once and a few hold up
-    const u=Math.random(),b=u<.18?rnd(2.6,2.15):u<.76?rnd(3.3,2.6):u<.94?rnd(4.0,3.3):rnd(5.0,4.0);P.sack=Math.max(1.95,b+ME.pocket+(D_.rush+.15)*.7+(3-tm().rush)*.17-.012*l-nb*.25+(P.cov.startsWith('d8')?.6:0))}
+    const u=Math.random(),b=u<.18?rnd(2.6,2.15):u<.76?rnd(3.3,2.6):u<.94?rnd(4.0,3.3):rnd(5.0,4.0);P.sack=Math.max(1.95,b+ME.pocket+(G.mo||0)*.12+(D_.rush+.15)*.7+(3-tm().rush)*.17-.012*l-nb*.25+(P.cov.startsWith('d8')?.6:0))}
   P.def=['C1','C2','S1','S2','N','M','W'].map(id=>({id,vx:0,vy:0,ph:rnd(6),job:c.a[id],lag:Math.max(.15,.30-.008*l+D_.lag+(3-tm().cov)*.022)*rnd(1.35,.7),m:id[0]==='C'||id==='N'?87:id[0]==='S'?93:109,rx:rnd(.09)}));
   placeDef();
   P.dl=[-5,-1.8,1.8,5].map((x,i)=>({x,y:1,sx:x,vx:0,vy:0,ph:rnd(6),blk:[0,1,3,4][i],edge:i%3===0?Math.sign(x):0,m:136,pw:rnd(1.18,.86)+l*.008}));
@@ -237,7 +237,27 @@ function placeDef(){const a=align(P.show),b=align(P.cov),J=COV[P.cov].a;
   const back=P.rec[4];P.def.filter(d=>d.job==='r').forEach(d=>d.man=back);
   const mm=P.def.filter(d=>d.job==='m').sort((p,q)=>p.bx-q.bx),rr=P.rec.slice(0,4).sort((p,q)=>p.x-q.x);
   mm.forEach((d,i)=>d.man=rr[i])}
-export function snap(){if(mode!=='pre')return;if(P.pick){choosePlay(suggest()[0]);return}if(phys&&(P.look<P.brk||P.look<(P.rdy||0)||P.mo&&!P.mo.dn)){P.ask=true;return}if(P.mo)P.mo.r.x=P.mo.to;if(P.isM&&!P.run)for(const r of P.rec)if(r.ch){r.pts=r.ch.pts;r.stop=r.ch.stop;runRoute(r)}P.nb=box();G.tend=(G.tend||0)*.74+(P.run?.26:0);mode='live';P.t=0;G.dl=0;if(P.hq){P.qb.x=0;P.qb.y=-5}on.event('snap');on.ui()}
+/* ---------- flags. Walked off from where the ball was snapped, never more than half the way to the goal line ---------- */
+let fouls=false;export const setFouls=v=>{fouls=!!v};
+const half=(yd,to)=>Math.max(1,Math.round(Math.min(yd,to/2))),throwFlag=f=>{P.foul=f;on.event('flag',f)};
+/* while the play runs: a beaten blocker grabs, a defender gets there early */
+function watchFouls(){if(!fouls||P.foul||P.kneel||P.spk||P.pr||P.k)return;
+  if(mode==='air'&&!P.piT&&P.ball.r&&!P.ball.pop&&!P.tipped){const b=P.ball,T_=b.T-b.t;if(T_>.14&&T_<.5){const r=b.r,[m]=near(r);if(m<1&&r.y>1.5&&dist(b.to,r)<3.6&&!r.phys){P.piT=1;if(Math.random()<.075)throwFlag({k:'pass',on:'def',auto:true,spot:Math.round(Math.max(1,r.y)),at:[r.x,r.y]})}}}
+  if(mode==='live'||mode==='run')for(const d of P.dl)if(d.beat&&!d.hT&&P.t-d.beat<.4){d.hT=1;const o=P.ol[d.blk];if(o&&!o.phys&&dist(o,d)<1.8&&Math.random()<(P.run?.010:.024)){throwFlag({k:'hold',on:'off',yd:10,at:[o.x,o.y]});break}}}
+/* the other side takes the penalty when it is worth more than what happened. True when the play does not count */
+function judged(kind,y){const f=P.foul,us=f.on==='def',lost=kind==='pick'||kind==='fum'&&P.fum?.def;if(f.ruled)return false;f.ruled=true;const auto=!!f.auto,yd=f.spot!=null?Math.max(1,Math.min(f.spot,99-P.yl)):half(f.yd,us?100-P.yl:P.yl);
+  if(us){const good=yd>=G.togo||auto;if(kind==='td'||!lost&&kind!=='sack'&&(y>=G.togo||y>=yd&&!good||y>yd)){f.no=true;return false}}
+  else if(lost||kind==='sack'&&y<=-6||kind!=='td'&&(G.down>=4&&y<G.togo||y<=0&&G.down>=3)){f.no=true;return false}
+  const NM={off:'Offside, defense',hold:'Holding, offense',pass:'Pass interference, defense'}[f.k];if(P.rel!=null&&!P.scr&&!P.ho)G.att=Math.max(0,G.att-1);mode='done';P.kind='flag';P.fail=false;const d=us?yd:-yd;G.yl=clamp(P.yl+d,1,99);G.togo-=G.yl-P.yl;let first=false;if(us&&(auto||G.togo<=0)){first=true;G.down=1;G.togo=Math.min(10,100-G.yl)}
+  P.lvUp=first;P.lost=false;P.gain=d;P.disg='';P.yac=0;P.msg=[NM+', '+yd+(yd===1?' yard':' yards')+(first?', first down':''),us?'':'The play does not count. Same down, further back.'];P.at=performance.now();G.run=false;quarter();settle();on.event('end','flag');on.ui();return true}
+/* ---------- momentum, -1 to 1. It fades by itself. Theirs makes their crowd louder and their rush a touch quicker, yours does the opposite ---------- */
+export const swing=x=>{G.mo=clamp((G.mo||0)*.94+x,-1,1)};
+function mood(k){const g=P.gain||0,b=G.down>=3?1.3:1;swing(k==='td'?.45:k==='pick'||k==='fum'&&P.lost?-.5:k==='fum'?-.05:k==='sack'?-.22*b:P.lost?-.35:k==='flag'?(g>0?.06:-.10):P.lvUp?.10+Math.min(.15,Math.max(0,g-8)*.01):k==='catch'||k==='rush'?clamp((g-3)*.015,-.08,.10):-.05*b)}
+/* on the road a big down can be too loud to change the play. A quiet crowd is something you earn */
+let road=false;export const setRoad=v=>{road=!!v};
+/* two minutes, down four, one drive */
+export function drill(){Object.assign(G,{q:4,t:120,us:17,them:21,to:3,run:false,mo:0});series(25);newPlay()}
+export function snap(){if(mode!=='pre')return;if(P.pick){choosePlay(suggest()[0]);return}if(phys&&(P.look<P.brk||P.look<(P.rdy||0)||P.mo&&!P.mo.dn)){P.ask=true;return}if(P.mo)P.mo.r.x=P.mo.to;if(P.isM&&!P.run)for(const r of P.rec)if(r.ch){r.pts=r.ch.pts;r.stop=r.ch.stop;runRoute(r)}P.nb=box();G.tend=(G.tend||0)*.74+(P.run?.26:0);mode='live';P.t=0;G.dl=0;/* now and then a rusher goes too early. The flag is out and the play goes on: nothing to lose */if(fouls&&!P.kneel&&!P.spk&&Math.random()<.016){const d=P.dl[Math.random()*4|0];d.y-=.5;throwFlag({k:'off',on:'def',yd:5,at:[d.x,d.y]})}if(P.hq){P.qb.x=0;P.qb.y=-5}on.event('snap');on.ui()}
 const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()*.9999))*Math.cos(6.2832*Math.random());
 // where the receiver will be when a ball thrown now gets there
 export const lead=(r,touch)=>{const q=P.qb;let T=.5,l;for(let i=0;i<12;i++){l=routeAt(r,P.t+T);T=Math.max(.32,dist(q,l)/(touch?15:(l.y>16?20.5:24)*ME.ball))}return{x:l.x,y:l.y,T}};
@@ -426,6 +446,7 @@ export function step(dt){
     if(u<f+.30){P.late=h;const b=P.ball,q=P.qb;b.x=q.x;b.y=q.y+.4;b.h=2.0;b.from={x:q.x,y:q.y};pop(h.by);P.tipped=false;P.pk=null;P.miss='Hit as he threw';on.event('knock',h);return}
     P.late=h;on.event('knock',h)}}
   if(mode==='air'&&!P.late&&P.ball.t<.5){const h=contact();if(h){P.late=h;on.event('knock',h)}}
+  watchFouls();
   if(mode==='air'){const b=P.ball;b.t+=dt;const k=Math.min(1,b.t/b.T);b.x=mix(b.from.x,b.to.x,k);b.y=mix(b.from.y,b.to.y,k);b.h=(mix(b.h0||1.95,b.hz||1.42,k)+4.905*b.T*b.T*k*(1-k))/.9144;
     if(k>.12&&k<.86&&b.h<2.7&&!b.pop){const[m,w]=near(b);if(m<.80&&!w.saw){w.saw=true;if(Math.random()<TUNE.mid){P.pk=w;const u=Math.random();if(u<.11)return startReturn(w);return u<.22?pop(w):end('tip',0)}}}
     if(k<.45&&b.h<2.72&&!b.pop)for(const d of P.dl)if(!d.bat&&!d.phys&&dist(d,b)<.62){d.bat=true;if(Math.random()<TUNE.bat){P.pk=d;P.bat=true;on.event('bat',d);return Math.random()<.18?pop(d):end('tip',0)}}
@@ -478,7 +499,7 @@ function prEnd(kind,y){const R=P.pr,yd=n=>n+(Math.abs(n)===1?' yard':' yards'),n
     else if(kind==='fum'&&P.fum&&!P.fum.def){P.lost=false;t='Fumble on the return. Your ball';series(clamp(spot,1,99))}
     else{t=R.n+' yard punt, '+(ret>0?'returned '+ret:'no return');turn(clamp(spot,1,99))}}
   P.disg='';P.msg=[t,''];P.at=performance.now();quarter();settle();on.event('end',P.kind);on.ui()}
-export function end(kind,y){if(mode==='done')return;y=fin(y,0,'end '+kind);if(P.pr)return prEnd(kind,y);
+export function end(kind,y){if(mode==='done')return;y=fin(y,0,'end '+kind);if(P.pr)return prEnd(kind,y);if(P.foul&&judged(kind,y)){mood('flag');return}
   mode='done';P.kind=kind;P.fail=false;const c=COV[P.cov],hid=P.show!==P.cov&&COV[P.show].sh!==c.sh;let t,first=false,lost=false,safety=false;if(kind!=='pick'&&kind!=='fum'&&P.yl+y<=0&&(kind==='sack'||kind==='rush'||P.ho&&kind==='catch')){safety=true;y=-P.yl}
   const good=kind==='catch'||kind==='td'||kind==='rush';if(kind!=='td'&&!safety&&kind!=='pick')y=clamp(y,1-G.yl,99-G.yl);
   if(good){if(P.scr||P.ho)G.rush+=y;else{G.cmp++;G.yds+=y}}if(kind==='sack'&&!P.ho)G.sk++;G.drv.n++;
@@ -493,7 +514,10 @@ export function end(kind,y){if(mode==='done')return;y=fin(y,0,'end '+kind);if(P.
   let s=c.tip;if(P.run){const R_=P.run,k=R_.key;s=G.tend>.62?'They are sitting on the run now. Throw one to back them off.':R_.opt&&k?(k.crash?'The end you were reading crashed down on the back. Keep it when he does.':'The end you were reading stayed home. Hand it off when he waits for you.'):P.nb>=8?'They had '+P.nb+' men in the box. That is a look to throw against.':P.nb<=6?'Only '+P.nb+' men in the box. That is the look to run into.':'Seven in the box is an even fight. Follow your blockers, then cut.'}if(P.spk||P.kneel)s='';P.yac=!P.ho&&(kind==='catch'||kind==='td')?Math.round(Math.max(0,y-(P.caught??y))):0;
   if(!good&&kind!=='fum'&&!P.run&&!P.spk){let b=0;P.open.forEach((o,i)=>{if(o>P.open[b])b=i});if(P.open[b]>2.6&&(!P.ball||P.ball.r!==P.rec[b])){P.hint=b;s+=' The circled receiver had the most room when '+(kind==='sack'?'you went down.':'you let it go.')}}
   if(first&&kind!=='td'){G.down=1;G.togo=Math.min(10,100-G.yl)}
-  P.lvUp=first;P.lost=lost;P.gain=y||0;P.disg=hid?COV[P.show].n:'';P.msg=[t,s];P.at=performance.now();quarter();settle();on.event('end',kind);on.ui()}
+  P.lvUp=first;P.lost=lost;P.gain=y||0;P.disg=hid?COV[P.show].n:'';if(P.foul?.no)s=({off:'Offside',hold:'Holding',pass:'Pass interference'}[P.foul.k])+' was declined. '+s;P.msg=[t,s];mood(kind);note(kind);P.at=performance.now();quarter();settle();on.event('end',kind);on.ui()}
+/* what the film of this drive shows: who kept getting open while the ball went somewhere else */
+function note(k){if(P.run||P.spk||P.kneel||P.scr)return;const F=G.fl||(G.fl={m:[0,0,0,0,0],n:0,sk:0});F.n++;if(k==='sack')F.sk++;if(P.hint!=null)F.m[P.hint]++}
+export function film(){const F=G.fl;G.fl=null;if(!F||F.n<2)return null;const i=F.m.indexOf(Math.max(...F.m));return F.m[i]>=2?{i,n:F.m[i]}:F.sk>=2?{sk:F.sk}:F.m[i]===1&&F.n>=3?{i,n:1}:null}
 /* ---------------- the game around the play ---------------- */
 export const late=()=>(G.q===2||G.q>=4)&&G.t<Math.min(120,QT()*.4);
 // overtime: both sides get the ball once, then the next score wins
@@ -549,6 +573,7 @@ export function audibles(){if(P.auds)return P.auds;const out=[],go=100-G.yl,t=G.
   for(const[k]of BEAT){let b=-1;W.forEach((w,i)=>{if(w>0&&!got(i)&&PLAYS[i].b.includes(k)&&(b<0||w*(4-PLAYS[i].b.length*.4)>W[b]*(4-PLAYS[b].b.length*.4)))b=i});if(b>=0)out.push({t:'pass',i:b})}
   const R_=RUNS.map((q,i)=>i).filter(i=>open_('run',i)&&!RUNS[i].opt&&!RUNS[i].qb&&!RUNS[i].draw&&(!P.run||P.run.k!==i));for(const d of[0,2]){const L=R_.filter(i=>RUNS[i].d===d);if(L.length)out.push({t:'run',i:L[Math.random()*L.length|0]})}
   return P.auds=out}
+export const deaf=()=>!!G?.deaf;
 export const atLine=()=>mode==='pre'&&!P.pick&&P.look>=P.brk-.3;
 export function audible(it){if(mode!=='pre'||P.pick)return false;if(!G.aud)return false;it=it||(P.run?{t:'run',i:P.run.k,flip:1}:null);G.aud--;const f=P.fm;P.auds=null;P.ask=false;if(it&&it.flip&&P.run){setRun(P.run.k,-P.run.dir);if(P.wait)P.look=Math.min(P.look,P.wait-3);on.event('audible')}else if(it)choosePlay({t:it.t,i:it.i},1);else{setRoutes(true);placeDef();if(P.wait)P.look=Math.min(P.look,P.wait-3);on.event('audible')}
   // nobody snaps it while men are still moving to a new spot
