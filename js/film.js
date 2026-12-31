@@ -16,7 +16,7 @@ export class Film{
   drive(d){return this.L.filter(c=>c.drv===d&&c.f.length>8)}
   /* ---- reading it ---- */
   room(q,i){let m=99;for(const d of DEF)m=Math.min(m,hyp(q[i*4]-q[d*4],q[i*4+1]-q[d*4+1]));return m/YD}
-  read(c){if(c.r)return c.r;const r=c.r={},F=c.f,till=c.rel??c.tEnd??F[F.length-1].t;if(c.pass)for(const f of F){if(f.t<.9||f.t>till)continue;for(const i of REC){const y=-f.q[i*4+1]/YD,x=f.q[i*4]/YD,m=this.room(f.q,i);if(y<1||Math.abs(x)>26.4||y>60)continue;const s=Math.min(m,7)+Math.min(y,20)*.06;if(!r.best||s>r.best.s)r.best={i,t:f.t,m,s}}}
+  read(c){if(c.r)return c.r;const r=c.r={},F=c.f,till=c.rel??c.tEnd??F[F.length-1].t;if(c.pass)for(const f of F){if(f.t<1.2||f.t>till)continue;for(const i of REC){const y=-f.q[i*4+1]/YD,x=f.q[i*4]/YD,m=this.room(f.q,i);if(y<1||Math.abs(x)>26.4||y>60)continue;const s=Math.min(m,7)+Math.min(y,20)*.06;if(!r.best||s>r.best.s)r.best={i,t:f.t,m,s}}}
     const at=c.rel!=null?F.reduce((a,f)=>Math.abs(f.t-c.rel)<Math.abs(a.t-c.rel)?f:a):null;if(at&&c.to!=null)r.to={i:c.to,m:this.room(at.q,c.to)};
     const no=i=>'Number '+c.no[i],y=v=>{const n=Math.round(v);return n<1?'no room':n+(n===1?' yard':' yards')+' of room'},b=r.best,o=r.to;
     r.say=!c.pass?c.why||'':b&&b.m>=2.5&&(!o||b.i!==o.i&&b.m>=o.m+1.5)?no(b.i)+' had '+y(b.m)+' at '+b.t.toFixed(1)+' seconds.'+(o?' You threw to number '+c.no[o.i]+', who had '+y(o.m)+'.':c.kind==='sack'?' The ball never came out.':''):o?(o.m<1.5?'Nobody was open. ':'Right man. ')+no(o.i)+' had '+y(o.m)+'.':c.kind==='sack'?'Nobody got open in time.':c.why||'';
