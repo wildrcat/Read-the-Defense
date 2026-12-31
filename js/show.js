@@ -21,19 +21,23 @@ function buses(){const{C,out,master}=A.bus();if(!C)return null;if(B)return B;
   const pa=C.createGain(),hp=node(C,'BiquadFilter',{type:'highpass',frequency:230}),pk=node(C,'BiquadFilter',{type:'peaking',frequency:2100,Q:.8,gain:5}),lp=node(C,'BiquadFilter',{type:'lowpass',frequency:5200});pa.connect(hp).connect(pk).connect(lp);lp.connect(verb);
   // the speakers hang at both ends of the bowl
   for(const[z,g]of[[-108,.62],[20,.34]]){const G=node(C,'Gain',{gain:g});lp.connect(G);G.connect(pan3(C,[0,26,z],master,true))}
-  const mu=C.createGain(),md=node(C,'Gain',{gain:1.45});mu.connect(md);md.connect(pan3(C,[44,14,-96],master,true));const ms=node(C,'Gain',{gain:.5},master);mu.connect(ms);
+  // the band is heard from its own section of the stand, with a little of it coming back off the bowl. Your own songs come over the stadium speakers
+  const mu=C.createGain(),md=node(C,'Gain',{gain:1.9}),mp=pan3(C,[0,10,-60],master,true);mp.refDistance=70;mp.rolloffFactor=.55;mu.connect(md);md.connect(mp);md.connect(node(C,'Gain',{gain:.10},master));md.connect(node(C,'Gain',{gain:.16},verb));
+  const sp=C.createGain(),sm=node(C,'Gain',{gain:1.45});sp.connect(sm);sm.connect(pan3(C,[44,14,-96],master,true));sp.connect(node(C,'Gain',{gain:.5},master));
   // the helmet radio: narrow, crunchy, right inside your ear
   const co=C.createGain(),h2=node(C,'BiquadFilter',{type:'highpass',frequency:520,Q:.9}),l2=node(C,'BiquadFilter',{type:'lowpass',frequency:2900,Q:.9}),ws=C.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;cv[i]=Math.tanh(x*4.2)*.8}ws.curve=cv;const cg=node(C,'Gain',{gain:.62},master);co.connect(h2).connect(ws).connect(l2).connect(cg);
-  return B={C,out,master,pa,mu,md,co,verb}}
+  return B={C,out,master,pa,mu,md,mp,sp,sm,co,verb}}
 // where your head is, and which way it points
-export function listen(e){const C=A.bus().C;if(!C)return;const L=C.listener,f=[-e[8],-e[9],-e[10]];if(!f.every(Number.isFinite)||!Number.isFinite(e[12]))return;if(L.positionX){const t=C.currentTime,s=(p,v)=>p.setTargetAtTime(v,t,.02);s(L.positionX,e[12]);s(L.positionY,e[13]);s(L.positionZ,e[14]);s(L.forwardX,f[0]);s(L.forwardY,f[1]);s(L.forwardZ,f[2]);s(L.upX,e[4]);s(L.upY,e[5]);s(L.upZ,e[6])}else{L.setPosition(e[12],e[13],e[14]);L.setOrientation(...f,e[4],e[5],e[6])}}
+export function listen(e,b){const C=A.bus().C;if(!C)return;if(b&&B){const p=B.mp;if(p.positionX){if(B.bz!==b[2]||B.bx!==b[0]){p.positionX.value=B.bx=b[0];p.positionY.value=b[1];p.positionZ.value=B.bz=b[2]}}else p.setPosition(...b)}const L=C.listener,f=[-e[8],-e[9],-e[10]];if(!f.every(Number.isFinite)||!Number.isFinite(e[12]))return;if(L.positionX){const t=C.currentTime,s=(p,v)=>p.setTargetAtTime(v,t,.02);s(L.positionX,e[12]);s(L.positionY,e[13]);s(L.positionZ,e[14]);s(L.forwardX,f[0]);s(L.forwardY,f[1]);s(L.forwardZ,f[2]);s(L.upX,e[4]);s(L.upY,e[5]);s(L.upZ,e[6])}else{L.setPosition(e[12],e[13],e[14]);L.setOrientation(...f,e[4],e[5],e[6])}}
 /* one clip */
 async function clip(n,{to,g=1,rate=1,at=0,pos=null,far=false}={}){if(!to)A.tape.add('x',[n,{g,rate,pos,far}]);const b=await buf(n),S=buses();if(!b||!S)return null;const s=node(S.C,'BufferSource',{buffer:b,playbackRate:rate}),G=node(S.C,'Gain',{gain:g});s.connect(G);G.connect(pos?pan3(S.C,pos,to||S.out,far):to||S.out);const t=Math.max(S.C.currentTime,at);s.start(t);return{s,G,end:t+b.duration/rate}}
 A.tape.x=(n,o)=>{if(on)clip(n,o)};
 const kill=(h,t=.12)=>{if(!h)return;const C=A.bus().C;try{h.G.gain.setTargetAtTime(0,C.currentTime,t/3);h.s.stop(C.currentTime+t*2)}catch(e){}};
 /* announcer: a queue of lines. A newer event replaces whatever has not been said yet */
 let paId=0,paNow=null;export let paBusy=false;
-export function paStop(){paId++;kill(paNow,.25);paNow=null;paBusy=false;A.duck(1);if(B)B.md.gain.setTargetAtTime(1.45,B.C.currentTime,.3)}
+// band and songs step back while the announcer talks
+const level=(k,t)=>{if(B)for(const[g,v]of[[B.md,1.9],[B.sm,1.45]])g.gain.setTargetAtTime(v*k,B.C.currentTime,t)};
+export function paStop(){paId++;kill(paNow,.25);paNow=null;paBusy=false;A.duck(1);if(B)level(1,.3)}
 /* the call the game asks for, and the recordings that say it here. Home or road, whose building it is, and whether this voice knows the names */
 const TWO=/^(pc\d+|in\d+|inc|nog|rb)$/,PLAIN={fd1:'n_fd',fd2:'n_fd',fd3:'fda',tdq:'n_td',tda:'n_td',hi1:'n_hi',hi2:'n_hi2',win:'n_win',stop:'n_stop',punt:'',h_ball:'n_stop',h_fg:'fgy'};
 export function lines(n){if(!n)return[];if(n==='rb1'||n==='rb2')n='rb';if(n==='scr')n='run';const o=/^o(-?\d+)_(\w+)$/.exec(n),mine=(US.road||HOST)==='summit';
@@ -42,9 +46,9 @@ export function lines(n){if(!n)return[];if(n==='rb1'||n==='rb2')n='rb';if(n==='s
   else if(US.road)n=/^td(\d+|[aqr])$/.test(n)?'vt':{fd1:'fda',fd2:'fda',fd3:'fda',punt:'vp',win:'lose',stop:'vb',hi2:'hi3'}[n]??n;
   if(!NAMED||VN.host&&n==='hi1'){const t=/^td(\d+)$/.exec(n);if(t)return['n_td','n_'+t[1]].filter(k=>J[k]);n=n in PLAIN?PLAIN[n]:n}
   if(TWO.test(n)&&J[n+'b']&&Math.random()<.45)n+='b';return J[n]?[n]:[]}
-export async function pa(list,delay=0){if(!on)return;list=list.flatMap(lines);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);S.md.gain.setTargetAtTime(.55,S.C.currentTime,.15);
+export async function pa(list,delay=0){if(!on)return;list=list.flatMap(lines);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);level(0.379,.15);
   for(const n of list){const h=await clip(n,{to:S.pa,g:1.35});if(!h)continue;if(id!==paId){kill(h);return}paNow=h;await wait(h.end-S.C.currentTime+.10);if(id!==paId)return}
-  paBusy=false;A.duck(1);S.md.gain.setTargetAtTime(1.45,S.C.currentTime,.5)}
+  paBusy=false;A.duck(1);level(1,.5)}
 const wait=s=>new Promise(r=>setTimeout(r,Math.max(0,s*1000)));
 /* band */
 let mus=null,muId=0;export async function music(n,{g=1,delay=0,at=0}={}){if(!on||!J[n])return;stopMusic(.4);const id=muId;await wait(delay);if(id!==muId||!on)return;const S=buses();if(!S)return;const h=await clip(n,{to:S.mu,g});if(id!==muId){kill(h);return}mus=h}
@@ -109,6 +113,6 @@ async function hypeTrack(open){const C=A.bus().C;if(!C)return null;if(song.on){c
 export const SONGS=[['band','Drumline']];
 export const hype={kind:'band',
   get on(){return!!hy},
-  async start(from,open){const id=++hid,k=await hypeTrack(open),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
+  async start(from,open){const id=++hid,k=await hypeTrack(open),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.sp);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
   build(){return hype.start(0,false)},drop(t){return hype.start(0,true,t)},
   stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(h)kill(h,t)}};

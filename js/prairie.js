@@ -173,7 +173,7 @@ const add_=(S,o)=>S.add(o);
 export const OPT={seat:[[.135,.135,.1395],[.09,.0081,.0108]],seatHi:[[.44,.44,.45],[.24,.020,.026]],
  // how the crowd dresses in the two kinds of section: [share, colour] in order, the rest wear their own clothes
  fans:[[[.84,[.88,.87,.82]]],[[.84,[.74,.030,.036]]]],ez:{size:372,ls:92,stroke:1},
- band:{x:[20,46],z:[-24.6,-11.3],y:9.5,rows:15.4,sou:13.5,coat:[.36,.013,.017],sash:[.74,.73,.68],sw:.42,hat:[.36,.012,.016],plume:[.74,.73,.68]},
+ band:{at:[43,6,-44],x:[20,48],z:[-50.7,-37.6],y:9.5,rows:15.4,sou:13.5,coat:[.36,.013,.017],sash:[.74,.73,.68],sw:.42,hat:[.36,.012,.016],plume:[.74,.73,.68]},
  wall:'brick',cityTrees:1,flags:[[.60,.035,.05],[.80,.80,.78]],pads:null,post:0xf2b705,ribbon:['#c4141f','#fff'],conf:[[.72,.035,.05],[.95,.95,.93],[.95,.70,.22]],
  holes:({max,step,abs,p,ax})=>{const ca=ax.sub(HX-2.1),cb=abs(p.z).sub(HZ-2.1),pit=(step(.2,ca.add(cb).mul(.7071))).mul(step(ca.add(cb).mul(.7071),9.7)).mul(step(abs(ca.sub(cb).mul(.7071)),1.9));return max(pit,step(87.7,p.z).mul(step(p.z,95.7)).mul(step(15.75,p.y).oneMinus()).mul(step(10.25,p.y)).mul(max(step(ax,2.98),step(abs(ax.sub(14.3)),2.98))))},
  clear:({max,step,abs,p,ax})=>max(step(94.4,p.z.add(6.4)).mul(step(p.z,95)).mul(max(step(ax,3.3),step(abs(ax.sub(14.3)),3.3))),step(ax.sub(HX-2.1).add(abs(p.z).sub(HZ-2.1)).mul(.7071),9.9).mul(step(abs(ax.sub(HX-2.1).sub(abs(p.z).sub(HZ-2.1)).mul(.7071)),2.3))),
