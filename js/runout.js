@@ -42,13 +42,22 @@ export function start(men,yaw){const o=[...men];for(let i=o.length-1;i>0;i--){co
 export function step(R,dt,zo){R.t+=dt;const g=R.go>=0?(R.go+=dt):-1,top=6.7,E=STOP;
   // a jog that becomes a run, and he eases off before the middle of the field
   {const left=R.z-E,want=g<.35?0:left<9?Math.max(1.2,top*Math.sqrt(Math.max(.02,left/9))):top;R.v+=clamp(want-R.v,-5*dt,(g<1.5?3.4:4.6)*dt);R.z-=R.v*dt;const u=clamp((MOUTH-2-R.z)/26,0,1);R.x=mix(X0,-2.2,u*u*(3-2*u));if(!R.out&&R.z<MOUTH+.4)R.out=1}
-  for(const m of R.men){const p=m.p;let hop=0,stance='ready';if(g<m.w){const s=Math.sin(R.t*m.f*2.2+m.b);hop=Math.max(0,s)*.07;stance=m.b>3.6?'hips':'ready'}else{const lim=m.z<E-4?Math.max(.5,m.top+(m.z-(E-4))*.45):m.top;m.v+=clamp(lim-m.v,-4*dt,5*dt)}
+  for(const m of R.men){const p=m.p;let stance='ready',look=null,after,wait=g<m.w,face=PI;
+    // waiting: feet on the ground. He stands his own way, shuffles up a step now and then, looks at the man beside him, and a few of them clap
+    if(wait){if(m.sx==null){m.sx=m.x;m.sz=m.z;m.nt=rnd(2.6,.3);m.lt=rnd(2,.2);m.la=0;m.st=Math.random()<.5?'hips':'stand';m.tx=m.x;m.tz=m.z;m.cl=m.b>4.4}
+      if((m.nt-=dt)<0){m.nt=rnd(7.5,3.5);m.tx=m.sx+rnd(.16,-.16);m.tz=m.sz+rnd(.10,-.34);if(Math.random()<.4)m.st=Math.random()<.5?'hips':'stand'}
+      if((m.lt-=dt)<0){m.lt=rnd(2.8,1.1);m.la=Math.random()<.45?0:rnd(1.05,.5)*(m.x>X0?-1:1)}
+      const dx=m.tx-m.x,dz=m.tz-m.z,D=Math.hypot(dx,dz),v=D>.03?Math.min(.95,D*5):0;m.sv=(m.sv||0)+clamp(v-(m.sv||0),-4*dt,3*dt);if(D>1e-3){const q=Math.min(D,m.sv*dt);m.x+=dx/D*q;m.z+=dz/D*q}
+      stance=m.st;const a=PI+m.la;look=[m.x+Math.sin(a)*6,1.62,m.z+zo+Math.cos(a)*6];face=PI+m.la*.22;
+      if(m.cl){const c=Math.sin(R.t*m.f*4.4+m.b),w=clamp(Math.sin(R.t*.55+m.b)*4,0,1),o=.035+.13*Math.max(0,c);if(w>.01)after=(B,loc,arm)=>{const l=loc([o,1.24,.36]),r=loc([-o,1.22,.36]);arm('Larm',l[0],l[1],l[2],.8,w);arm('Rarm',r[0],r[1],r[2],-.8,w)}}
+      if(g>=0){stance='ready';look=null;after=undefined}}
+    else{const lim=m.z<E-4?Math.max(.5,m.top+(m.z-(E-4))*.45):m.top;m.v+=clamp(lim-m.v,-4*dt,5*dt)}
     m.z-=m.v*dt;const k=clamp((MOUTH-1-m.z)/24,0,1),tx=mix(X0+(m.x0??(m.x0=m.x-X0)),mix(X0,-2.2,k)+(m.x0)+m.lx,k*k*(3-2*k));m.x+=clamp(tx-m.x,-2.6*dt,2.6*dt);
     // nobody runs into you, and you run into nobody
     {const dx=m.x-R.x,dz=m.z-R.z,D=Math.hypot(dx,dz);if(D<1.15&&dz<.6)m.x+=(Math.sign(dx)||1)*(1.15-D)*dt*5}
     for(const q of R.men){if(q===m)continue;const dx=m.x-q.x,dz=m.z-q.z,D=Math.hypot(dx,dz);if(D<.92&&D>1e-3){const f=(.92-D)*dt*3;m.x+=dx/D*f;m.z+=dz/D*f*.5}}
     if(m.z>MOUTH-.6)m.x=clamp(m.x,X0-HW+.62,X0+HW-.62);
     const out=m.z<MOUTH-4,ch=out&&m.up&&g>0?clamp((MOUTH-4-m.z)/4,0,1)*clamp((g<9?1:0),0,1):0;
-    p.update(dt,{x:m.x,z:m.z+zo,stance,face:m.v<1?PI:undefined,hop,cheer:ch*.9,look:[m.x*.6,1.6+(out?.6:0),m.z+zo-12]})}
+    p.update(dt,{x:m.x,z:m.z+zo,stance,face:m.v<1?face:undefined,after,turn:m.v<1?3.5:undefined,cheer:ch*.9,look:look||[m.x*.6,1.6+(out?.6:0),m.z+zo-12]})}
   const P=R.tun?.userData.puff;if(P){P.s.forEach((q,i)=>{const t=R.t+i,age=g>0?g:0,d=q.z-R.z,near=clamp((Math.abs(d)-.7)/2.2,0,1);P.a.setXYZW(i,q.x+Math.sin(t*.5+i)*.25,q.y+Math.sin(t*.4+i*2)*.12+age*.05,q.z-age*.12+Math.sin(t*.3+i)*.2,q.k*near*clamp(1-age/7,0,1)*(d<.5?1:0))});P.a.needsUpdate=true}
   return R.z<=E+1.4||g>13.5}
