@@ -20,7 +20,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='6.9';
+const VERSION='7.0';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -1003,7 +1003,7 @@ let sound=true,tough=1,show_=true;try{const k=localStorage.getItem('rtd-road');i
   gd:{o:()=>S.tough.map((n,i)=>[String(i),n]),v:()=>String(tough),set:k=>{tough=+k;setUp();try{localStorage.setItem('rtd-tough',k)}catch(e){}}},
   gt:{o:()=>[['1','By team'],['','All even']],v:()=>byT?'1':'',set:k=>{byT=!!k;setUp();keepS('rtd-teams',k);nextUp();$('sw').textContent=inGame()?'Starts next game':''}},
   gl:{o:()=>[['120','2 min'],['180','3 min'],['300','5 min'],['600','10 min'],['900','15 min']],v:()=>String(qLen),set:k=>{qLen=+k;setUp();keepS('rtd-qtr2',k);$('sw').textContent=inGame()?'Starts next game':''}},
-  gn:{o:()=>[['1','On'],['','Off']],v:()=>roOn?'1':'',set:k=>{roOn=!!k;keepS('rtd-runout',k)}},
+  gro:{o:()=>[['1','On'],['','Off']],v:()=>roOn?'1':'',set:k=>{roOn=!!k;keepS('rtd-runout',k)}},
   gc:{o:()=>[['1','I pick'],['','Coach picks']],v:()=>myPick?'1':'',set:k=>{myPick=!!k;S.setPick(myPick);keepS('rtd-pick',k);if(!myPick&&S.picking())S.choosePlay(S.suggest()[0])}},
   gv:{o:()=>[['','First person'],['tv','TV camera']],v:()=>V.tv?'tv':'',set:k=>setView(k==='tv')},
   gh:{o:()=>[['1','On'],['','Off']],v:()=>wantHdr?'1':'',set:k=>{wantHdr=!!k;try{localStorage.setItem('rtd-hdr',k)}catch(e){}$('sw').textContent='HDR changes next time you open the game'}},
