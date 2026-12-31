@@ -1,12 +1,14 @@
 // Everything you hear that is a performance: the stadium announcer, the coach in your helmet, the band, and the men on the field using words.
 // Each sound comes from a real place. Clips stay compressed and are unpacked the moment they are needed, so they cost a phone almost nothing.
-import {VN} from './venue.js';
+import {VN,US} from './venue.js';
 import * as A from './audio.js';
 import {OPP} from './sim.js';
+/* Who reads the game in each building. Three buildings have no announcer of their own yet: one of the others stands in and only says lines without a team name */
+const HOST=VN.host||VN.id,PA={summit:'summit',highland:'highland',prairie:'prairie',flatiron:'flatiron',bayou:'summit',brazos:'highland',frontier:'summit'}[HOST]||'summit',NAMED=PA===HOST;
 const J={},cache=new Map();let B=null,on=true,away=false;
 export const enable=v=>{on=v;if(!v){paStop();stopMusic(.2);coachStop()}};
 export const has=n=>!!J[n];
-export async function load(){for(const f of['show_a.json','show_b.json','show_c.json',...(VN.show?[VN.show]:[])])try{Object.assign(J,await(await fetch('a/'+f)).json())}catch(e){console.warn('sound pack',f,e)}}
+export async function load(){for(const f of['show_a.json','v_field.json','v_'+PA+'.json',...(VN.show?[VN.show]:[])])try{Object.assign(J,await(await fetch('a/'+f)).json())}catch(e){console.warn('sound pack',f,e)}}
 /* sounds only a road game needs are fetched the first time there is one */
 const got=new Map();export const need=f=>{if(!got.has(f))got.set(f,fetch('a/'+f).then(r=>r.json()).then(j=>Object.assign(J,j)).catch(e=>{got.delete(f);console.warn('sound pack',f,e)}));return got.get(f)};
 async function buf(n){const C=A.bus().C;if(!C||!J[n])return null;let p=cache.get(n);if(p){cache.delete(n);cache.set(n,p);return p}const t=atob(J[n]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);p=C.decodeAudioData(u.buffer).catch(()=>null);cache.set(n,p);if(cache.size>36)cache.delete(cache.keys().next().value);return p}
@@ -32,7 +34,15 @@ const kill=(h,t=.12)=>{if(!h)return;const C=A.bus().C;try{h.G.gain.setTargetAtTi
 /* announcer: a queue of lines. A newer event replaces whatever has not been said yet */
 let paId=0,paNow=null;export let paBusy=false;
 export function paStop(){paId++;kill(paNow,.25);paNow=null;paBusy=false;A.duck(1);if(B)B.md.gain.setTargetAtTime(1.45,B.C.currentTime,.3)}
-export async function pa(list,delay=0){if(!on)return;list=list.filter(n=>n&&J[n]);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);S.md.gain.setTargetAtTime(.55,S.C.currentTime,.15);
+/* the call the game asks for, and the recordings that say it here. Home or road, whose building it is, and whether this voice knows the names */
+const TWO=/^(pc\d+|in\d+|inc|nog|rb)$/,PLAIN={fd1:'n_fd',fd2:'n_fd',fd3:'fda',tdq:'n_td',tda:'n_td',hi1:'n_hi',hi2:'',win:'n_win',stop:'n_stop',punt:'',h_ball:'n_stop',h_fg:'fgy'};
+export function lines(n){if(!n)return[];if(n==='rb1'||n==='rb2')n='rb';if(n==='scr')n='run';const o=/^o(-?\d+)_(\w+)$/.exec(n),mine=(US.road||HOST)==='summit';
+  if(o){/* the other team. Without a number it is the team that lives here */if(o[2]==='hi')n='hi1';else if(+o[1]<0)n=away?{TD:'tda',td:'tda',fg:'h_fg',ball:'h_ball'}[o[2]]||'':{TD:'vt',td:'vt',fg:'vf',ball:'vb'}[o[2]]||'';else n='o'+o[1]+'_'+(o[2]==='td'?'TD':o[2]);if(o[2]==='hi'&&+o[1]>=0)return[]}
+  else if(away)n=/^td(\d+|[aqr])$/.test(n)?mine?'oS_td':'vt':/^fd[a123]$/.test(n)?mine?'fdS':'fda':{punt:mine?'puntS':'vp',his:mine?'his':'hisv',stop:'',win:'lose'}[n]??n;
+  else if(US.road)n=/^td(\d+|[aqr])$/.test(n)?'vt':{fd1:'fda',fd2:'fda',fd3:'fda',punt:'vp',win:'lose',stop:'vb',hi2:'hi3'}[n]??n;
+  if(!NAMED||VN.host&&n==='hi1'){const t=/^td(\d+)$/.exec(n);if(t)return['n_td','n_'+t[1]].filter(k=>J[k]);n=n in PLAIN?PLAIN[n]:n}
+  if(TWO.test(n)&&J[n+'b']&&Math.random()<.45)n+='b';return J[n]?[n]:[]}
+export async function pa(list,delay=0){if(!on)return;list=list.flatMap(lines);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);S.md.gain.setTargetAtTime(.55,S.C.currentTime,.15);
   for(const n of list){const h=await clip(n,{to:S.pa,g:1.35});if(!h)continue;if(id!==paId){kill(h);return}paNow=h;await wait(h.end-S.C.currentTime+.10);if(id!==paId)return}
   paBusy=false;A.duck(1);S.md.gain.setTargetAtTime(1.45,S.C.currentTime,.5)}
 const wait=s=>new Promise(r=>setTimeout(r,Math.max(0,s*1000)));
@@ -46,17 +56,21 @@ export async function coach(list,delay=0){if(!on)return;coachStop();const id=coI
   for(const n of list){if(!J[n])continue;const h=await clip(n,{to:S.co,g:1});if(!h)continue;if(id!==coId){kill(h);return}coNow=h;await wait(h.end-S.C.currentTime+.05);if(id!==coId)return}
   clip('radio_off',{to:S.master,g:.5})}
 /* men on the field, in words, from where they stand */
-const near_={};export async function shout(kind,p,g=1,at=0){if(!on)return false;if(Math.random()>.2)return true;/* players talk a fifth as often as they are asked to */const C=A.bus().C;if(!C||!p)return false;const v='d'+(1+((p.vn??(p.vn=Math.random()*3|0))%3)),n=v+'_'+kind;if(!J[n])return false;const t=C.currentTime+at;if(t-(near_[n]||-9)<1.6)return true;near_[n]=t;clip(n,{pos:[p.x,1.7,p.z],g:g*1.7,rate:p.vr||(p.vr=.94+Math.random()*.14),at:t});return true}
-let cad=null;export async function cadence(quiet){cadStop();const n='q_cad'+(1+(Math.random()*3|0));if(on)cad=await clip(n,{g:quiet?.45:.85})}
-export const cadStop=()=>{kill(cad,.04);cad=null};
+const near_={};
+/* Offense talks in the voice of the man wearing that number, defense in one of four */
+const OFF={ball:'get',go:'lets',here:'open'},DEF={ball:'get',go:'run',open:'here'};let dv=0;
+export async function shout(kind,p,g=1,at=0){if(!on)return false;if(Math.random()>.2)return true;/* players talk a fifth as often as they are asked to */const C=A.bus().C;if(!C||!p)return false;
+  const v=p.df?'x_'+(p.xv??(p.xv=dv++%4)):'t_'+p.no,k=(p.df?DEF:OFF)[kind]||kind,o=[0,1].map(i=>v+'_'+k+i).filter(n=>J[n]);if(!o.length)return true;const t=C.currentTime+at;if(t-(near_[v]||-9)<2.4)return true;near_[v]=t;clip(pick(o),{pos:[p.x,1.7,p.z],g:g*1.7,at:t});return true}
 export const one=(n,g=1,o={})=>{if(on&&J[n])return clip(n,{g,...o})};
+/* somebody in the front rows has something to say to you. On the road it isn't nice. Rare, and never two at once */
+let fanT=-9;export function fan(kind,at=1.5,odds=.4){const C=A.bus().C;if(!on||!C||Math.random()>odds||C.currentTime-fanT<14)return;const o=Object.keys(J).filter(n=>n.startsWith((away?'f_':'o_')+kind)&&n!==fan.was);if(!o.length)return;fanT=C.currentTime;const n=fan.was=pick(o),x=Math.random()<.5?-1:1;clip(n,{pos:[x*30,3,(Math.random()-.5)*30],far:true,g:.62,at:C.currentTime+at})}
 /* home or road */
 export const setAway=v=>{away=v;A.setAway(v)};export const isAway=()=>away;
 export const opp=n=>'o'+OPP.indexOf(n);
 export const pick=a=>a[Math.random()*a.length|0];
 // down and distance, the way it is read out
 export const dn=G=>G.down<2?null:'d'+G.down+'_'+(G.yl+G.togo>=100?'g':Math.min(25,Math.max(1,Math.round(G.togo))));
-export const gain=y=>y>0?(y>60?'big':'g'+y):y<0?'l'+Math.min(20,-y):'nog';
+export const gain=y=>y>0?(y>40?'big':'g'+y):y<0?'l'+Math.min(15,-y):'nog';
 
 /* Coming out of the huddle on the road. The song winds up while the play is being picked, muffled, as if through the wall of the stadium, and the loud part lands as the huddle breaks. It is cut dead when everybody is set.
    Until he adds a song, the home side's drumline does it. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */

@@ -29,11 +29,9 @@ Turf photography derived from "Stadium 01", Poly Haven, CC0. Skies derived from 
 
 three.js, MIT License, Copyright 2010-2026 three.js authors.
 
-Stadium crowd: recorded at Millerntor Stadium by itmightgetloud ("CRWDReac-SOCCER_Millerntor Stadium Crowd Reaction Goal 01" and "Excited 01", https://freesound.org/people/itmightgetloud/sounds/829455/ and /829453/, CC0) and "Soccer stadium Oehh.wav" by Sandermotions (https://freesound.org/people/Sandermotions/sounds/494362/, CC0), by way of https://github.com/joepio/godot-crowd-sound. Changes: cut, layered, pitched down, equalised.
 
 Band: "The Aggie War Hymn" by J. V. "Pinky" Wilson (1921, public domain), from the CC0 arrangement by George Hernandez (https://flat.io/score/696a4bd6a082dab1a5955d36-the-aggie-war-hymn), performed with the MS Basic sound library from MuseScore (MIT). Other drumline and brass pieces are original.
-Voices: made with Kokoro-82M (Apache 2.0).
-Crowd murmur: "360703 eguobyte large-crowd-medium-distance-stereo" (CC0, Wikimedia Commons).
+Voices (announcers, coach, referee, players, fans): made with VoxCPM2, Apache License 2.0 (huggingface.co/openbmb/VoxCPM2). Every voice is made up from a written description, no real person was copied.
 Train horn, helmet, cleats, radio and ball sounds are original.
 
 
@@ -51,3 +49,12 @@ Frontier Dome, its team name and its wheel emblem are also made up for this game
 Flatiron Field band: "She'll Be Coming 'Round the Mountain" (traditional, 1890s) is in the public domain; the arrangement and recording were made for this game.
 Brazos Stadium band: "I've Been Working on the Railroad" (Levee Song, printed 1894) is in the public domain; the arrangement and recording were made for this game.
 Brazos Stadium, its team name and its live oak emblem are made up for this game and are not connected with or endorsed by any university or team.
+
+Stadium crowd (a/crowd.json), all from freesound.org under Creative Commons 0 (public domain), cut, evened out and mixed by us:
+"Millerntor Stadium Crowd Reaction" 829453, 829455, 829456 by Philipp Feit / Sound Of Sankt Pauli; "College Football Game" 328623 by timmyg62; "Milan Derby at San Siro Stadium" 424354;
+"Football Crowd - Reaction To Goal" 528799; Craig Smith collection 438397, 480725, 480795, 486214, 675056; GameSoundCon 2024 walla by Shane Vincent 763829, 764142, 764219;
+"Crowd Ooohs and Ahhhs in Excitement" 264499; 455659 and 637438 (Montreal crowds).
+
+
+Pad hits, tackles, falls and steps in grass (a/crowd.json), layered and filtered by us from Creative Commons 0 recordings on opengameart.org:
+"75 CC0 breaking / falling / hit sfx", "100 CC0 SFX" and "100 CC0 SFX #2" by rubberduck; "Different steps on wood, stone, leaves, gravel and mud" by TinyWorlds.
