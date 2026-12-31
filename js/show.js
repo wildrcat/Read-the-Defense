@@ -35,7 +35,7 @@ const kill=(h,t=.12)=>{if(!h)return;const C=A.bus().C;try{h.G.gain.setTargetAtTi
 let paId=0,paNow=null;export let paBusy=false;
 export function paStop(){paId++;kill(paNow,.25);paNow=null;paBusy=false;A.duck(1);if(B)B.md.gain.setTargetAtTime(1.45,B.C.currentTime,.3)}
 /* the call the game asks for, and the recordings that say it here. Home or road, whose building it is, and whether this voice knows the names */
-const TWO=/^(pc\d+|in\d+|inc|nog|rb)$/,PLAIN={fd1:'n_fd',fd2:'n_fd',fd3:'fda',tdq:'n_td',tda:'n_td',hi1:'n_hi',hi2:'',win:'n_win',stop:'n_stop',punt:'',h_ball:'n_stop',h_fg:'fgy'};
+const TWO=/^(pc\d+|in\d+|inc|nog|rb)$/,PLAIN={fd1:'n_fd',fd2:'n_fd',fd3:'fda',tdq:'n_td',tda:'n_td',hi1:'n_hi',hi2:'n_hi2',win:'n_win',stop:'n_stop',punt:'',h_ball:'n_stop',h_fg:'fgy'};
 export function lines(n){if(!n)return[];if(n==='rb1'||n==='rb2')n='rb';if(n==='scr')n='run';const o=/^o(-?\d+)_(\w+)$/.exec(n),mine=(US.road||HOST)==='summit';
   if(o){/* the other team. Without a number it is the team that lives here */if(o[2]==='hi')n='hi1';else if(+o[1]<0)n=away?{TD:'tda',td:'tda',fg:'h_fg',ball:'h_ball'}[o[2]]||'':{TD:'vt',td:'vt',fg:'vf',ball:'vb'}[o[2]]||'';else n='o'+o[1]+'_'+(o[2]==='td'?'TD':o[2]);if(o[2]==='hi'&&+o[1]>=0)return[]}
   else if(away)n=/^td(\d+|[aqr])$/.test(n)?mine?'oS_td':'vt':/^fd[a123]$/.test(n)?mine?'fdS':'fda':{punt:mine?'puntS':'vp',his:mine?'his':'hisv',stop:'',win:'lose'}[n]??n;
