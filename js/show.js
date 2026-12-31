@@ -59,7 +59,7 @@ export async function coach(list,delay=0){if(!on)return;coachStop();const id=coI
 const near_={};
 /* Offense talks in the voice of the man wearing that number, defense in one of four */
 const OFF={ball:'get',go:'lets',here:'open'},DEF={ball:'get',go:'run',open:'here'};let dv=0;
-export async function shout(kind,p,g=1,at=0){if(!on)return false;if(Math.random()>.2)return true;/* players talk a fifth as often as they are asked to */const C=A.bus().C;if(!C||!p)return false;
+export async function shout(kind,p,g=1,at=0){if(!on)return false;if(Math.random()>1/3)return true;/* players talk a third as often as they are asked to */const C=A.bus().C;if(!C||!p)return false;
   const v=p.df?'x_'+(p.xv??(p.xv=dv++%4)):'t_'+p.no,k=(p.df?DEF:OFF)[kind]||kind,o=[0,1].map(i=>v+'_'+k+i).filter(n=>J[n]);if(!o.length)return true;const t=C.currentTime+at;if(t-(near_[v]||-9)<2.4)return true;near_[v]=t;clip(pick(o),{pos:[p.x,1.7,p.z],g:g*1.7,at:t});return true}
 export const one=(n,g=1,o={})=>{if(on&&J[n])return clip(n,{g,...o})};
 /* somebody in the front rows has something to say to you. On the road it isn't nice. Rare, and never two at once */
