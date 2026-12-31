@@ -72,7 +72,7 @@ export function swat(w,a,bp,k,s){also(a,(B,loc,arm)=>{const p=w.p;B.turn(R.ix.Sp
 
 /* ---------- when it is over ---------- */
 /* g: what he does. t: seconds since he started. Arms only, so he can walk while he does it */
-export function gesture(w,a,g,t,fwd=Math.PI){const T={first:1.7,no:1.7,flex:2.0,point:1.5,sky:2.2,clap:2.4,safe:1.4,five:.8,brk:.5}[g]||1.5,k=g==='brk'?sm(0,.08,t)*(1-sm(.30,.5,t)):sm(0,.22,t)*(1-sm(T-.35,T,t));if(k<=0)return false;if(g==='first')a.face=fwd;
+export function gesture(w,a,g,t,fwd=Math.PI){const T={first:1.7,no:1.7,flex:2.0,point:1.5,sky:2.2,clap:2.4,safe:1.4,five:.8,brk:.5,flag:2.2,open:2.0,ribs:3.0,head:2.2,rise:2.6}[g]||1.5,k=g==='brk'?sm(0,.08,t)*(1-sm(.30,.5,t)):sm(0,.22,t)*(1-sm(T-.35,T,t));if(k<=0)return false;if(g==='first')a.face=fwd;
   also(a,(B,loc,arm)=>{const h=B.k,P=(l,x,y,z,gx,py=-1)=>{const q=loc([x,y*h,z]);arm(l,q[0],q[1],q[2],gx,k,py)};
     if(g==='first'){/* arm up, then chopped forward */const e=sm(.25,.50,t);P('Rarm',-.16,mix(1.95,1.42,e),mix(.12,.66,e),-.5,-.3)}
     else if(g==='no'){const s=Math.sin(t*11);P('Larm',.20+s*.24,1.05,.40,.8);P('Rarm',-.20-s*.24,1.02,.42,-.8)}
@@ -82,6 +82,11 @@ export function gesture(w,a,g,t,fwd=Math.PI){const T={first:1.7,no:1.7,flex:2.0,
     else if(g==='clap'){const c=Math.abs(Math.sin(t*8.6));P('Larm',.05+c*.14,1.22,.40,.7);P('Rarm',-.05-c*.14,1.20,.40,-.7)}
     else if(g==='brk'){const c=Math.abs(Math.cos(clamp(t/.34,0,1)*Math.PI))*.20;P('Larm',.04+c,1.25,.42,.7);P('Rarm',-.04-c,1.23,.42,-.7)}
     else if(g==='five'){P('Rarm',-.18,1.78,.42,-.5,-.4)}
+    else if(g==='flag'){/* he throws a flag that is not there, at the official */const u=(t%.75)/.75,e=sm(0,.35,u)*(1-sm(.5,1,u));P('Rarm',-.16,mix(1.25,1.95,e),mix(.45,.20,e),-.5,-.3);P('Larm',.34,1.12,.34,.8)}
+    else if(g==='open'){/* both palms out: I was open */P('Larm',.46,1.18,.34,.7);P('Rarm',-.46,1.16,.34,-.7)}
+    else if(g==='ribs'){P('Larm',-.02,1.12,.22,.9);B.turn(R.ix.Spine1,qax([Math.cos(w.p.S.yaw),0,-Math.sin(w.p.S.yaw)],.16*k))}
+    else if(g==='head'){P('Larm',.15,1.80,.10,1);P('Rarm',-.15,1.80,.10,-1)}
+    else if(g==='rise'){/* louder: both hands lift the crowd */const u=.5+.5*Math.sin(t*6);P('Larm',.52,1.25+u*.45,.20,.8,-.2);P('Rarm',-.52,1.25+u*.45,.20,-.8,-.2)}
     else if(g==='safe'){P('Larm',.55,1.25,.16,.6);P('Rarm',-.55,1.23,.16,-.6)}});return true}
 /* he points out what he sees before the snap */
 export function pointAt(w,a,q,k){also(a,(B,loc,arm)=>{const c=w.p.chest,dx=q[0]-c[0],dz=q[2]-c[2],d=Math.hypot(dx,dz)||1,yw=w.p.S.yaw,l=dx*Math.cos(yw)-dz*Math.sin(yw),s=l>0?1:-1;arm(s>0?'Larm':'Rarm',c[0]+dx/d*.66,c[1]+.12,c[2]+dz/d*.66,s*.4,k,-.4)})}

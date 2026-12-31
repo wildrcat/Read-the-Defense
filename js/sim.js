@@ -156,8 +156,8 @@ export const rating=g=>{if(!g.att)return 0;const c=v=>clamp(v,0,2.375);return(c(
    Nobody wants to sit through forty seconds, so once a play is in, the time the team would spend walking up is taken off both clocks at once. Not when you are chasing the game late: then every second is yours.
    Shorter quarters take less off, so there is still a game's worth of snaps in them */
 const PILE=6,WALK=15,pace=()=>Math.min(1,.3+QT()/900*.7);
-const two=()=>{if(QT()<600||G.q!==2&&G.q!==4||G.twq===G.q)return false;G.twq=G.q;on.event('twomin');return true};
-const burn=d=>{const b=G.t;G.t=b-d;if(b>120&&G.t<=120&&QT()>=600&&(G.q===2||G.q===4)&&G.twq!==G.q){G.t=120;two();return true}return false};
+const two=()=>{if(QT()<300||G.q!==2&&G.q!==4||G.twq===G.q)return false;G.twq=G.q;on.event('twomin');return true};
+const burn=d=>{const b=G.t;G.t=b-d;if(b>120&&G.t<=120&&QT()>=300&&(G.q===2||G.q===4)&&G.twq!==G.q){G.t=120;two();return true}return false};
 const chasing=()=>late()&&(G.q===2||G.us<=G.them);
 function hurryUp(){if(!P.pc||P.pc<=WALK||chasing())return;const d=P.pc-WALK;P.pc=WALK;G.off=0;if(P.cr&&burn(d*pace()))P.cr=false}
 /* time before the snap, as it passes */
@@ -250,6 +250,11 @@ function watchFouls(){if(!fouls||P.foul||P.kneel||P.spk||P.pr||P.k)return;
   if(mode==='live'||mode==='run')for(const d of P.dl)if(d.beat&&!d.hT&&P.t-d.beat<.4){d.hT=1;const o=P.ol[d.blk];if(o&&!o.phys&&dist(o,d)<1.8&&Math.random()<(P.run?.010:.024)){throwFlag({k:'hold',on:'off',yd:10,at:[o.x,o.y]});break}}}
 /* before the snap: the play never happens */
 export function preFoul(k){if(mode!=='pre'||G.poss!=='us'||G.over)return false;const yd=half(5,G.yl);G.yl-=yd;G.togo+=yd;mode='done';P.kind='flag';P.gain=-yd;P.fail=false;P.lvUp=false;P.lost=false;P.car=null;P.disg='';P.yac=0;P.pick=false;P.foul={k,on:'off',yd,ruled:true,at:[rnd(3,-3),0]};P.msg=['False start, offense, '+yd+(yd===1?' yard':' yards'),'Same down, further back.'];P.at=performance.now();G.run=false;P.dead=0;on.event('flag',P.foul);on.event('end','flag');on.ui();return true}
+/* the hard count. You bark, and somebody over there may jump. They learn: every one you use works less often than the last */
+export const canHard=()=>mode==='pre'&&!P.pick&&!P.k&&!P.kneel&&!P.spk&&!P.hc&&!P.jump&&P.look>=P.brk+.25&&G.poss==='us'&&fouls;
+export function hardCount(){if(!canHard())return false;P.hc=P.look;G.hcn=(G.hcn||0)+1;const big=G.down>=3&&G.togo<=5?.30:G.down>=3?.20:.13,u=Math.random();if(u<big/(1+.45*(G.hcn-1)))P.jump={d:P.dl[Math.random()*4|0],t:0};else if(u>.975)P.flz=P.look+.35;on.event('hard',P.jump);return true}
+/* he is in the neutral zone. The play is dead before it starts */
+function jumped(){const yd=half(5,100-G.yl);P.yl=G.yl;G.yl+=yd;G.togo-=yd;let first=false;if(G.togo<=0){first=true;G.down=1;G.togo=Math.min(10,100-G.yl)}mode='done';P.kind='flag';P.gain=yd;P.fail=false;P.lvUp=first;P.lost=false;P.car=null;P.disg='';P.yac=0;P.pick=false;P.foul={k:'off',on:'def',yd,ruled:true,at:[P.jump.d.x,0]};P.msg=['Offside, defense, '+yd+(yd===1?' yard':' yards')+(first?', first down':''),'He jumped at your hard count.'];P.at=performance.now();G.run=false;P.dead=0;on.event('flag',P.foul);on.event('end','flag');on.ui()}
 /* the other side takes the penalty when it is worth more than what happened. True when the play does not count */
 function judged(kind,y){const f=P.foul,us=f.on==='def',lost=kind==='pick'||kind==='fum'&&P.fum?.def;if(f.ruled)return false;f.ruled=true;/* a late hit on a pass that was caught is walked off from the end of the play, and the catch counts */if(f.k==='rough'&&(kind==='catch'||kind==='td')){if(kind==='td'){f.no=true;return false}f.add=half(15,100-P.yl-Math.max(0,y));return false}const auto=!!f.auto,yd=f.spot!=null?Math.max(1,Math.min(f.spot,99-P.yl)):half(f.yd,us?100-P.yl:P.yl);
   if(us){const good=yd>=G.togo||auto;if(kind==='td'||!lost&&kind!=='sack'&&(y>=G.togo||y>=yd&&!good||y>yd)){f.no=true;return false}}
@@ -420,7 +425,7 @@ function pop(w){const b=P.ball,a=Math.random()*6.28,up=Math.random()<.45,d=up?rn
 export function near(p){let m=99,w;for(const d of P.def){const q=dist(d,p);if(q<m){m=q;w=d}}return[m,w]}
 
 export function step(dt){
-  if(mode==='pre'){if(!deadClock(dt))return;if(P.pick){P.look=0;return}P.look+=dt;/* one of your linemen hears something. In a loud building he hears less */if(P.flz==null)P.flz=fouls&&!P.kneel&&!P.spk&&!P.k&&Math.random()<(road?G.down>=3?.030:.018:.011)?P.brk+rnd(.9,.35):0;if(P.flz&&P.look>P.flz&&preFoul('false'))return;if(!P.hq)
+  if(mode==='pre'){if(!deadClock(dt))return;if(P.pick){P.look=0;return}P.look+=dt;/* one of your linemen hears something. In a loud building he hears less */if(P.flz==null)P.flz=fouls&&!P.kneel&&!P.spk&&!P.k&&Math.random()<(road?G.down>=3?.030:.018:.011)?P.brk+rnd(.9,.35):0;if(P.flz&&P.look>P.flz&&preFoul('false'))return;if(P.jump){const j=P.jump;j.t+=dt;if(j.t>.16)j.d.y=Math.max(-1.1,j.d.y-dt*4.6);if(j.t>.62){jumped();return}}if(!P.hq)
     {const u=clamp(P.look/P.brk,0,1),e=u*u*(3-2*u);P.qb.y=mix(-7.6,-5,phys?e:1)}
     if(P.look>P.brk&&!P.ran){P.ran=true;on.ui()}
     const k=P.pc!=null?clamp((1.2-P.pc)/1.2,0,1)*.3:0;for(const d of P.def){d.x=mix(d.ax,d.bx,k);d.y=mix(d.ay,d.by,k)}const M_=P.mo;if(M_){if(!M_.dn&&P.look>P.brk-.2){const s_=Math.sign(M_.to-M_.x);M_.x+=s_*dt*Math.min(6.4,2+(P.look-P.brk+.2)*14);if((M_.to-M_.x)*s_<=.05){M_.x=M_.to;M_.dn=1}}M_.r.x=M_.x;const off=M_.x-M_.to,fol=P.isM!==M_.lie;M_.dx=mix(M_.dx??off,off,Math.min(1,dt*3.2));let w=null;if(fol){w=P.def.find(d=>d.man===M_.r)||P.def.filter(d=>d.id!=='M'&&d.id!=='S2').sort((p,q)=>Math.abs(p.x-M_.to)-Math.abs(q.x-M_.to))[0]}for(const d of P.def)d.x=clamp(d.x+(d===w?M_.dx:d.job[2]||d.job==='b'?0:M_.dx*.10),-SX,SX)}if(P.want&&P.look>=P.brk+.25){const f=P.want;P.want=null;f();return}if(P.ask&&P.look>=Math.max(P.brk+.25,P.rdy||0)||P.wait&&P.look>=P.wait)snap();

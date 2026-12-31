@@ -18,7 +18,7 @@ addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===id){id=-1;sleep(
 /* ---------- menus ---------- */
 let cur=null,at=null;
 function focus(e){if(cur===e&&(!e||e.classList.contains('pf')))return;cur?.classList.remove('pf');cur=e;if(e){e.classList.add('pf');e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();at=[r.left+r.width/2,r.top+r.height/2]}}
-const menu=()=>{for(const i of['ct','set','lib','rv','over','cr','pick','ps'])if(vis($(i))&&!(i==='over'&&!$('load').hidden))return $(i);if(vis($('les'))&&$('les').querySelector('button.go'))return $('les');return null};
+const menu=()=>{for(const i of['ct','set','lib','rv','fr','over','cr','pick','ps'])if(vis($(i))&&!(i==='over'&&!$('load').hidden))return $(i);if(vis($('les'))&&$('les').querySelector('button.go'))return $('les');return null};
 const things=m=>[...m.querySelectorAll(m.id==='ps'?'.pc_:not(.lk)':'button,input:not([type=file]),a[href],[role=button]')].filter(vis);
 function settle(m){const L=things(m);if(cur&&L.includes(cur))return L;let e=null;if(at&&cur&&m.contains(cur)===false&&cur.isConnected===false){let d=1e9;for(const q of L){const r=q.getBoundingClientRect(),k=Math.hypot(r.left+r.width/2-at[0],r.top+r.height/2-at[1]);if(k<d){d=k;e=q}}if(d>140)e=null}focus(e||(m.id==='ps'?L[0]:L.find(q=>q.classList.contains('go')))||L[0]||null);return L}
 function step(m,dx,dy){const L=settle(m);if(!cur)return;if(cur.type==='range'&&dx){cur.value=+cur.value+dx*(+cur.max-+cur.min)/40;cur.dispatchEvent(new Event('input',{bubbles:true}));return}
@@ -26,7 +26,7 @@ function step(m,dx,dy){const L=settle(m);if(!cur)return;if(cur.type==='range'&&d
     // gaps between edges, so a wide button straight below counts as straight below
     const gx=Math.max(0,q.left-r.right,r.left-q.right),gy=Math.max(0,q.top-r.bottom,r.top-q.bottom);if(f<=4||(dx?gx:gy)<=0&&Math.abs(dx?x:y)<8)continue;if(dy&&gy<=0||dx&&gx<=0&&q.width<r.width*3)continue;const d=(dx?gx+gy*3.2+Math.abs(y)*.25:gy+gx*2.2+Math.abs(x)*.12);if(d<bd){bd=d;b=e}}if(b)focus(b)}
 const click=e=>{if(!e)return;if(e.type==='range')return;e.click()};
-const back=m=>{const f={set:'sr',lib:'lbx',rv:'rvx',ps:'pcl'}[m.id];if(f){if(vis($(f)))click($(f));return}const L=things(m),e=L.find(q=>/^(back|close|cancel|done|not now|skip)\b/i.test((q.getAttribute('aria-label')||q.textContent).trim()));if(e)click(e)};
+const back=m=>{const f={set:'sr',lib:'lbx',rv:'rvx',fr:'frx',ps:'pcl'}[m.id];if(f){if(vis($(f)))click($(f));return}const L=things(m),e=L.find(q=>/^(back|close|cancel|done|not now|skip)\b/i.test((q.getAttribute('aria-label')||q.textContent).trim()));if(e)click(e)};
 function press(m,b){if(!m)return false;
   if(m.id==='ps'){const T=[...$('pt').children].filter(vis),i=T.findIndex(e=>e.getAttribute('aria-selected')==='true');if(b===LB||b===RB){const e=T[(i+(b===RB?1:-1)+T.length)%T.length];click(e);focus(null);settle(m);return true}if(b===Y){click(vis($('pk_'))?$('pk_'):null);return true}if(b===VIEW){click(vis($('pto'))?$('pto'):null);return true}if(b===DOWN)return true}
   if(m.id==='set'&&(b===LB||b===RB)){const T=[...$('sn').children],i=T.findIndex(e=>e.getAttribute('aria-selected')==='true');click(T[(i+(b===RB?1:-1)+T.length)%T.length]);focus(null);settle(m);return true}
