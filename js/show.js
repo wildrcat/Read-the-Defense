@@ -1,7 +1,5 @@
 // Everything you hear that is a performance: the stadium announcer, the coach in your helmet, the band, and the men on the field using words.
 // Each sound comes from a real place. Clips stay compressed and are unpacked the moment they are needed, so they cost a phone almost nothing.
-import {cloud,parse,warm,prep,play as cloudPlay,stop as cloudStop,hush as cloudHush} from './cloud.js';
-export {cloudHush};
 import {VN} from './venue.js';
 import * as A from './audio.js';
 import {OPP} from './sim.js';
@@ -64,9 +62,7 @@ export const gain=y=>y>0?(y>60?'big':'g'+y):y<0?'l'+Math.min(20,-y):'nog';
    Until he adds a song, the home side's drumline does it. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
 const DB=()=>new Promise((y,n)=>{const q=indexedDB.open('rtd-song',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
 const store=async(m,f)=>{const d=await DB();try{return await new Promise((y,n)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>y(q.result);t.onerror=t.onabort=()=>n(t.error)})}finally{d.close()}};
-const LEAD=7,TAIL=16,MOST=12;/* the artists' and the producer's own uploads. at: where it hits, read off the waveform. He can take them out again */
-const SC_='https://soundcloud.com/',FIRST=[['16yrold/mobamba','Mo Bamba, Sheck Wes',102.3],['travisscott-2/travis-scott-fe-n','FE!N, Travis Scott',103.6],['kanyewest/power-explicit-version','POWER, Kanye West',11.2]];
-let seed=0,L=[],use_=false,ed=0,nx=0; // his songs, whether they are on, the one shown in Settings, the one the stadium plays next
+const LEAD=7,TAIL=16,MOST=12;let L=[],use_=false,ed=0,nx=0; // his songs, whether they are on, the one shown in Settings, the one the stadium plays next
 /* where a song hits hardest: the loudest, punchiest stretch that comes straight after a quieter one, landed on the hit itself */
 function findDrop(q){const sr=q.sampleRate,h=sr/50|0,x=q.getChannelData(0),y=q.numberOfChannels>1?q.getChannelData(1):x,n=x.length/h|0,E=new Float32Array(n),H=new Float32Array(n);let p=0;for(let i=0;i<n;i++){let e=0,d=0;for(let k=i*h;k<(i+1)*h;k+=2){const v=(x[k]+y[k])*.5,w=v-p;p=v;e+=v*v;d+=w*w}E[i]=e;H[i]=d}
   const pc=a=>[...a].sort((u,v)=>u-v)[n*.95|0]||1,pe=pc(E),ph=pc(H),C_=new Float32Array(n+1);for(let i=0;i<n;i++){E[i]=E[i]/pe+H[i]/ph;C_[i+1]=C_[i]+E[i]}
@@ -76,35 +72,27 @@ const cutSong=async(b,at)=>{const C=A.bus().C;const q=await new Promise((y,n)=>{
   return{sr,ch:o,lead:d-a,at:d,len:q.duration,g:Math.min(1/(pk||1),.30/(Math.sqrt(e/n/ch)||1))}};
 /* A list, so a game doesn't sound like one song over and over. Each keeps its few seconds and its file under its own name; the list itself is small */
 const put=(k,v)=>store('readwrite',s=>s.put(v,k)),fetch_=k=>store('readonly',s=>s.get(k)),drop_=k=>store('readwrite',s=>s.delete(k));
-const list_=()=>put('list',{use:use_,seed,L:L.map(({id,name,at,sc})=>({id,name,at,sc}))});
+const list_=()=>put('list',{use:use_,L:L.map(({id,name,at})=>({id,name,at}))});
 const pack=c=>({...c,ch:c.ch.map(x=>Int16Array.from(x,v=>Math.max(-1,Math.min(1,v))*32767))});
-const plays=o=>!o.sc||!cloud.blocked&&!cloud.bad.has(o.sc),turnTo=()=>{for(let k=0;k<L.length;k++){const j=(nx+k)%L.length;if(plays(L[j])){nx=j;return L[j]}}return null};
 const setCut=async(o,c)=>{const p=pack(c);o.at=c.at;o.cut=p;o.buf=null;await put('s'+o.id,p)};
-export const song={get on(){return use_&&L.some(plays)},get note(){const o=L[ed];return!o?.sc?'':cloud.blocked?'SoundCloud is blocked on this page. It works on the GitHub version':cloud.bad.has(o.sc)?'SoundCloud does not let this song play here':''},warm(){const o=use_&&turnTo();if(o?.sc)getReady(o)},get has(){return L.length>0},get picked(){return use_&&L.length>0},get n(){return L.length},get i(){return ed},get name(){return L[ed]?L[ed].name||'SoundCloud song':''},get at(){return L[ed]?.at||0},
-  async load(){await song.load_();if(seed<2){/* the first try used a video player. Those entries go */L=L.filter(o=>!o.yt);seed=2;[...FIRST].reverse().forEach(([u,name,at])=>{if(L.length<MOST&&!L.some(o=>o.sc===SC_+u))L.unshift({id:'c'+u,sc:SC_+u,name,at})});use_=true;nx=ed=0;try{await list_()}catch(e){}}},
-  async load_(){try{const v=await fetch_('list');if(v){if(!L.length){L=v.L;use_=v.use;seed=v.seed||0;nx=Math.random()*L.length|0}return}
+export const song={get on(){return use_&&L.length>0},get has(){return L.length>0},get picked(){return use_&&L.length>0},get n(){return L.length},get i(){return ed},get name(){return L[ed]?.name||''},get at(){return L[ed]?.at||0},
+  async load(){try{const v=await fetch_('list');if(v){if(!L.length){/* web players were tried and taken out: only his own files count */L=v.L.filter(o=>!o.sc&&!o.yt);use_=v.use&&L.length>0;if(L.length!==v.L.length)list_().catch(()=>{});nx=Math.random()*L.length|0}return}
     // one song saved by an older version
     const o=await fetch_('song'),f=await fetch_('file');if(o&&!L.length){const e={id:Date.now().toString(36),name:o.name,at:o.at};await setCut(e,{sr:o.sr,ch:o.ch,lead:o.lead,at:o.at,len:o.len,g:o.g});if(f)await put('f'+e.id,f);L=[e];use_=!!o.use;await list_();await drop_('song');await drop_('file')}}catch(e){}},
   async pick(files){A.audioOn();let bad=0,ok=0;for(const f of files){if(L.length>=MOST)break;try{const b=await f.arrayBuffer(),c=await cutSong(b),e={id:Date.now().toString(36)+(Math.random()*1e4|0),name:f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40),at:c.at};try{await setCut(e,c);await put('f'+e.id,b)}catch(x){}L.push(e);ed=nx=L.length-1;ok++}catch(e){console.warn('song',e);bad++}}if(ok){use_=true;try{await list_()}catch(e){}}return{ok,bad}},
-  async link(t){const q=parse(t);if(!q)return'Paste the link of one song on SoundCloud';if(L.length>=MOST)return'That is as many songs as fit. Remove one first';const h=L.findIndex(o=>o.sc===q.id);if(h>=0){ed=nx=h;if(q.at!=null)L[h].at=q.at}else{L.push({id:'c'+q.id,sc:q.id,name:'',at:q.at});ed=nx=L.length-1}use_=true;try{await list_()}catch(e){}await getReady(L[ed]);return''},
-  async move(d){const o=L[ed];if(!o)return;if(o.sc){o.at=Math.max(0,Math.round(((o.at||0)+d)*10)/10);await list_();return}A.audioOn();const f=await fetch_('f'+o.id).catch(()=>null),c=o.cut||await fetch_('s'+o.id);if(!f)return;await setCut(o,await cutSong(f,Math.max(0,Math.min(c.len-2,o.at+d))));await list_()},
+  async move(d){const o=L[ed];if(!o)return;A.audioOn();const f=await fetch_('f'+o.id).catch(()=>null),c=o.cut||await fetch_('s'+o.id);if(!f)return;await setCut(o,await cutSong(f,Math.max(0,Math.min(c.len-2,o.at+d))));await list_()},
   next(){if(L.length)ed=(ed+1)%L.length},
   async remove(){const o=L[ed];if(!o)return;stopMusic(.05);L.splice(ed,1);ed=Math.min(ed,Math.max(0,L.length-1));nx=L.length?nx%L.length:0;if(!L.length)use_=false;try{await drop_('s'+o.id);await drop_('f'+o.id);await list_()}catch(e){}},
   async use(v){use_=!!v;try{await list_()}catch(e){}},
   test(){if(!L.length)return hype.drop(true);A.audioOn();stopMusic(.05);nx=ed;hype.drop(true)}};
 async function ready_(o){const C=A.bus().C;if(!C||!o)return null;if(!o.buf){const p=o.cut||await fetch_('s'+o.id).catch(()=>null);if(!p)return null;const b=C.createBuffer(p.ch.length,p.ch[0].length,p.sr);p.ch.forEach((x,i)=>{const y=b.getChannelData(i);for(let k=0;k<x.length;k++)y[k]=x[k]/32767});o.buf=b;o.k={d:p.lead,g:p.g};o.cut=null;for(const q of L)if(q!==o&&q!==L[(L.indexOf(o)+1)%L.length])q.buf=null}return{b:o.buf,...o.k}}
 /* the stadium plays the next song from its loud part. False if there are none, so the band can take the moment */
-/* have the next song loaded before it is needed, and learn its name and its drop the first time */
-async function getReady(o){const q=await prep(o.sc);if(!q)return;let c=0;if(!o.name){o.name=q.name;c=1}if(o.at==null){o.at=q.drop;c=1}if(c){list_().catch(()=>{});song.named?.()}}
-export function track(delay=0){if(!on||!song.on)return false;turnTo();stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop()});return true}
-cloud.changed=()=>song.named?.();
-cloud.next=()=>{if(hy?.sc){hy=null;hype.drop()}};
+export function track(delay=0){if(!on||!song.on)return false;stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop()});return true}
 let hy=null,hid=0;const MP3=.0;
-async function hypeTrack(open){const C=A.bus().C;if(!C)return null;if(song.on){const o=turnTo(),k=o.sc?null:await ready_(o);if(k){if(open&&L.length>1){nx=(nx+1)%L.length;ready_(L[nx])}return k}}const b=await buf('third');return b&&{b,d:0,g:.8}}
+async function hypeTrack(open){const C=A.bus().C;if(!C)return null;if(song.on){const o=L[nx%L.length],k=await ready_(o);if(k){if(open&&L.length>1){nx=(nx+1)%L.length;ready_(L[nx])}return k}}const b=await buf('third');return b&&{b,d:0,g:.8}}
 export const SONGS=[['band','Drumline']];
 export const hype={kind:'band',
   get on(){return!!hy},
-  async start(from,open){if(on&&song.on){const o=turnTo();if(o.sc){const id=++hid;hype.stop(.05,true);const h=hy={sc:1,open};if(open&&L.length>1)nx=(L.indexOf(o)+1)%L.length;getReady(o);const k=await cloudPlay(o.sc,o.at,open?88:28);if(id!==hid)return;if(!k&&!cloud.stuck){hy=null;if(open){music('third',{g:.8})}return}setTimeout(()=>{if(hy===h)hype.stop(.4)},k?22000:48000);return}}
-    const id=++hid,k=await hypeTrack(open),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
+  async start(from,open){const id=++hid,k=await hypeTrack(open),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
   build(){return hype.start(0,false)},drop(t){return hype.start(0,true,t)},
-  stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(h?.sc){cloudStop();setTimeout(()=>{if(!hy)song.warm()},600)}else if(h)kill(h,t)}};
+  stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(h)kill(h,t)}};
