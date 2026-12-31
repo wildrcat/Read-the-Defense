@@ -22,7 +22,8 @@ export const mute=v=>{muted=v;if(C)out.master.gain.setTargetAtTime(v?0:.9,C.curr
 let talk,yell,wave,rum,swell=0;
 function bed(q){talk=roarLoop(q,'talk');talk.G.disconnect();talk.G.connect(crowdBus);talk.G.gain.setTargetAtTime(.30+Math.min(1,swell)*.42,C.currentTime,.3)}
 // visitors get the whole of it: forty yards of people yelling at one huddle
-const yl=v=>v<.2?0:Math.min(away_?1.95:1.7,(away_?.72:.55)*Math.pow(v,1.6));
+// their crowd never really sits down while you have the ball: third down is louder, but first down is loud
+const yl=v=>v<.2?0:away_?Math.min(1.95,.95*Math.pow(v,1.15)):Math.min(1.7,.55*Math.pow(v,1.6));
 /* 0 hushed, .5 interested, 1 loud, 2 the whole place comes apart */
 let crowdBus,crowdLP,away_=false;export const setAway=v=>{away_=v};export const bus=()=>({C,out,master:out?.master});
 export const duck=v=>{if(C)crowdBus.gain.setTargetAtTime(v,C.currentTime,.18)};
@@ -31,7 +32,7 @@ export const dull=()=>{if(!C)return;const f=crowdLP.frequency,n=C.currentTime;f.
 // coming out of the tunnel: concrete all around you, then open air
 export const tunnel=on=>{if(!C)return;const n=C.currentTime;crowdLP.frequency.cancelScheduledValues(n);crowdLP.frequency.setTargetAtTime(on?330:19000,n,on?.01:.16)};
 /* on the road the same play means the opposite thing to the people watching */
-export function roar(v,t=.6){level(away_?(v>=.65?.20:v<=.4?1.2:v):v,t)}
+export function roar(v,t=.6){level(away_?(v>=.65?.55:v<=.4?1.2:v):v,t)}
 export function level(v,t=.6){tape.add('level',[v,t]);swell=v;if(!C)return;const n=C.currentTime;crowd[0].G.gain.setTargetAtTime(.010+v*.035,n,t);talk?.G.gain.setTargetAtTime(.22+Math.min(1,v)*.42,n,t);rum?.G.gain.setTargetAtTime(away_&&v>.7?Math.min(.5,(v-.7)*.45):0,n,t);yell?.G.gain.cancelScheduledValues(n);yell?.G.gain.setTargetAtTime(yl(v),n,v>.7?Math.min(t,.25):t*1.6)}
 export const _test=()=>talk;
 export function hit(f=90,g=.9,d=.16,hp=0){tape.add('hit',[f,g,d,hp]);if(!C||!Number.isFinite(f+g+d+hp))return;const n=C.currentTime,o=C.createOscillator(),G=C.createGain();o.frequency.setValueAtTime(f*1.8,n);o.frequency.exponentialRampToValueAtTime(f*.5,n+d);G.gain.setValueAtTime(g,n);G.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(G).connect(out);o.start();o.stop(n+d);
@@ -63,11 +64,13 @@ function roarLoop(q){const sr=q.sampleRate,o=sr*.1|0,T=sr*1.4|0,n=q.length-o*2-T
   return loop(b,'highpass',90,.5,0)}
 const clip=(k,g,rate=1)=>{tape.add('clip',[k,g,rate]);if(!C||!RB[k])return null;const s=C.createBufferSource(),G=C.createGain();s.buffer=RB[k];s.playbackRate.value=rate;G.gain.value=g;s.connect(G).connect(crowdBus);s.start(C.currentTime);return G};
 const hush=(t=.2)=>{if(now_&&C)now_.gain.setTargetAtTime(0,C.currentTime,t);now_=null};
-export function erupt(v=1){if(!C)return;if(away_){level(.10,.15);clip('ooh',.55,.8);now_=clip('big',.10);return}storm(v)}
+export function erupt(v=1){if(!C)return;if(away_){level(.30,.15);clip('ooh',.55,.8);now_=clip('big',.10);return}storm(v)}
 export function storm(v=1){if(!C)return;level(1.1+v,.08);hush();now_=clip('td',.25+v*.95);yell?.G.gain.setTargetAtTime(yl(.95),C.currentTime+11,3)}
 /* a big play: the place jumps, then settles */
 export const burst2=v=>{hush();now_=clip('big',v)};
 let last_=-9;export function burst(v=.6){if(!C||away_||C.currentTime-last_<2.5)return;last_=C.currentTime;hush();now_=clip('big',v,.96+Math.random()*.08)}
+// their defense got off the field: the loudest a road game gets
+export const stand=(v=1)=>{if(!C)return;popT=C.currentTime;level(1.5+.3*v,.08);burst2(.65+.35*v);setTimeout(()=>{if(swell>1.3)level(1.05,1.2)},2600)};
 export const calm=()=>hush(.9);
 /* the horn */
 export function horn(){if(!C||muted)return;const n=C.currentTime+.25;for(const f of[233,294,349]){const o=C.createOscillator(),F=C.createBiquadFilter(),G=C.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.94,n);o.frequency.linearRampToValueAtTime(f,n+.09);F.type='lowpass';F.frequency.value=2100;G.gain.setValueAtTime(0,n);G.gain.linearRampToValueAtTime(.085,n+.05);G.gain.setValueAtTime(.085,n+1.7);G.gain.linearRampToValueAtTime(0,n+2.0);o.connect(F).connect(G).connect(out.master);o.start(n);o.stop(n+2.05)}}

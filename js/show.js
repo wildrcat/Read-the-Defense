@@ -62,7 +62,7 @@ export const gain=y=>y>0?(y>60?'big':'g'+y):y<0?'l'+Math.min(20,-y):'nog';
    Until he adds a song, the home side's drumline does it. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
 const DB=()=>new Promise((y,n)=>{const q=indexedDB.open('rtd-song',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
 const store=async(m,f)=>{const d=await DB();try{return await new Promise((y,n)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>y(q.result);t.onerror=t.onabort=()=>n(t.error)})}finally{d.close()}};
-const LEAD=7,TAIL=16;let own=null,file=null;
+const LEAD=7,TAIL=16,MOST=12;let L=[],use_=false,ed=0,nx=0; // his songs, whether they are on, the one shown in Settings, the one the stadium plays next
 /* where a song hits hardest: the loudest, punchiest stretch that comes straight after a quieter one, landed on the hit itself */
 function findDrop(q){const sr=q.sampleRate,h=sr/50|0,x=q.getChannelData(0),y=q.numberOfChannels>1?q.getChannelData(1):x,n=x.length/h|0,E=new Float32Array(n),H=new Float32Array(n);let p=0;for(let i=0;i<n;i++){let e=0,d=0;for(let k=i*h;k<(i+1)*h;k+=2){const v=(x[k]+y[k])*.5,w=v-p;p=v;e+=v*v;d+=w*w}E[i]=e;H[i]=d}
   const pc=a=>[...a].sort((u,v)=>u-v)[n*.95|0]||1,pe=pc(E),ph=pc(H),C_=new Float32Array(n+1);for(let i=0;i<n;i++){E[i]=E[i]/pe+H[i]/ph;C_[i+1]=C_[i]+E[i]}
@@ -70,18 +70,29 @@ function findDrop(q){const sr=q.sampleRate,h=sr/50|0,x=q.getChannelData(0),y=q.n
   if(bs<0)return 0;const a=Math.max(0,best*h-(sr*.05|0)),z=Math.min(x.length,best*h+(sr*.15|0));let m=0;for(let i=a;i<z;i++)m=Math.max(m,Math.abs(x[i]));for(let i=a;i<z;i++)if(Math.abs(x[i])>m*.5)return Math.max(0,i/sr-.004);return best*h/sr}
 const cutSong=async(b,at)=>{const C=A.bus().C;const q=await new Promise((y,n)=>{const p=C.decodeAudioData(b.slice(0),y,n);p?.catch?.(n)}),sr=q.sampleRate,d=Math.max(0,Math.min(at??findDrop(q),q.duration-2)),a=Math.max(0,d-LEAD),n=Math.max(1,Math.floor((Math.min(q.duration,d+TAIL)-a)*sr)),ch=Math.min(2,q.numberOfChannels),o=[];let pk=0,e=0;for(let c=0;c<ch;c++){const x=q.getChannelData(c).slice(a*sr|0,(a*sr|0)+n);for(const v of x){pk=Math.max(pk,Math.abs(v));e+=v*v}o.push(x)}
   return{sr,ch:o,lead:d-a,at:d,len:q.duration,g:Math.min(1/(pk||1),.30/(Math.sqrt(e/n/ch)||1))}};
-export const song={get on(){return!!own&&own.use},get has(){return!!own},get name(){return own?own.name:''},get at(){return own?own.at:0},
-  async load(){try{const v=await store('readonly',s=>s.get('song'));if(v&&!own)own=v}catch(e){}},
-  async pick(f){A.audioOn();file=await f.arrayBuffer();own={...await cutSong(file),name:f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40),use:true};own.buf=null;await keep()},
-  async move(d){if(!own)return;A.audioOn();if(!file)try{file=await store('readonly',s=>s.get('file'))}catch(e){}if(!file)return;const at=Math.max(0,Math.min(own.len-2,own.at+d)),o=own;own={...await cutSong(file,at),name:o.name,use:o.use};await keep()},
-  async use(v){if(!own)return;own.use=v;await keep()},
-  test(){A.audioOn();stopMusic(.05);hype.drop(true)}};
-const keep=async()=>{const o={...own};delete o.buf;try{await store('readwrite',s=>{if(file)s.put(file,'file');return s.put(o,'song')});return true}catch(e){return false}};
+/* A list, so a game doesn't sound like one song over and over. Each keeps its few seconds and its file under its own name; the list itself is small */
+const put=(k,v)=>store('readwrite',s=>s.put(v,k)),fetch_=k=>store('readonly',s=>s.get(k)),drop_=k=>store('readwrite',s=>s.delete(k));
+const list_=()=>put('list',{use:use_,L:L.map(({id,name,at})=>({id,name,at}))});
+const pack=c=>({...c,ch:c.ch.map(x=>Int16Array.from(x,v=>Math.max(-1,Math.min(1,v))*32767))});
+const setCut=async(o,c)=>{const p=pack(c);o.at=c.at;o.cut=p;o.buf=null;await put('s'+o.id,p)};
+export const song={get on(){return use_&&L.length>0},get has(){return L.length>0},get n(){return L.length},get i(){return ed},get name(){return L[ed]?.name||''},get at(){return L[ed]?.at||0},
+  async load(){try{const v=await fetch_('list');if(v){if(!L.length){L=v.L;use_=v.use;nx=Math.random()*L.length|0}return}
+    // one song saved by an older version
+    const o=await fetch_('song'),f=await fetch_('file');if(o&&!L.length){const e={id:Date.now().toString(36),name:o.name,at:o.at};await setCut(e,{sr:o.sr,ch:o.ch,lead:o.lead,at:o.at,len:o.len,g:o.g});if(f)await put('f'+e.id,f);L=[e];use_=!!o.use;await list_();await drop_('song');await drop_('file')}}catch(e){}},
+  async pick(files){A.audioOn();let bad=0,ok=0;for(const f of files){if(L.length>=MOST)break;try{const b=await f.arrayBuffer(),c=await cutSong(b),e={id:Date.now().toString(36)+(Math.random()*1e4|0),name:f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40),at:c.at};try{await setCut(e,c);await put('f'+e.id,b)}catch(x){}L.push(e);ed=nx=L.length-1;ok++}catch(e){console.warn('song',e);bad++}}if(ok){use_=true;try{await list_()}catch(e){}}return{ok,bad}},
+  async move(d){const o=L[ed];if(!o)return;A.audioOn();const f=await fetch_('f'+o.id).catch(()=>null),c=o.cut||await fetch_('s'+o.id);if(!f)return;await setCut(o,await cutSong(f,Math.max(0,Math.min(c.len-2,o.at+d))));await list_()},
+  next(){if(L.length)ed=(ed+1)%L.length},
+  async remove(){const o=L[ed];if(!o)return;stopMusic(.05);L.splice(ed,1);ed=Math.min(ed,Math.max(0,L.length-1));nx=L.length?nx%L.length:0;if(!L.length)use_=false;try{await drop_('s'+o.id);await drop_('f'+o.id);await list_()}catch(e){}},
+  async use(v){use_=!!v;try{await list_()}catch(e){}},
+  test(){if(!L.length)return hype.drop(true);A.audioOn();stopMusic(.05);nx=ed;hype.drop(true)}};
+async function ready_(o){const C=A.bus().C;if(!C||!o)return null;if(!o.buf){const p=o.cut||await fetch_('s'+o.id).catch(()=>null);if(!p)return null;const b=C.createBuffer(p.ch.length,p.ch[0].length,p.sr);p.ch.forEach((x,i)=>{const y=b.getChannelData(i);for(let k=0;k<x.length;k++)y[k]=x[k]/32767});o.buf=b;o.k={d:p.lead,g:p.g};o.cut=null;for(const q of L)if(q!==o&&q!==L[(L.indexOf(o)+1)%L.length])q.buf=null}return{b:o.buf,...o.k}}
+/* the stadium plays the next song from its loud part. False if there are none, so the band can take the moment */
+export function track(delay=0){if(!on||!song.on)return false;stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop()});return true}
 let hy=null,hid=0;const MP3=.0;
-async function hypeTrack(){const C=A.bus().C;if(!C)return null;if(song.on){if(!own.buf){const b=C.createBuffer(own.ch.length,own.ch[0].length,own.sr);own.ch.forEach((x,i)=>b.copyToChannel(x,i));own.buf=b}return{b:own.buf,d:own.lead,g:own.g}}const b=await buf('third');return b&&{b,d:0,g:.8}}
+async function hypeTrack(open){const C=A.bus().C;if(!C)return null;if(song.on){const o=L[nx%L.length],k=await ready_(o);if(k){if(open&&L.length>1){nx=(nx+1)%L.length;ready_(L[nx])}return k}}const b=await buf('third');return b&&{b,d:0,g:.8}}
 export const SONGS=[['band','Drumline']];
 export const hype={kind:'band',
   get on(){return!!hy},
-  async start(from,open){const id=++hid,k=await hypeTrack(),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
+  async start(from,open){const id=++hid,k=await hypeTrack(open),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.mu);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
   build(){return hype.start(0,false)},drop(t){return hype.start(0,true,t)},
   stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(h)kill(h,t)}};

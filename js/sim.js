@@ -244,8 +244,11 @@ export const lead=(r,touch)=>{const q=P.qb;let T=.5,l;for(let i=0;i<12;i++){l=ro
 export const REACH=3.2; // how far, in yards, the ball can be placed away from the receiver's path
 // how far a man already running can bend his path to meet a ball put somewhere else
 const bend=T=>Math.min(3.3*T+.35,2.3*T*T+.35);
+/* Feet and accuracy. Climbing or sliding in the pocket costs nothing, up to about 8 mph. Past that it is a throw on the run:
+   easiest on the way to where he is running, hardest back across his body */
+export const RUNP=.36,onRun=(q,l)=>{const v=Math.hypot(q.vx,q.vy),d=dist(q,l)||1,f=v?((l.x-q.x)*q.vx+(l.y-q.y)*q.vy)/(d*v):0;return clamp((v-3.8)/1.6,0,1)*(1-.45*f)};
 export function throwTo(r,touch=false,ox=0,oy=0){if(mode!=='live'||P.t<.35||P.scr||P.run||P.qb.phys)return;P.rel=P.t;
-  const q=P.qb,l=lead(r,touch),d=dist(q,l),run=clamp((Math.hypot(q.vx,q.vy)-1.6)/3.9,0,1),rushd=clamp((P.heat-.52)/.45,0,1),deep=clamp((d-20)/26,0,1),sg=(.12+.80*rushd*rushd*ME.heat+.72*run+.75*deep*deep*ME.deep+slick*2.2*ME.wet)*ME.sg*(G.q>=4?ME.late:1);
+  const q=P.qb,l=lead(r,touch),d=dist(q,l),run=onRun(q,l),rushd=clamp((P.heat-.52)/.45,0,1),deep=clamp((d-20)/26,0,1),sg=(.12+.80*rushd*rushd*ME.heat+RUNP*run+.75*deep*deep*ME.deep+slick*2.2*ME.wet)*ME.sg*(G.q>=4?ME.late:1);
   P.why=run>.35?'on the move':rushd>.55?'under pressure':'';P.aimed=Math.hypot(ox,oy)>.3;
   const aim={x:clamp(l.x+ox,-25.2,25.2),y:Math.min(l.y+oy,EL())},to={x:clamp(aim.x+gauss()*sg,-26.5,26.5),y:Math.min(aim.y+gauss()*sg*1.2,EL()+.7)},T=Math.max(.32,dist(q,to)/(touch?15:(l.y>16?20.5:24)*ME.ball));
   const go=Math.min(1,bend(T)/Math.max(.01,Math.hypot(aim.x-l.x,aim.y-l.y))),res=Math.max(0,dist(to,aim)-(.72*T+.06))+dist(aim,l)*(1-go);
