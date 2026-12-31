@@ -63,6 +63,8 @@ export async function shout(kind,p,g=1,at=0){if(!on)return false;if(Math.random(
   const v=p.df?'x_'+(p.xv??(p.xv=dv++%4)):'t_'+p.no,k=(p.df?DEF:OFF)[kind]||kind,o=[0,1].map(i=>v+'_'+k+i).filter(n=>J[n]);if(!o.length)return true;const t=C.currentTime+at;if(t-(near_[v]||-9)<2.4)return true;near_[v]=t;clip(pick(o),{pos:[p.x,1.7,p.z],g:g*1.7,at:t});return true}
 export const one=(n,g=1,o={})=>{if(on&&J[n])return clip(n,{g,...o})};
 /* somebody in the front rows has something to say to you. On the road it isn't nice. Rare, and never two at once */
+/* one certain man, one certain line */
+export const man=(p,k,g=1)=>{const n='t_'+p.no+'_'+k+'0';if(on&&J[n])clip(n,{pos:[p.x,.6,p.z],g:g*1.7})};
 let fanT=-9;export function fan(kind,at=1.5,odds=.4){const C=A.bus().C;if(!on||!C||Math.random()>odds||C.currentTime-fanT<14)return;const o=Object.keys(J).filter(n=>n.startsWith((away?'f_':'o_')+kind)&&n!==fan.was);if(!o.length)return;fanT=C.currentTime;const n=fan.was=pick(o),x=Math.random()<.5?-1:1;clip(n,{pos:[x*30,3,(Math.random()-.5)*30],far:true,g:.62,at:C.currentTime+at})}
 /* home or road */
 export const setAway=v=>{away=v;A.setAway(v)};export const isAway=()=>away;

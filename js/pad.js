@@ -18,7 +18,7 @@ addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===id){id=-1;sleep(
 /* ---------- menus ---------- */
 let cur=null,at=null;
 function focus(e){if(cur===e&&(!e||e.classList.contains('pf')))return;cur?.classList.remove('pf');cur=e;if(e){e.classList.add('pf');e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();at=[r.left+r.width/2,r.top+r.height/2]}}
-const menu=()=>{for(const i of['set','lib','rv','over','cr','pick','ps'])if(vis($(i))&&!(i==='over'&&!$('load').hidden))return $(i);if(vis($('les'))&&$('les').querySelector('button.go'))return $('les');return null};
+const menu=()=>{for(const i of['ct','set','lib','rv','over','cr','pick','ps'])if(vis($(i))&&!(i==='over'&&!$('load').hidden))return $(i);if(vis($('les'))&&$('les').querySelector('button.go'))return $('les');return null};
 const things=m=>[...m.querySelectorAll(m.id==='ps'?'.pc_:not(.lk)':'button,input:not([type=file]),a[href],[role=button]')].filter(vis);
 function settle(m){const L=things(m);if(cur&&L.includes(cur))return L;let e=null;if(at&&cur&&m.contains(cur)===false&&cur.isConnected===false){let d=1e9;for(const q of L){const r=q.getBoundingClientRect(),k=Math.hypot(r.left+r.width/2-at[0],r.top+r.height/2-at[1]);if(k<d){d=k;e=q}}if(d>140)e=null}focus(e||(m.id==='ps'?L[0]:L.find(q=>q.classList.contains('go')))||L[0]||null);return L}
 function step(m,dx,dy){const L=settle(m);if(!cur)return;if(cur.type==='range'&&dx){cur.value=+cur.value+dx*(+cur.max-+cur.min)/40;cur.dispatchEvent(new Event('input',{bubbles:true}));return}
