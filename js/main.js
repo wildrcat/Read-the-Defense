@@ -22,7 +22,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='7.9';
+const VERSION='8.0';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -97,7 +97,7 @@ async function boot(){
   await warm();cut();L.cut.value=0;await paint();prog('Ready',1);try{localStorage.removeItem('rtd-try')}catch(e){}
   $('load').hidden=true;$('over').hidden=false;ui();nextUp();if(window.__learn)setTimeout(()=>lesson(()=>nextUp()),80);window.__game={learn:()=>lesson(()=>nextUp()),venue:VN.id,host:VN.host||null,road:US.road||null,show:ready_,hold};
   const hot=window.claude?.hot;if(hot){hot.snapshot?.(()=>S.mode==='menu'||S.mode==='over'||S.G.over?{}:{G:S.G});const go=d=>{if(d&&d.G&&d.G.q&&!d.G.over){S.start(d.G);begin(true)}};hot.ready?hot.ready(go):go(hot.data)}
-  last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true;FILES.cheer=['crowd.json',3353];grab('cheer').then(A.real).catch(()=>{}).then(async()=>{for(const k in WEATHER)await getEnv(k)});if(window.__old)try{caches.keys().then(L=>L.forEach(q=>q.startsWith('rtd-')&&q!=='rtd-'+window.__av&&caches.delete(q)))}catch(e){}}
+  last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true;FILES.cheer=['crowd.json',3726];grab('cheer').then(A.real).catch(()=>{}).then(async()=>{for(const k in WEATHER)await getEnv(k)});if(window.__old)try{caches.keys().then(L=>L.forEach(q=>q.startsWith('rtd-')&&q!=='rtd-'+window.__av&&caches.delete(q)))}catch(e){}}
 /* ---------- weather: one per game ---------- */
 let air=null;const uKey=uniform(new T.Color(1,1,1));let wantW=null;try{wantW=localStorage.getItem('rtd-weather')}catch(e){}if(qs.get('w'))wantW=qs.get('w');
 const envRT={},envPix={},envRaw={},ENVF=128;

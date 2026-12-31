@@ -56,5 +56,6 @@ Stadium crowd (a/crowd.json), all from freesound.org under Creative Commons 0 (p
 "Crowd Ooohs and Ahhhs in Excitement" 264499; 455659 and 637438 (Montreal crowds).
 
 
+Fireworks launches (a/crowd.json): made for this game, with one layer from the turf recordings below.
 Pad hits, tackles, falls and steps in grass (a/crowd.json), layered and filtered by us from Creative Commons 0 recordings on opengameart.org:
 "75 CC0 breaking / falling / hit sfx", "100 CC0 SFX" and "100 CC0 SFX #2" by rubberduck; "Different steps on wood, stone, leaves, gravel and mud" by TinyWorlds.
