@@ -24,7 +24,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer,seat} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='8.9';
+const VERSION='9.0';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -1112,7 +1112,7 @@ function roTick(dt){const R_=V.ro,zo=R_.zo;V.t+=dt;U.now.value=V.t;U.cam.value.c
   const amp=Math.min(1,(q.sp_||0)/4.5)*RM,ph=q.ph*6.283,w=clamp((q.sp_||0)/6,0,1);if(!drag&&Math.abs(PAD.rx)<.2)R_.ly*=Math.exp(-dt*(R_.go>=0?1.6:.4));R_.ly=clamp(R_.ly-(PAD.rx||0)*dt*2,-1.1,1.1);const up_=R_.out?.05*Math.exp(-Math.max(0,RO.MOUTH-R_.z-12)*.05):0;
   camera.position.set(R_.x+Math.sin(ph)*.026*amp,1.90+Math.cos(ph*2)*.034*amp-amp*.03+Math.sin(V.t*1.6)*.006,R_.z+zo-.06);eQ.set(-.02+up_+Math.cos(ph*2+.6)*.006*amp,R_.ly+Math.sin(ph)*.006*amp,Math.sin(ph)*.008*amp,'YXZ');camera.quaternion.setFromEuler(eQ);
   const asp=camera.aspect,h=(48+3*w)*Math.PI/180;setFov(asp<1?76:clamp(2*Math.atan(Math.tan(h)/asp)*180/Math.PI,40,74));camera.updateMatrixWorld();L.helmet.value=1;L.foc.value=9;L.blur.value=.5*w;L.dof.value=0;L.cut.value=0;
-  for(const p of all)if(p.step){const[x,z,e,vx,vz]=p.step;p.step=null;if(p===q){if(R_.out)A.foot(clamp(e*.03,.03,.15));else X.one('step',.5,{rate:rnd(1.1,.95)})}else if(z-zo<RO.MOUTH-1&&Math.hypot(x-camera.position.x,z-camera.position.z)<18)kick.userData.emit(x,.02,z,vx,vz,Math.min(4,e*.6),2,V.t)}
+  for(const p of all)if(p.step){const[x,z,e,vx,vz]=p.step;p.step=null;if(p===q){/* no footsteps on the run out, his wish */}else if(z-zo<RO.MOUTH-1&&Math.hypot(x-camera.position.x,z-camera.position.z)<18)kick.userData.emit(x,.02,z,vx,vz,Math.min(4,e*.6),2,V.t)}
   calls.update(dt,S,[camera.position.x,1.6,camera.position.z],stad.group.position.z);crew.update(dt,S,[camera.position.x,1.6,camera.position.z],0,{x:camera.position.x/YD,y:-camera.position.z/YD});towels.o.visible=false;fireStep(dt);
   {const z=Math.round((R_.z+zo-7)*2)/2;for(const l of[key,key2,...rims]){const p=l.userData.p;l.position.set(p[0]+R_.x,p[1],p[2]+z);l.target.position.set(R_.x,0,z);l.target.updateMatrixWorld()}}
   adapt(dt);{const in_=clamp((R_.z-RO.MOUTH+1)/9,0,1);L.exp.value=expBase*(1.02+.42*in_)}assets.lodD=Math.min(assets.lodD,R_.out?9:5.5);
