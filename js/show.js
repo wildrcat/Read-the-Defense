@@ -51,7 +51,14 @@ export async function pa(list,delay=0){if(!on)return;list=list.flatMap(lines);if
   paBusy=false;A.duck(1);level(1,.5)}
 const wait=s=>new Promise(r=>setTimeout(r,Math.max(0,s*1000)));
 /* band */
-let mus=null,muId=0;export async function music(n,{g=1,delay=0,at=0}={}){if(!on||!J[n])return;stopMusic(.4);const id=muId;await wait(delay);if(id!==muId||!on)return;const S=buses();if(!S)return;const h=await clip(n,{to:S.mu,g});if(id!==muId){kill(h);return}mus=h}
+/* one piece, or a list of them: the next one starts when the last one is done, until somebody stops the band */
+let mus=null,muId=0;export async function music(n,{g=1,delay=0}={}){const Q=[n].flat().filter(k=>J[k]);if(!on||!Q.length)return;stopMusic(.4);const id=muId;await wait(delay);const S=buses();if(!S)return;
+  for(const k of Q){if(id!==muId||!on)return;const h=await clip(k,{to:S.mu,g});if(!h)continue;if(id!==muId){kill(h);return}mus=h;await wait(h.end-S.C.currentTime-.25)}}
+/* what a home band plays at a team trying to hear its own quarterback. Every building has its third down piece, the others come round without repeating until all have been heard */
+const SIG={summit:'mars',prairie:'dies',highland:'toc',bayou:'verdi',brazos:'rise',flatiron:'king',frontier:'valk'}[VN.id]||'dies',TUNES=['dies','mars','king','toc','fate','valk','rise','verdi','creep','stomp','push','jam1','jam2'].filter(k=>k!==SIG),DR=['cad1','cad2','cad3','cad4','cad5'];
+const deck=A_=>{let D=[],l='';return()=>{if(!D.length){D=[...A_].sort(()=>Math.random()-.5);if(D[D.length-1]===l)D.reverse()}return l=D.pop()}},tune_=deck(TUNES),drum_=deck(DR);
+export const band=(down,o={})=>music(down>=4?['siren',SIG,drum_()]:down===3?[SIG,'cad3',tune_()]:Math.random()<.6?[tune_(),drum_(),tune_()]:[drum_(),tune_(),drum_()],{g:down>=3?1.15:1,...o});
+export const bandPack=()=>need('show_d.json');
 export function stopMusic(t=.5){muId++;hype.stop(t);kill(mus,t);mus=null}
 export const playing=()=>!!mus&&A.bus().C&&mus.end>A.bus().C.currentTime;
 /* coach */
@@ -71,7 +78,7 @@ export const one=(n,g=1,o={})=>{if(on&&J[n])return clip(n,{g,...o})};
 export const man=(p,k,g=1)=>{const n='t_'+p.no+'_'+k+'0';if(on&&J[n])clip(n,{pos:[p.x,.6,p.z],g:g*1.7})};
 let fanT=-9;export function fan(kind,at=1.5,odds=.4){const C=A.bus().C;if(!on||!C||Math.random()>odds||C.currentTime-fanT<14)return;const o=Object.keys(J).filter(n=>n.startsWith((away?'f_':'o_')+kind)&&n!==fan.was);if(!o.length)return;fanT=C.currentTime;const n=fan.was=pick(o),x=Math.random()<.5?-1:1;clip(n,{pos:[x*30,3,(Math.random()-.5)*30],far:true,g:.62,at:C.currentTime+at})}
 /* home or road */
-export const setAway=v=>{away=v;A.setAway(v)};export const isAway=()=>away;
+export const setAway=v=>{away=v;if(v)bandPack();A.setAway(v)};export const isAway=()=>away;
 export const opp=n=>'o'+OPP.indexOf(n);
 export const pick=a=>a[Math.random()*a.length|0];
 // down and distance, the way it is read out

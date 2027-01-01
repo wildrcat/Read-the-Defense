@@ -210,11 +210,19 @@ function align(key){const c=COV[key],g=P.sg,r=P.rec.map(q=>({x:q.pts[0][0]})),o=
   if(Math.abs(r[4].x)>8){o.W=[r[4].x-1.2*g,5];o.M=[0,5]}if(P.fm==='trips'&&c.a.N!=='b')o.W=[1.5*g,5],o.M=[-3.6*g,5];if(c.a.M==='b'){o.M=[-1.5*g,2];o.W=[3*g,2]}
   if(c.a.N==='b')o.N=[r[1].x*.8,3];
   return o}
+/* What they want you to believe before the snap. In the real game about three snaps in ten are a lie, and nearly always the same one: two safeties deep, one of them drops as the ball is snapped.
+   Sky, cloud and robber are built that way. Now and then one safety becomes two, quarters hides as Cover 2, a blitz hides behind a calm look, or everybody crowds the line and then backs out */
+const wpick=L=>{let u=Math.random()*L.reduce((a,x)=>a+x[1],0);for(const[k,w]of L)if((u-=w)<0)return k;return L[0][0]};
+function looks(cov,l){const k=cov.slice(0,2),T2=[['c2',4],['c4',3],['c6',1.5]],man=mans.has(k);if(k==='sk'||k==='cl')return wpick(T2);if(k==='rb')return wpick([['m2',2],['c2',3],['c4',2]]);
+  const long=G.down>=3&&G.togo>=5;if(Math.random()>=Math.min(.42,.07+l*.02+(long?.10:0)))return cov;
+  if(l>3&&!fam(cov).includes('b')&&Math.random()<.14)return'c0';
+  if(k==='c0')return wpick([['c2',4],['m2',3],['c1',3]]);if(k==='d8')return wpick([['c0',1],['c2',2]]);if(k==='m2')return wpick([['c4',2],['c2',2],['c1',1]]);if(k==='c2'||k==='t2')return wpick([['c3',4],['c4',3],['c1',2]]);if(k==='c4'||k==='c6'||k==='pm')return wpick([['c2',5],['c3',3]]);
+  return wpick(man?[...T2,['m2',4]]:T2)}
 export function newPlay(){
   let cr=false;{const w=G.run,tw=G.t<=120&&G.t>0&&two();G.run=false;G.off=0;if(w){const q=G.q;cr=true;if(tw)cr=false;else{const o=Math.min(G.kn?39:PILE*pace(),G.t);if(burn(o))cr=false;else G.off=o;quarter();if(G.q!==q){G.off=0;cr=false}}}}const kn_=G.kn;G.kn=0;if(G.over||G.poss==='them')return;G.level=clamp((G.hard??(G.wk-1)*.8)+Math.min(4,G.q)*.7+D_.lv,0,14);
   {const p=road&&G.down>=3?clamp(.24-(G.mo||0)*.30+(late()?.12:0)-(ME.aud?.12:0),0,.48):0;G.deaf=Math.random()<p}G.aud=G.deaf?0:2+ME.aud;P={sg:Math.random()<.5?1:-1,t:0,look:0,yl:G.yl};P.call='pass';
   const l=G.level;P.cov=pick(POOL(l));if(VAR[P.cov]&&Math.random()<Math.min(.8,.55+l*.03))P.cov=pick(VAR[P.cov]);P.show=P.cov;
-  if(Math.random()<Math.min(.7,.22+l*.05)){const o=Object.keys(COV).filter(k=>COV[k].sh!==COV[P.cov].sh&&k!=='c0');P.show=pick(o)}
+  P.show=looks(P.cov,l);
   setRoutes();
   /* the ball keeps going to the same man: whoever has him plays him tighter, and the safety leans his way */
   {const h=G.tgs||(G.tgs=[]),c=[0,0,0,0,0];for(const i of h)c[i]++;const b=c.indexOf(Math.max(...c));P.hot=h.length>=6&&c[b]/h.length>=.45?b:-1}
@@ -516,7 +524,7 @@ function prEnd(kind,y){const R=P.pr,yd=n=>n+(Math.abs(n)===1?' yard':' yards'),n
     else{t=R.n+' yard punt, '+(ret>0?'returned '+ret:'no return');turn(clamp(spot,1,99))}}
   P.disg='';P.msg=[t,''];P.at=performance.now();quarter();settle();on.event('end',P.kind);on.ui()}
 export function end(kind,y){if(mode==='done')return;y=fin(y,0,'end '+kind);if(P.pr)return prEnd(kind,y);if(P.foul&&judged(kind,y)){mood('flag');return}
-  mode='done';P.kind=kind;P.fail=false;const c=COV[P.cov],hid=P.show!==P.cov&&COV[P.show].sh!==c.sh;let t,first=false,lost=false,safety=false;if(kind!=='pick'&&kind!=='fum'&&P.yl+y<=0&&(kind==='sack'||kind==='rush'||P.ho&&kind==='catch')){safety=true;y=-P.yl}
+  mode='done';P.kind=kind;P.fail=false;const c=COV[P.cov],hid=P.show.slice(0,2)!==P.cov.slice(0,2);let t,first=false,lost=false,safety=false;if(kind!=='pick'&&kind!=='fum'&&P.yl+y<=0&&(kind==='sack'||kind==='rush'||P.ho&&kind==='catch')){safety=true;y=-P.yl}
   const good=kind==='catch'||kind==='td'||kind==='rush';if(kind!=='td'&&!safety&&kind!=='pick')y=clamp(y,1-G.yl,99-G.yl);
   if(good){if(P.scr||P.ho)G.rush+=y;else{G.cmp++;G.yds+=y}}if(kind==='sack'&&!P.ho)G.sk++;G.drv.n++;
   G.run=!(kind==='inc'||kind==='tip'||kind==='away'||P.oob||kind==='td'||kind==='pick'||kind==='fum'||safety)||(P.oob&&!late()&&kind!=='td');
@@ -702,3 +710,7 @@ function runLive(dt){const R_=P.run,b=P.rec[4],q=P.qb;if(!P.scr&&!q.phys){q.ix=q
 export function forceRun(i){newPlay();P.pick=false;choosePlay({t:'run',i})}
 // for checking the book: this play against this coverage
 export function forceNew(i,c){newPlay();P.cov=P.show=c;const a=COV[c].a;for(const d of P.def){d.job=a[d.id];d.blk=undefined}setPlay(i);P.mo=null;placeDef()}
+
+/* who had which job on this snap, for the film room. Landmarks in yards, already turned to the side they were played on */
+export const jobs=()=>P.def.map(d=>Array.isArray(d.job)?{z:[d.job[0]*P.sg,d.job[1],d.job[2]||0]}:d.job==='b'?{b:1}:{m:d.man?P.rec.indexOf(d.man):-1});
+export const shown=()=>Object.values(COV[P.show].a).filter(Array.isArray).map(z=>({z:[z[0]*P.sg,z[1],z[2]||0]}));

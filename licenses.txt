@@ -60,4 +60,4 @@ Fireworks launches (a/crowd.json): made for this game, with one layer from the t
 Pad hits, tackles, falls and steps in grass (a/crowd.json), layered and filtered by us from Creative Commons 0 recordings on opengameart.org:
 "75 CC0 breaking / falling / hit sfx", "100 CC0 SFX" and "100 CC0 SFX #2" by rubberduck; "Different steps on wood, stone, leaves, gravel and mud" by TinyWorlds.
 
-Player bodies: shaped from the MakeHuman base mesh and targets (makehumancommunity.org), CC0 1.0. Uniforms, pads, helmet, cleats, cloth folds and textures are original. Faces: Microsoft Rocketbox Avatar Library, modified.
+Player bodies: shaped from the MakeHuman base mesh and targets (makehumancommunity.org), CC0 1.0. Uniforms, pads, helmet, cleats, cloth folds and textures are original. Faces: blended and repainted from the Microsoft Rocketbox Avatar Library (MIT). Tattoos and gear are original.
