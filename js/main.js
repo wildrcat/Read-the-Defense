@@ -24,7 +24,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer,seat} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='8.6';
+const VERSION='8.7';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -274,6 +274,7 @@ const agents=()=>{const P=S.P;return[...P.rec.map((r,i)=>[r,pl.rec[i]]),...P.def
 const brkT=()=>S.mode==='pre'&&S.P.brk?clamp(S.P.look/S.P.brk,0,1):1;
 /* Between plays nobody stands frozen. The offense jogs back and huddles around the quarterback, linemen bent over in front, the rest behind, while the defense mills about and looks to its sideline.
    Once a play is in they clap, break, and every man runs to the spot that play gives him, speeding up and slowing down like a man in pads */
+const mixUp=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const HD={on:false,m:new Map(),t:0,go:-1};
 const hdHome=(k,i)=>k==='o'?[(i-2)*1.12,-8.75+Math.abs(i-2)*.22]:k==='r'?i===0||i===3?[Math.sign(S.P.rec[i].pts[0][0]||1)*3.7,-8.9]:[[0,-1.2,0,0,1.25][i],-10.05]:[0,-6.75];
 /* where the defense waits while you choose: the same loose bunch every time, whatever it is about to play. It only lines up, and shows its look, once your huddle breaks */
@@ -282,6 +283,9 @@ function hdAll(){const P=S.P,L=[];P.ol.forEach((o,i)=>L.push(['o'+i,'o',i,o]));P
 function hdStart(){HD.m.clear();HD.t=0;HD.go=-1;HD.on=S.mode==='pre'&&!V.les&&started&&!S.P.k;S.P.hq=HD.on?1:0;if(!HD.on)return;const pk=S.P.pick;
   for(const[k,g,i,a]of hdAll()){let x,y;if(g==='l'||g==='d'){const h=hdD(i,a),f=pk?1:.3;x=h[0]*1.15+rnd(2.4,-2.4)*f;y=h[1]+rnd(4,-.6)*f}else{const h=hdHome(g,i),far=pk?(g==='q'?2.2:g==='o'?3.4:6.5):0;x=h[0]+rnd(far,-far)*(g==='r'?1.2:.7);y=h[1]+rnd(far)*.9}
     if(V.fresh?.has(k)){x=(g==='r'?-1:1)*rnd(24,20);y=rnd(-2,-8)}HD.m.set(k,{x,y,vx:0,vy:0,w:rnd(.9),nx:0,ny:0,lk:0,dl:rnd(.34),lt:rnd(4),lq:rnd(9)|0})}
+  // no two huddles look the same: nobody is on a neat line or circle, and neighbors stand differently
+  {const L_=['o0','o1','o2','o3','o4'],A_=mixUp(['hz4','hz1','knees','hz3','hips']),B_=mixUp(['hz2','hz5','hz6','hz1','hz3']);L_.forEach((k,i)=>{HD.m.get(k).st=A_[i]});for(let i=0;i<5;i++){const h=HD.m.get('r'+i);if(h)h.st=B_[i]}
+    for(const[k,g]of hdAll()){const h=HD.m.get(k);h.jx=g==='o'?rnd(.20,-.20):g==='r'?rnd(.42,-.42):0;h.jy=g==='o'?rnd(.34,-.30):g==='r'?rnd(.30,-.62):0;h.jf=rnd(.42,-.42);h.sw=rnd(9,3.5)}}
   V.fresh=null;S.P.qb.x=HD.m.get('q').x;S.P.qb.y=HD.m.get('q').y;if(!pk)hdGo()}
 const HV={o:5.0,r:7.6,q:3.4,l:3.6,d:6.4},HA={o:5.4,r:7.8,q:4.4,l:3.8,d:6.4};
 /* how loud the other team's building gets. Third down is louder than first, a close game late is loudest, and a big lead of yours takes the air out of it */
@@ -295,7 +299,7 @@ function hdStep(dt){if(!HD.on)return;if(S.mode!=='pre'){let late=0;for(const h o
     if(h.lk){const e=Math.exp(-dt*7);h.ox*=e;h.oy*=e;h.x=a.x+h.ox;h.y=a.y+h.oy;h.vx=h.vy=0;continue}
     let tx,ty,v=HV[g],ac=HA[g];
     if(h.go){tx=a.x;ty=a.y;const left=P.brk-.35-P.look,D=Math.hypot(tx-h.x,ty-h.y);v=clamp(D/Math.max(.25,left-.35),v*.75,g==='o'?6:g==='q'?3.8:8.7)}
-    else{if((h.w-=dt)<0){h.w=rnd(5.5,2.2);const q=def?(g==='l'?.45:.8):.10;h.nx=rnd(q,-q);h.ny=rnd(q,-q)}if(def){const H_=hdD(i,h.id||(h.id={id:a.id,x:a.x}));tx=H_[0]+h.nx;ty=H_[1]+h.ny;v=HD.t<2?3.4:1.5;ac=2.6}else{const H_=hdHome(g,i);tx=H_[0]+h.nx;ty=H_[1]+h.ny;const D=Math.hypot(tx-h.x,ty-h.y);v=D>1?4.4:1.3;ac=3.6}}
+    else{if((h.w-=dt)<0){h.w=rnd(5.5,2.2);const q=def?(g==='l'?.45:.8):.10;h.nx=rnd(q,-q);h.ny=rnd(q,-q)}if(def){const H_=hdD(i,h.id||(h.id={id:a.id,x:a.x}));tx=H_[0]+h.nx;ty=H_[1]+h.ny;v=HD.t<2?3.4:1.5;ac=2.6}else{const H_=hdHome(g,i);tx=H_[0]+(h.jx||0)+h.nx;ty=H_[1]+(h.jy||0)+h.ny;if(g!=='q'&&HD.t>h.sw){h.sw=HD.t+rnd(11,5);h.st=(g==='o'?['hz4','hz1','hz3','hips','hz2','hz6']:['hz1','hz2','hz3','hz5','hz6'])[Math.random()*(g==='o'?6:5)|0]}const D=Math.hypot(tx-h.x,ty-h.y);v=D>1?4.4:1.3;ac=3.6}}
     const dx=tx-h.x,dy=ty-h.y,D=Math.hypot(dx,dy)||1e-4;let u=Math.min(v,Math.sqrt(1.5*ac*D));if(!h.go&&D<.16)u=0;let wx_v=dx/D*u,wy_v=dy/D*u;
     // around each other, never through
     if(!def)for(const o of off){if(o===h||o.lk&&h.go&&D<.8)continue;const ex=h.x-o.x,ey=h.y-o.y,m=Math.hypot(ex,ey)||1e-3,R0=h.go||D>1.2?1.15:.85;if(m<R0){const f=(R0-m)/R0*3.6,sd=Math.sign(ex*dy-ey*dx)||1;wx_v+=(ex/m+dy/D*sd*.7)*f;wy_v+=(ey/m-dx/D*sd*.7)*f}}
@@ -311,7 +315,9 @@ function hd(k,a){if(!HD.on)return false;const h=HD.m.get(k);if(!h||h.lk){if(h&&S
   const def=h.g==='l'||h.g==='d',T_=HD.t+h.lt;
   if(def){const side=((T_/3.4|0)+h.lq)%3===0;a.stance=h.g==='l'&&S.P.tired>=1?'knees':h.g==='l'||(h.lq%2)?'hips':'ready';const s=k==='dM'?1:0;a.look=side?[HX*.95,1.6,z+6]:s?[x-4,1.6,z-2]:[wx(q.x),1.4,wz(q.y)];a.face=side?1.1:Math.atan2(wx(q.x)-x,wz(q.y)-z);a.turn=4;return true}
   if(h.g==='q'){const n=['o2','r1','o0','r3','o4','r2'][(HD.t/1.5|0)%6],o=HD.m.get(n);a.stance='hips';a.face=clamp((o.x-h.x)*.22,-.4,.4);a.look=[wx(o.x),1.15,wz(o.y)];a.turn=4;return true}
-  a.stance=h.g==='o'?'knees':h.i===4||h.i===1?'hips':'ready';if(near_)a.face=Math.atan2(wx(q.x)-x,wz(q.y)-z);a.turn=5;a.look=[wx(q.x),1.55,wz(q.y)];
+  a.stance=h.st||'hz1';a.quick=2.6;if(near_)a.face=Math.atan2(wx(q.x)-x,wz(q.y)-z)+(h.jf||0);a.turn=3;
+  // most eyes are on the quarterback. Now and then somebody checks the sideline, the clock or his own shoes
+  {const w=((T_/2.9|0)*7+h.lq*3)%11;a.look=w===0?[HX*.95*(h.lq%2?1:-1),1.7,z+4]:w===1?[x+Math.sin(a.face||0)*.9,.1,z+Math.cos(a.face||0)*.9]:w===2?[x+(h.jf||0)*9,7,z-30]:[wx(q.x),1.55,wz(q.y)]}
   if(HD.go>=0&&h.g!=='q'){const u=HD.t-HD.go,w=clamp(u/.16,0,1)*clamp((.46-u)/.14,0,1);if(w>0&&a.face!=null){const g=u<.24?.10*(1-u/.24):0;a.stance='ready';a.hands={p:[x+Math.sin(a.face)*(.36+g),1.28,z+Math.cos(a.face)*(.36+g)],w}}}
   return true}
 function qYaw(dt){if(!V.tvw)return yaw;const P=S.P,b=P.ball;let t=Math.sin(V.t*.8)*.34;if(b)t=Math.atan2(-(b.to.x-P.qb.x),b.to.y-P.qb.y);else if(P.scr)t=0;return V.qy=mix(V.qy||0,t,1-Math.exp(-dt*(b?16:3)))}
