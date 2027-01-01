@@ -95,7 +95,7 @@ export const gain=y=>y>0?(y>40?'big':'g'+y):y<0?'l'+Math.min(15,-y):'nog';
    Until he adds a song, the home side's drumline does it. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
 const DB=()=>new Promise((y,n)=>{const q=indexedDB.open('rtd-song',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
 const store=async(m,f)=>{const d=await DB();try{return await new Promise((y,n)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>y(q.result);t.onerror=t.onabort=()=>n(t.error)})}finally{d.close()}};
-const LEAD=7,TAIL=24,MOST=12;let L=[],use_=false,ed=0,nx=0; // his songs, whether they are on, the one shown in Settings, the one the stadium plays next
+const LEAD=7,TAIL=24,MOST=24;let L=[],use_=false,ed=0,nx=0; // his songs, whether they are on, the one shown in Settings, the one the stadium plays next
 /* where a song hits hardest: the loudest, punchiest stretch that comes straight after a quieter one, landed on the hit itself */
 function findDrop(q){const sr=q.sampleRate,h=sr/50|0,x=q.getChannelData(0),y=q.numberOfChannels>1?q.getChannelData(1):x,n=x.length/h|0,E=new Float32Array(n),H=new Float32Array(n);let p=0;for(let i=0;i<n;i++){let e=0,d=0;for(let k=i*h;k<(i+1)*h;k+=2){const v=(x[k]+y[k])*.5,w=v-p;p=v;e+=v*v;d+=w*w}E[i]=e;H[i]=d}
   const pc=a=>[...a].sort((u,v)=>u-v)[n*.95|0]||1,pe=pc(E),ph=pc(H),C_=new Float32Array(n+1);for(let i=0;i<n;i++){E[i]=E[i]/pe+H[i]/ph;C_[i+1]=C_[i]+E[i]}
@@ -123,7 +123,7 @@ async function ready_(o){const C=A.bus().C;if(!C||!o)return null;if(!o.buf){cons
 export function track(delay=0,w,o){if(!on||!song.on||w&&!forRole(w))return false;stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop(w,o)});return true}
 /* when a song plays. Known songs are put in their place, and at their loudest moment, by name; everything can be changed in Settings */
 export const WHEN=[['any','Any time'],['run','The run out'],['third','Third down'],['q4','Fourth quarter'],['big','Big plays']];
-const KNOWN=[[/\bpower\b/,'run',102.4,25.2],[/\bbamba\b/,'third',185.9,33.5],[/\bfe ?i?n\b/,'big',209.6,29.85],[/\bdreams and nightmares\b/,'q4',234.5,163.2]],known=n=>KNOWN.find(k=>k[0].test(String(n).toLowerCase().replace(/!/g,'').replace(/[^a-z0-9]+/g,' ')));
+const KNOWN=[[/\bpower\b/,'run',102.4,25.2],[/\bbamba\b/,'third',185.9,33.5],[/\bfe ?i?n\b/,'big',209.6,29.85],[/\bdreams and nightmares\b/,'q4',234.5,163.2],/* only the moment is known here, the loudest part is found by listening */[/\bsicko mode\b/,'third'],[/\bturn down for what\b/,'third'],[/\bjump around\b/,'q4'],[/\btill i ?collapse\b/,'run'],[/\bblack skinhead\b/,'run'],[/\ball i do is win\b/,'big'],[/\bswag surfin\b/,'q4'],[/\bnot like us\b/,'big'],[/\bsandstorm\b/,'third'],[/\bfaneto\b/,'third'],[/\banimals\b/,'big'],[/\bx gon give it to ya\b/,'run']],known=n=>KNOWN.find(k=>k[0].test(String(n).toLowerCase().replace(/!/g,'').replace(/[^a-z0-9]+/g,' ')));
 const turn={},forRole=w=>{if(!w)return L[nx%L.length];let A=L.filter(o=>o.when===w);if(!A.length)A=L.filter(o=>!o.when||o.when==='any');return A.length?A[(turn[w]||0)%A.length]:null};
 export const songFor=w=>song.on&&!!forRole(w);
 let hy=null,hid=0;const MP3=.0;

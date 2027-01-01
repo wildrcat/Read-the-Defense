@@ -24,7 +24,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer,seat} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='9.9';
+const VERSION='10.0';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -38,7 +38,9 @@ let rich=null;try{rich=localStorage.getItem('rtd-rich')}catch(e){}
 const richOn=()=>rich==='1'||rich!=='0'&&tier>0,rich_=()=>{uRich.value=assets?.rich&&richOn()?1:0};
 let saved=null;try{saved=localStorage.getItem('rtd-quality')}catch(e){}
 /* a career game is handed over by hub.js. A quick game picks its own opponent */
-const car=()=>V&&V.les?null:window.__car||null;let quick=1+Math.random()*10|0;const away_=()=>car()?!car().sp.home:quick%2===0;
+const car=()=>V&&V.les?null:window.__car||null;let quick=1+Math.random()*10|0;const away_=()=>car()?!car().sp.home:!!US.road;
+/* the shirts, the tunnel and the scoreboard are made for one side, so changing sides loads the stadium again */
+const sideOff=()=>!car()&&!!side_&&(side_==='away')!==!!US.road&&!VN.host,swapSide=()=>window.__change?.(VN.id);
 /* iPhones with the A18 chip or later all have one of these screens. Other phones start light and move up a level by themselves */
 const newPhone=/iPhone/.test(navigator.userAgent)?['402x874','420x912','440x956'].includes(Math.min(screen.width,screen.height)+'x'+Math.max(screen.width,screen.height)):false;
 const auto=qs.get('q')==null&&(saved==null||saved==='auto');
@@ -100,7 +102,7 @@ async function boot(){
   if(qs.has('hide'))for(const h of qs.get('hide').split(','))({players:()=>all.forEach(p=>[...p.lod,p.shadow,p.fp].forEach(o=>o&&o.layers.disableAll())),shadow:()=>{key.castShadow=key2.castShadow=false},stad:()=>stad.group.traverse(o=>o.layers.disableAll()),blades:()=>blades.layers.disableAll(),rain:()=>{rain.layers.disableAll();splash.layers.disableAll()},turf:()=>turf.layers.disableAll(),misc:()=>{ribbons.visible=false;contacts.layers.disableAll()},ball:()=>ball.traverse(o=>o.layers.disableAll())})[h]?.();
   prog('Preparing the picture',.74);await paint();buildPost();
   await warm();cut();L.cut.value=0;await paint();prog('Ready',1);try{localStorage.removeItem('rtd-try')}catch(e){}
-  $('load').hidden=true;$('over').hidden=false;ui();nextUp();if(window.__learn)setTimeout(()=>lesson(()=>nextUp()),80);window.__game={learn:()=>lesson(()=>nextUp()),venue:VN.id,host:VN.host||null,road:US.road||null,show:ready_,hold};
+  $('load').hidden=true;$('over').hidden=false;ui();nextUp();if(window.__learn)setTimeout(()=>lesson(()=>nextUp()),80);window.__game={learn:()=>lesson(()=>nextUp()),venue:VN.id,host:VN.host||null,road:US.road||null,qr:!!window.__qr,show:ready_,hold};
   const hot=window.claude?.hot;if(hot){hot.snapshot?.(()=>S.mode==='menu'||S.mode==='over'||S.G.over?{}:{G:S.G});const go=d=>{if(d&&d.G&&d.G.q&&!d.G.over){S.start(d.G);begin(true)}};hot.ready?hot.ready(go):go(hot.data)}
   last=performance.now();renderer.setAnimationLoop(loop);window.__ready=true;FILES.cheer=['crowd.json',3726];grab('cheer').then(A.real).catch(()=>{}).then(async()=>{for(const k in WEATHER)await getEnv(k)});if(window.__old)try{caches.keys().then(L=>L.forEach(q=>q.startsWith('rtd-')&&q!=='rtd-'+window.__av&&caches.delete(q)))}catch(e){}}
 /* ---------- weather: one per game ---------- */
@@ -1139,7 +1141,7 @@ let sayT=0;function say(t,hold_){if(!hold_&&performance.now()<sayT)return;sayT=h
 /* the career listens in: goals met show up as they happen, and film study speaks up on third down */
 function told(e){const L=car().ev(e,S);if(L.length)setTimeout(()=>say('Goal met: '+L.join('. '),true),e==='end'?900:0);if(e==='call'&&S.mine().film&&S.G.down>=3&&!S.P.fs){S.P.fs=1;const b=S.fam(S.P.cov).includes('b');setTimeout(()=>say(b?'Film: a blitz is coming':'Film: no blitz this time',true),60)}}
 /* who plays by which rules: the career brings its own, a quick game uses Settings */
-function setUp(){const c=car();S.setCareer(c&&c.sp,c&&c.open);S.setQtr(c?c.sp.ql:qLen);S.setTough(c?c.sp.tough:tough);S.setTeams(c?true:byT)}
+function setUp(){const c=car();S.setHost(!c&&US.road?VN.name:null);S.setCareer(c&&c.sp,c&&c.open);S.setQtr(c?c.sp.ql:qLen);S.setTough(c?c.sp.tough:tough);S.setTeams(c?true:byT)}
 const hold=on=>{if(!renderer)return;renderer.setAnimationLoop(on?null:loop);last=performance.now();settle=0;if(on)A.level(0,.4)};
 /* back in front of the stadium with a new game to play */
 function ready_(){quick=newQuick();setUp();const w=pickWeather(),f=()=>{if(w!==wx_)setWeather(w);played=false;started=false;S.setMode('menu');$('stats').hidden=$('copy').hidden=true;V.mu=1;S.start(quick);V.mu=0;S.setMode('menu');place(true);cut();board();ui();nextUp()};if(w!==wx_&&!window.__freeze)busy('Getting the stadium ready',f);else f()}
@@ -1147,7 +1149,7 @@ function goals_(over){const c=car(),L=c?c.goals(over):[];$('cg').hidden=$('sg_')
 /* lights that are off are left out of every surface, so going from sun to floodlights means preparing the surfaces again: say so instead of freezing */
 function begin(keep){if(played&&!window.__freeze){const k=pickWeather(),b=x=>WEATHER[x].key2>0;if(b(k)!==b(wx_)){busy('Getting the weather ready',()=>begin_(keep,k));return}return begin_(keep,k)}begin_(keep)}
 let side_='',form_='',fouls_=true;try{side_=localStorage.getItem('rtd-side')||'';form_=localStorage.getItem('rtd-form')||'';fouls_=localStorage.getItem('rtd-flags')!==''}catch(e){}
-const newQuick=()=>{let q=1+Math.random()*10|0;if(side_&&(q%2===0)!==(side_==='away'))q=q%10+1;return q};
+const newQuick=()=>1+Math.random()*10|0;
 function begin_(keep,k){S.setFouls(fouls_&&!V.les);S.setRoad(away_());A.audioOn();started=true;if(played)setWeather(k||pickWeather());played=true;V.q=0;V.hyD=V.hyP=V.hyX=null;$('quit').hidden=false;if(!keep){setUp();const c=car(),g=c&&c.resume;if(g){V.hyD=0;c.resume=null;S.start(g);V.q=g.q;if(g.over){over();return}if(g.poss==='them'){them();return}}else{allBack();S.start(quick);if(form_==='two'&&!c){V.q=4;S.drill()}else if(toss_&&!V.les&&(!window.__freeze||window.__toss)&&S.G.q===1&&S.G.us+S.G.them===0&&S.G.t>=S.G.ql)coin()}}else S.newPlay();ui()}
 /* the walk out: concrete, cleats, a crowd you can only feel, then open air. A tap skips it */
 /* music on the menus, as soon as the browser allows sound */
@@ -1179,7 +1181,7 @@ function roTick(dt){const R_=V.ro,zo=R_.zo;V.t+=dt;U.now.value=V.t;U.cam.value.c
   {const d=V.o3||(V.o3=new T.Object3D());let k=0;for(const p of all)for(const f of p.feet){const h=Math.max(0,f[1]-.1),s=p===q||on.has(p)||p.isStaff?clamp(.62-h*.9,0,.62):0;d.position.set(f[0],.036,f[2]);d.scale.set(s,1,s*1.25);d.rotation.set(0,p.yaw,0);d.updateMatrix();contacts.setMatrixAt(k++,d.matrix)}contacts.instanceMatrix.needsUpdate=true}
   if(done)roEnd()}
 function entrance(aw){A.tunnel(false);if(aw){A.level(.75,.2);A.boo(1);X.pa(['his'],.6);X.fan('tunnel',1.2,.8)}else{A.storm(.75);if(!X.track(.2,'run'))X.music('hymn',{delay:.4});X.pa(['hi2'],1.2)}setTimeout(()=>{if(S.mode==='pre'&&S.picking())A.level(aw?.8:.5,1.5)},5200)}
-$('play').onclick=()=>{if(car()&&S.mode==='over'){window.__hub.result();return}if(window.__freeze){begin();return}if(!learned()&&!car()?.resume)lesson(walkOut);else walkOut()};
+$('play').onclick=()=>{if(car()&&S.mode==='over'){window.__hub.result();return}if(sideOff()){swapSide();return}if(window.__freeze){begin();return}if(!learned()&&!car()?.resume)lesson(walkOut);else walkOut()};
 /* the lesson borrows the field: a plain quick game on the easiest setting, with nothing counted */
 // from above and behind, facing the way you will: every defender in the picture, with room left for the words
 function wideCam(){const p=camera.aspect<1,z=wz(0);if(p){camera.position.set(0,34,z+27);camera.lookAt(0,0,z-11.5);setFov(72)}else{camera.position.set(-13.5,18,z+26);camera.lookAt(-13.5,0,z-7);setFov(46)}camera.up.set(0,1,0);L.helmet.value=0;L.foc.value=40}
@@ -1205,7 +1207,7 @@ let sound=true,tough=1,show_=true;try{const k=localStorage.getItem('rtd-road');i
   gsf:{o:()=>[['auto','Auto'],['1','On'],['0','Off']],v:()=>rich??'auto',set:k=>{rich=k==='auto'?null:k;keepS('rtd-rich',k);rich_();$('sw').textContent=richOn()&&!assets.rich?'Starts the next time you open the game':''}},
   gth:{o:()=>[['1','From the bench'],['','Quick']],v:()=>bench_?'1':'',set:k=>{bench_=!!k;keepS('rtd-bench',k)}},
   gct:{o:()=>[['1','On'],['','Off']],v:()=>toss_?'1':'',set:k=>{toss_=!!k;keepS('rtd-toss',k)}},
-  gsd:{o:()=>[['','Either'],['home','Home'],['away','Away']],v:()=>side_,set:k=>{side_=k;keepS('rtd-side',k);if(!inGame()&&!car()){quick=newQuick();nextUp()}else $('sw').textContent='Starts next game'}},
+  gsd:{o:()=>[['','Either'],['home','Home'],['away','Away']],v:()=>side_,set:k=>{side_=k;keepS('rtd-side',k);if(sideOff()&&!inGame()){swapSide()}else if(!inGame()&&!car())nextUp();else $('sw').textContent='Starts next game'}},
   gfo:{o:()=>[['','Full game'],['two','Two minute drill']],v:()=>form_,set:k=>{form_=k;keepS('rtd-form',k);$('sw').textContent=inGame()?'Starts next game':k?'Two minutes left, down 17 to 21':''}},
   gro:{o:()=>[['1','On'],['','Off']],v:()=>roOn?'1':'',set:k=>{roOn=!!k;keepS('rtd-runout',k)}},
   gc:{o:()=>[['1','I pick'],['','Coach picks']],v:()=>myPick?'1':'',set:k=>{myPick=!!k;S.setPick(myPick);keepS('rtd-pick',k);if(!myPick&&S.picking())S.choosePlay(S.suggest()[0])}},
@@ -1227,11 +1229,11 @@ const padUi=()=>{$('pdn').textContent=PAD.on?(PAD.ps?'PlayStation':/xbox|xinput|
 const settings=on=>{padUi();X.hype.stop(.1);document.body.classList.toggle('inset',!!on);paused=on;$('set').hidden=!on;$('o_gh').hidden=!canHdr;for(const i of['o_gd','o_gt','o_gl','o_gw','o_gsd','o_gfo'])$(i).hidden=!!car();if(on)goals_(S.mode==='over');$('quit').hidden=!inGame();$('quit').textContent=car()?'Save and leave':'Quit game';$('sw').textContent=(renderer?.backend?.isWebGPUBackend?'WebGPU':'WebGL')+', '+TIERS[tier].name+', '+Math.round(1/dtS)+' fps';V.stickOff?.();drag=aim=null;$('pow').hidden=true;optUi();$('lsn').hidden=inGame();$('sr').textContent=S.mode==='menu'||S.mode==='over'?'Done':'Resume';if(on)$('sr').focus({preventScroll:true});last=performance.now();settle=0};
 press_('cog',()=>settings(true));$('mset').onclick=()=>settings(true);if($('ver'))$('ver').textContent='Version '+VERSION;$('sr').onclick=()=>settings(false);optUi();$('ro').parentNode.addEventListener('pointerdown',e=>{if(!V.ro)return;roP={x:e.clientX,y:e.clientY,l:V.ro.ly,m:0}});addEventListener('pointermove',e=>{if(!V.ro||!roP)return;const d=e.clientX-roP.x;roP.m=Math.max(roP.m,Math.hypot(d,e.clientY-roP.y));if(roP.m>12)V.ro.ly=clamp(roP.l+d/innerWidth*2,-1.1,1.1)});addEventListener('pointerup',()=>{const q=roP;roP=null;if(V.ro&&q&&q.m<12)roTap()});$('quit').onclick=()=>{settings(false);if(V.rv)closeView();idle('menu');played=false;started=false;nextUp();window.__hub&&(car()?window.__hub.hub():0)};
 $('copy').onclick=()=>{const G=S.G,s=`Read the Defense, ${US.name} ${G.us}, ${G.opp} ${G.them}. ${G.cmp}/${G.att}, ${G.yds} yards, ${G.td} TD, rating ${S.rating(G).toFixed(0)}.`;try{navigator.clipboard.writeText(s).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent='Copy blocked')}catch(e){$('copy').textContent='Copy blocked'}};
-function nextUp(){const c=car(),o=S.OPP[(quick-1)%S.OPP.length];$('chg').textContent=c?'Career':'Menu';if(!played||S.mode==='menu')$('ot').textContent=c?c.title():VN.name+(away_()?' at ':' vs ')+o;$('best').textContent=c?c.sub():S.scout(o);if(S.mode==='menu')$('play').textContent=c?.resume?'Resume':'Kick off';goals_()}
+function nextUp(){const c=car();S.setHost(!c&&US.road?VN.name:null);const o=S.foe(quick);$('chg').textContent=c?'Career':'Menu';if(!played||S.mode==='menu')$('ot').textContent=c?c.title():US.name+(away_()?' at ':' vs ')+o;$('best').textContent=c?c.sub():S.scout(o,S.TEAM[o]?null:{rush:3,cov:3,run:3,tack:3,off:3});if(S.mode==='menu')$('play').textContent=c?.resume?'Resume':'Kick off';goals_()}
 /* put everything away and stand on an empty field */
 function idle(m,G){V.film=false;V.rp=null;V.kk=null;V.chase=0;V.tvw=null;net.o.visible=false;contacts.visible=true;zones.clear();L.hit.value=0;clearHit();X.paStop();X.coachStop();PH.clear();BL.on=false;for(const p of all)p.fall=0;if(!G){X.stopMusic(.3);A.level(0,.5);big('')}V.mu=1;S.start(quick);V.mu=0;S.setMode(m);place();if(G)S.setG(G);board();$('hud').hidden=true;ui()}
 function over(){grabPlay();S.setMode('over');cut();reelReady();const G=S.G,win=G.us>G.them,c=car();$('ot').textContent=(win?'You win, ':'You lose, ')+Math.max(G.us,G.them)+' to '+Math.min(G.us,G.them);$('stats').hidden=false;$('stats').innerHTML=[[G.cmp+'/'+G.att,'Passing'],[G.yds,'Yards'],[G.td+' / '+G.int,'TD / INT'],[S.rating(G).toFixed(0),'Rating']].map(a=>`<div><b>${a[0]}</b>${a[1]}</div>`).join('');
-  if(c){c.over(S);goals_(true);$('cg').hidden=true;$('best').textContent=window.__hub?.c?.news||'';$('play').textContent='Continue'}else{quick=newQuick();nextUp();$('best').textContent='Next: '+(away_()?'at ':'')+S.OPP[(quick-1)%S.OPP.length]+'. '+$('best').textContent;$('play').textContent='Play again'}
+  if(c){c.over(S);goals_(true);$('cg').hidden=true;$('best').textContent=window.__hub?.c?.news||'';$('play').textContent='Continue'}else{quick=newQuick();nextUp();$('best').textContent='Next: '+(away_()?'at ':'')+S.foe(quick)+'. '+$('best').textContent;$('play').textContent='Play again'}
   $('copy').hidden=false;$('copy').textContent='Copy score';const aw=X.isAway();idle('over',G);X.pa([win?(aw?'lose':'win'):(aw?'':'lose')],1.6);if(win&&!aw){A.storm(.9);X.music('hymn',{delay:1.2})}else if(!win&&aw){A.storm(1);X.music('hymn',{delay:1.2,g:1.1})}else A.roar(win?1.2:.2,.3)}
 /* one drawing for every play, on the cards and at the line. Chalk on green, the ball in yellow */
 function drawPlay(k,flip){const run=k.run,[x0,y0,w,h]=run?[-11.6,-8.6,23.2,10.8]:[-21,-15.6,42,19.5+2.2],u=w/100,f=n=>(+n).toFixed(2),X=x=>flip?-x:x;let o=`<path d="M${x0} 0H${x0+w}" stroke="#fff" stroke-opacity=".35" stroke-width="${f(u*.5)}"/>`;

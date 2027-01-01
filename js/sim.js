@@ -149,7 +149,9 @@ for(const k of['c1','m2','rb','s1','c0','fz','cr','d8']){press(k);soft(k)}rot('d
 mk('c1','M','Mike blitz','No help in the middle. Win across the field.',a=>{a.M='b'});mk('m2','W','Will blitz','Tight man and five rushing. The back is free.',a=>{a.W='b'});mk('rb','W','Will blitz','Man with a robber, and five coming. Throw outside, fast.',a=>{a.W='b'})}
 const POOL=l=>['c2','c3','c1','c4','c3','t2','c6','sk','cl',...(l>1?['m2','c1','c0','rb','pm','s1','d8']:[]),...(l>2?['cr','rb','c6']:[]),...(l>3?['c4','fz']:[]),...(l>5?['fz','c0','m2']:[])];
 
-export const fresh=wk=>{const g=fresh_(wk);if(CR){const s=CR.start;Object.assign(g,{wk:CR.wk,opp:CR.opp,tm:CR.tm,hard:CR.lv,ql:CR.ql,t:CR.ql});if(s)Object.assign(g,{q:s.q,us:s.us,them:s.them,yl:s.yl,drv:{n:0,y0:s.yl}})}return g};
+/* a quick game on the road is against the team that lives there */
+let host_=null;export const setHost=n=>{host_=n};export const foe=wk=>host_||OPP[(wk-1)%OPP.length];
+export const fresh=wk=>{const g=fresh_(wk);if(host_&&!CR){g.opp=host_;g.tm=byTeam?TEAM[host_]||EVEN:null}if(CR){const s=CR.start;Object.assign(g,{wk:CR.wk,opp:CR.opp,tm:CR.tm,hard:CR.lv,ql:CR.ql,t:CR.ql});if(s)Object.assign(g,{q:s.q,us:s.us,them:s.them,yl:s.yl,drv:{n:0,y0:s.yl}})}return g};
 const fresh_=(wk=1)=>({wk,opp:OPP[(wk-1)%OPP.length],level:Math.min(14,(wk-1)*2+1),us:0,them:0,q:1,t:QL,ql:QL,to:3,tm:byTeam?TEAM[OPP[(wk-1)%OPP.length]]:null,poss:'us',run:false,yl:30,down:1,togo:10,att:0,cmp:0,yds:0,td:0,int:0,sk:0,rush:0,aud:1,lastPlay:-1,drv:{n:0,y0:30},kickBonus:0});
 export const rating=g=>{if(!g.att)return 0;const c=v=>clamp(v,0,2.375);return(c((g.cmp/g.att-.3)*5)+c((g.yds/g.att-3)*.25)+c(g.td/g.att*20)+c(2.375-g.int/g.att*25))/6*100};
 /* ---- the clock, by the book. Forty seconds from the whistle to the next snap, twenty five after a stoppage. If the last play ended in bounds the game clock runs through it, otherwise it waits for the snap.

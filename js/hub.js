@@ -51,7 +51,7 @@ function mount(short){const lv=c.live,sp=lv?lv.sp:C.spec(c,short),s=lv?lv.s:C.st
 function play(short){mount(short);const v=venueOf(),g=window.__game;if(g){if(g.venue===v&&(g.host||null)===(window.__host||null)&&(g.road||null)===(window.__road||null)){shut();g.show();return}ss.set('rtd-go',JSON.stringify([slot,short?1:0]));reload(window.__road?'On the road':'Changing stadiums')}else{shut();window.__go(v)}}
 function reload(t){el.hidden=true;$('load').hidden=false;$('lt').textContent=t;$('over').hidden=true;window.__game?.hold(true);setTimeout(()=>{location.reload();setTimeout(()=>{$('lt').textContent='Close the game and open it again. Your career is saved.'},6000)},80)}
 /* another stadium when one is already loaded: back to it if it is the same, otherwise the page starts over with the new one */
-window.__change=v=>{const g=window.__game;$('pick').hidden=true;if(g&&g.venue===v&&!g.host&&!g.road){shut();g.show();return}ls.set('rtd-venue',v);ss.set('rtd-go','v:'+v);reload('Changing stadiums')};
+window.__change=v=>{const g=window.__game;$('pick').hidden=true;const sd=ls.get('rtd-side');if(g&&g.venue===v&&!g.host&&(g.road?g.qr&&sd!=='home':sd!=='away')){shut();g.show();return}ls.set('rtd-venue',v);ss.set('rtd-go','v:'+v);reload('Changing stadiums')};
 const shut=()=>{el.hidden=true;window.__game?.hold(false)};
 async function copy(t,done){try{await navigator.clipboard.writeText(t);msg=done}catch(e){msg='Copying is blocked here. Select the text and copy it yourself.'}draw(false)}
 const readForm=()=>{const n=$('nm');if(n&&form)form.name=n.value.replace(/[<>&"]/g,'').slice(0,14)};
