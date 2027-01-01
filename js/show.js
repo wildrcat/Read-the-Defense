@@ -49,13 +49,13 @@ export function lines(n){if(!n)return[];if(n==='rb1'||n==='rb2')n='rb';if(n==='s
   if(!NAMED||VN.host&&n==='hi1'){const t=/^td(\d+)$/.exec(n);if(t)return['n_td','n_'+t[1]].filter(k=>J[k]);n=n in PLAIN?PLAIN[n]:n}
   if(TWO.test(n)&&J[n+'b']&&Math.random()<.45)n+='b';return J[n]?[n]:[]}
 export async function pa(list,delay=0){if(!on)return;list=list.flatMap(lines);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);level(hy?.66:.379,.15);
-  for(const n of list){const h=await clip(n,{to:S.pa,g:1.35});if(!h)continue;if(id!==paId){kill(h);return}paNow=h;await wait(h.end-S.C.currentTime+.10);if(id!==paId)return}
+  for(const n of list){const h=await clip(n,{to:S.pa,g:1.35});if(!h)continue;if(id!==paId){kill(h);return}paNow=h;A.tape.add('pa',[n,1.35]);await wait(h.end-S.C.currentTime+.10);if(id!==paId)return}
   paBusy=false;A.duck(1);level(1,.5)}
 const wait=s=>new Promise(r=>setTimeout(r,Math.max(0,s*1000)));
 /* band */
 /* one piece, or a list of them: the next one starts when the last one is done, until somebody stops the band */
 let mus=null,muId=0;export async function music(n,{g=1,delay=0}={}){const Q=[n].flat().filter(k=>J[k]);if(!on||!Q.length)return;stopMusic(.4);const id=muId;await wait(delay);const S=buses();if(!S)return;
-  for(const k of Q){if(id!==muId||!on)return;const h=await clip(k,{to:S.mu,g});if(!h)continue;if(id!==muId){kill(h);return}mus=h;await wait(h.end-S.C.currentTime-.25)}}
+  for(const k of Q){if(id!==muId||!on)return;const h=await clip(k,{to:S.mu,g});if(!h)continue;if(id!==muId){kill(h);return}mus=h;A.tape.add('mu',[k,g]);await wait(h.end-S.C.currentTime-.25)}}
 /* what a home band plays at a team trying to hear its own quarterback. Every building has its third down piece, the others come round without repeating until all have been heard */
 const SIG={summit:'mars',prairie:'dies',highland:'toc',bayou:'verdi',brazos:'rise',flatiron:'king',frontier:'valk'}[VN.id]||'dies',TUNES=['dies','mars','king','toc','fate','valk','rise','verdi','creep','stomp','push','jam1','jam2'].filter(k=>k!==SIG),DR=['cad1','cad2','cad3','cad4','cad5'];
 const deck=A_=>{let D=[],l='';return()=>{if(!D.length){D=[...A_].sort(()=>Math.random()-.5);if(D[D.length-1]===l)D.reverse()}return l=D.pop()}},tune_=deck(TUNES),drum_=deck(DR);
@@ -65,7 +65,7 @@ export const bandPack=()=>need('show_d.json');
 const own_=deck(['fan1','fan2']);export const cheerUp=(o={})=>music([own_(),drum_()],{g:1,...o});export const march=(o={})=>music(drum_(),{g:.9,...o});
 /* before the game and on the menus: the same band, warming up far away */
 export const lobby=()=>music([...TUNES,SIG,...DR].filter(k=>k!=='verdi').sort(()=>Math.random()-.5),{g:.30});
-export function stopMusic(t=.5){muId++;hype.stop(t);kill(mus,t);mus=null}
+export function stopMusic(t=.5){if(mus||hy)A.tape.add('mu0',[t]);muId++;hype.stop(t);kill(mus,t);mus=null}
 export const playing=()=>!!mus&&A.bus().C&&mus.end>A.bus().C.currentTime;
 /* coach */
 let coId=0,coNow=null;export function coachStop(){coId++;kill(coNow,.05);coNow=null}
@@ -118,7 +118,7 @@ export const song={get on(){return use_&&L.length>0},get has(){return L.length>0
   async remove(){const o=L[ed];if(!o)return;stopMusic(.05);L.splice(ed,1);ed=Math.min(ed,Math.max(0,L.length-1));nx=L.length?nx%L.length:0;if(!L.length)use_=false;try{await drop_('s'+o.id);await drop_('f'+o.id);await list_()}catch(e){}},
   async use(v){use_=!!v;try{await list_()}catch(e){}},
   test(){if(!L.length)return hype.drop();A.audioOn();stopMusic(.05);nx=ed;hype.drop()}};
-async function ready_(o){const C=A.bus().C;if(!C||!o)return null;if(!o.buf){const p=o.cut||await fetch_('s'+o.id).catch(()=>null);if(!p)return null;const b=C.createBuffer(p.ch.length,p.ch[0].length,p.sr);p.ch.forEach((x,i)=>{const y=b.getChannelData(i);for(let k=0;k<x.length;k++)y[k]=x[k]/32767});o.buf=b;o.k={d:p.lead,g:p.g};o.cut=null;for(const q of L)if(q!==o&&q!==L[(L.indexOf(o)+1)%L.length])q.buf=null}return{b:o.buf,...o.k}}
+async function ready_(o){const C=A.bus().C;if(!C||!o)return null;if(!o.buf){const p=o.cut||await fetch_('s'+o.id).catch(()=>null);if(!p)return null;const b=C.createBuffer(p.ch.length,p.ch[0].length,p.sr);p.ch.forEach((x,i)=>{const y=b.getChannelData(i);for(let k=0;k<x.length;k++)y[k]=x[k]/32767});o.buf=b;o.k={d:p.lead,g:p.g};o.cut=null;for(const q of L)if(q!==o&&q!==L[(L.indexOf(o)+1)%L.length])q.buf=null}return{b:o.buf,id:o.id,...o.k}}
 /* the stadium plays the next song from its loud part. False if there are none, so the band can take the moment */
 export function track(delay=0,w,o){if(!on||!song.on||w&&!forRole(w))return false;stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop(w,o)});return true}
 /* when a song plays. Known songs are put in their place, and at their loudest moment, by name; everything can be changed in Settings */
@@ -128,6 +128,13 @@ const turn={},forRole=w=>{if(!w)return L[nx%L.length];let A=L.filter(o=>o.when==
 export const songFor=w=>song.on&&!!forRole(w);
 let hy=null,hid=0;const MP3=.0;
 async function hypeTrack(open,w){const C=A.bus().C;if(!C)return null;if(song.on){const o=forRole(w),k=await ready_(o);if(k){if(open){if(w)turn[w]=(turn[w]||0)+1;else if(L.length>1)nx=(nx+1)%L.length}return k}}if(w&&w!=='big')return null;const b=await buf('third');return b&&{b,d:0,g:.8}}
+/* a saved play brings its music back: the same piece, from the same second, and the announcer over it. It runs at normal speed even when the picture is slowed down */
+let bgH=null,bgN=0;const bgEnd=(h,t)=>{if(!h)return;const n=A.bus().C.currentTime,g=h.G.gain,v=g.value;try{g.cancelScheduledValues(n);g.setValueAtTime(v,n);g.linearRampToValueAtTime(.0001,n+t);h.s.stop(n+t+.05)}catch(e){}};
+A.tape.bg={get on(){return!!bgH},
+  async start(kind,q,off=0){if(!on)return;const id=++bgN;bgEnd(bgH,.2);bgH=null;const S=buses();if(!S)return;let b,g,to,fade=.15;if(kind==='mu'){if(!J[q[0]])await bandPack();b=await buf(q[0]);g=q[1];to=S.mu}else{const o=q[0]?L.find(x=>x.id===q[0]):null;if(q[0]&&!o)return;b=q[0]?(await ready_(o))?.b:await buf('third');if(off<.3)fade=1.5;off+=q[1];g=q[2];to=S.sp}
+    if(!b||id!==bgN||off>b.duration-.2)return;const C=S.C,t=C.currentTime+.01,s=node(C,'BufferSource',{buffer:b}),G=node(C,'Gain',{gain:0});s.connect(G).connect(to);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(g,t+fade);s.start(t,off);bgH={s,G}},
+  cut(t=.3){bgN++;bgEnd(bgH,Math.max(.12,Math.min(1.5,t)));bgH=null},
+  async pa(q){const S=buses();if(on&&S)clip(q[0],{to:S.pa,g:q[1]})}};
 export const SONGS=[['band','Drumline']];
 export const hype={kind:'band',
   get on(){return!!hy},
@@ -135,6 +142,6 @@ export const hype={kind:'band',
   async start(from,open,w,{pre=1.7,dull=false}={}){const id=++hid,k=await hypeTrack(open,w),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.25,true);const C=S.C,t=C.currentTime+.01,at=open?Math.max(0,k.d-pre):0,up=open?k.d-at:0,v=open?k.g*1.5:k.g*.75,s=node(C,'BufferSource',{buffer:k.b}),F=node(C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(C,'Gain',{gain:0});
     s.connect(F).connect(G).connect(S.sp);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(v,t+Math.max(.06,open?Math.min(up,1.6):1.2));if(dull&&up>1){F.frequency.setValueAtTime(900,t);F.frequency.exponentialRampToValueAtTime(18000,t+up)}
     if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}else{const e=t+k.b.duration-at;if(e-t>up+6){G.gain.setValueAtTime(v,e-3.2);G.gain.linearRampToValueAtTime(.0001,e-.02)}}
-    s.start(t,at);hy={s,G,F,open};s.onended=()=>{if(hy?.s===s)hy=null}},
+    s.start(t,at);if(open)A.tape.add('so',[k.id||'',at,v]);hy={s,G,F,open};s.onended=()=>{if(hy?.s===s)hy=null}},
   build(w){return hype.start(0,false,w)},drop(w,o){return hype.start(0,true,w,o)},
   stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(!h)return;const C=A.bus().C,n=C.currentTime,T=own_?t:Math.max(t,1.5),g=h.G.gain,v=g.value;try{g.cancelScheduledValues(n);g.setValueAtTime(v,n);g.linearRampToValueAtTime(.0001,n+T);h.s.stop(n+T+.05)}catch(e){}}};
