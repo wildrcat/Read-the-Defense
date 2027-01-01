@@ -23,7 +23,9 @@ function buses(){const{C,out,master}=A.bus();if(!C)return null;if(B)return B;
   for(const[z,g]of[[-108,.62],[20,.34]]){const G=node(C,'Gain',{gain:g});lp.connect(G);G.connect(pan3(C,[0,26,z],master,true))}
   // the band is heard from its own section of the stand, with a little of it coming back off the bowl. Your own songs come over the stadium speakers
   const mu=C.createGain(),md=node(C,'Gain',{gain:1.9}),mp=pan3(C,[0,10,-60],master,true);mp.refDistance=70;mp.rolloffFactor=.55;mu.connect(md);md.connect(mp);md.connect(node(C,'Gain',{gain:.10},master));md.connect(node(C,'Gain',{gain:.16},verb));
-  const sp=C.createGain(),sm=node(C,'Gain',{gain:1.45});sp.connect(sm);sm.connect(pan3(C,[44,14,-96],master,true));sp.connect(node(C,'Gain',{gain:.5},master));
+  const sp=C.createGain(),sm=node(C,'Gain',{gain:1.2});sp.connect(sm);sm.connect(pan3(C,[44,14,-96],master,true));sp.connect(node(C,'Gain',{gain:.30},master));sp.connect(node(C,'Gain',{gain:.62},verb));
+  // the far stand answers, then the near one, duller each time around
+  {const d1=node(C,'Delay',{delayTime:.23}),d2=node(C,'Delay',{delayTime:.37}),f=node(C,'BiquadFilter',{type:'lowpass',frequency:2300}),h=node(C,'BiquadFilter',{type:'highpass',frequency:170}),fb=node(C,'Gain',{gain:.40});sp.connect(h).connect(f).connect(d1);d1.connect(d2);d2.connect(fb).connect(f);d1.connect(node(C,'Gain',{gain:.42},pan3(C,[-70,16,40],master,true)));d2.connect(node(C,'Gain',{gain:.34},pan3(C,[70,16,-60],master,true)))}
   // the helmet radio: narrow, crunchy, right inside your ear
   const co=C.createGain(),h2=node(C,'BiquadFilter',{type:'highpass',frequency:520,Q:.9}),l2=node(C,'BiquadFilter',{type:'lowpass',frequency:2900,Q:.9}),ws=C.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;cv[i]=Math.tanh(x*4.2)*.8}ws.curve=cv;const cg=node(C,'Gain',{gain:.62},master);co.connect(h2).connect(ws).connect(l2).connect(cg);
   return B={C,out,master,pa,mu,md,mp,sp,sm,co,verb}}
@@ -36,7 +38,7 @@ const kill=(h,t=.12)=>{if(!h)return;const C=A.bus().C;try{h.G.gain.setTargetAtTi
 /* announcer: a queue of lines. A newer event replaces whatever has not been said yet */
 let paId=0,paNow=null;export let paBusy=false;
 // band and songs step back while the announcer talks
-const level=(k,t)=>{if(B)for(const[g,v]of[[B.md,1.9],[B.sm,1.45]])g.gain.setTargetAtTime(v*k,B.C.currentTime,t)};
+const level=(k,t)=>{if(B)for(const[g,v]of[[B.md,1.9],[B.sm,1.2]])g.gain.setTargetAtTime(v*k,B.C.currentTime,t)};
 export function paStop(){paId++;kill(paNow,.25);paNow=null;paBusy=false;A.duck(1);if(B)level(1,.3)}
 /* the call the game asks for, and the recordings that say it here. Home or road, whose building it is, and whether this voice knows the names */
 const TWO=/^(pc\d+|in\d+|inc|nog|rb)$/,PLAIN={fd1:'n_fd',fd2:'n_fd',fd3:'fda',tdq:'n_td',tda:'n_td',hi1:'n_hi',hi2:'n_hi2',win:'n_win',stop:'n_stop',punt:'',h_ball:'n_stop',h_fg:'fgy'};
@@ -46,7 +48,7 @@ export function lines(n){if(!n)return[];if(n==='rb1'||n==='rb2')n='rb';if(n==='s
   else if(US.road)n=/^td(\d+|[aqr])$/.test(n)?'vt':{fd1:'fda',fd2:'fda',fd3:'fda',punt:'vp',win:'lose',stop:'vb',hi2:'hi3'}[n]??n;
   if(!NAMED||VN.host&&n==='hi1'){const t=/^td(\d+)$/.exec(n);if(t)return['n_td','n_'+t[1]].filter(k=>J[k]);n=n in PLAIN?PLAIN[n]:n}
   if(TWO.test(n)&&J[n+'b']&&Math.random()<.45)n+='b';return J[n]?[n]:[]}
-export async function pa(list,delay=0){if(!on)return;list=list.flatMap(lines);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);level(0.379,.15);
+export async function pa(list,delay=0){if(!on)return;list=list.flatMap(lines);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);level(hy?.66:.379,.15);
   for(const n of list){const h=await clip(n,{to:S.pa,g:1.35});if(!h)continue;if(id!==paId){kill(h);return}paNow=h;await wait(h.end-S.C.currentTime+.10);if(id!==paId)return}
   paBusy=false;A.duck(1);level(1,.5)}
 const wait=s=>new Promise(r=>setTimeout(r,Math.max(0,s*1000)));
@@ -89,7 +91,7 @@ export const gain=y=>y>0?(y>40?'big':'g'+y):y<0?'l'+Math.min(15,-y):'nog';
    Until he adds a song, the home side's drumline does it. A player can also use a song file of his own: only the few seconds around the loud part are kept, on his own phone, and nothing is ever sent anywhere */
 const DB=()=>new Promise((y,n)=>{const q=indexedDB.open('rtd-song',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
 const store=async(m,f)=>{const d=await DB();try{return await new Promise((y,n)=>{const t=d.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>y(q.result);t.onerror=t.onabort=()=>n(t.error)})}finally{d.close()}};
-const LEAD=7,TAIL=16,MOST=12;let L=[],use_=false,ed=0,nx=0; // his songs, whether they are on, the one shown in Settings, the one the stadium plays next
+const LEAD=7,TAIL=24,MOST=12;let L=[],use_=false,ed=0,nx=0; // his songs, whether they are on, the one shown in Settings, the one the stadium plays next
 /* where a song hits hardest: the loudest, punchiest stretch that comes straight after a quieter one, landed on the hit itself */
 function findDrop(q){const sr=q.sampleRate,h=sr/50|0,x=q.getChannelData(0),y=q.numberOfChannels>1?q.getChannelData(1):x,n=x.length/h|0,E=new Float32Array(n),H=new Float32Array(n);let p=0;for(let i=0;i<n;i++){let e=0,d=0;for(let k=i*h;k<(i+1)*h;k+=2){const v=(x[k]+y[k])*.5,w=v-p;p=v;e+=v*v;d+=w*w}E[i]=e;H[i]=d}
   const pc=a=>[...a].sort((u,v)=>u-v)[n*.95|0]||1,pe=pc(E),ph=pc(H),C_=new Float32Array(n+1);for(let i=0;i<n;i++){E[i]=E[i]/pe+H[i]/ph;C_[i+1]=C_[i]+E[i]}
@@ -114,7 +116,7 @@ export const song={get on(){return use_&&L.length>0},get has(){return L.length>0
   test(){if(!L.length)return hype.drop();A.audioOn();stopMusic(.05);nx=ed;hype.drop()}};
 async function ready_(o){const C=A.bus().C;if(!C||!o)return null;if(!o.buf){const p=o.cut||await fetch_('s'+o.id).catch(()=>null);if(!p)return null;const b=C.createBuffer(p.ch.length,p.ch[0].length,p.sr);p.ch.forEach((x,i)=>{const y=b.getChannelData(i);for(let k=0;k<x.length;k++)y[k]=x[k]/32767});o.buf=b;o.k={d:p.lead,g:p.g};o.cut=null;for(const q of L)if(q!==o&&q!==L[(L.indexOf(o)+1)%L.length])q.buf=null}return{b:o.buf,...o.k}}
 /* the stadium plays the next song from its loud part. False if there are none, so the band can take the moment */
-export function track(delay=0,w){if(!on||!song.on||w&&!forRole(w))return false;stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop(w)});return true}
+export function track(delay=0,w,o){if(!on||!song.on||w&&!forRole(w))return false;stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop(w,o)});return true}
 /* when a song plays. Known songs are put in their place, and at their loudest moment, by name; everything can be changed in Settings */
 export const WHEN=[['any','Any time'],['run','The run out'],['third','Third down'],['q4','Fourth quarter'],['big','Big plays']];
 const KNOWN=[[/\bpower\b/,'run',102.4,25.2],[/\bbamba\b/,'third',185.9,33.5],[/\bfe ?i?n\b/,'big',209.6,29.85],[/\bdreams and nightmares\b/,'q4',234.5,163.2]],known=n=>KNOWN.find(k=>k[0].test(String(n).toLowerCase().replace(/!/g,'').replace(/[^a-z0-9]+/g,' ')));
@@ -125,6 +127,10 @@ async function hypeTrack(open,w){const C=A.bus().C;if(!C)return null;if(song.on)
 export const SONGS=[['band','Drumline']];
 export const hype={kind:'band',
   get on(){return!!hy},
-  async start(from,open,w){const id=++hid,k=await hypeTrack(open,w),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.sp);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
-  build(w){return hype.start(0,false,w)},drop(w){return hype.start(0,true,w)},
-  stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(h)kill(h,t)}};
+  /* it fades in over the last moment before the loud part, so the hit itself lands at full volume, and fades away by itself at the end. pre: how long before the hit it starts. dull: starts muffled and opens up as the hit comes */
+  async start(from,open,w,{pre=1.7,dull=false}={}){const id=++hid,k=await hypeTrack(open,w),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.25,true);const C=S.C,t=C.currentTime+.01,at=open?Math.max(0,k.d-pre):0,up=open?k.d-at:0,v=open?k.g*1.5:k.g*.75,s=node(C,'BufferSource',{buffer:k.b}),F=node(C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(C,'Gain',{gain:0});
+    s.connect(F).connect(G).connect(S.sp);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(v,t+Math.max(.06,open?Math.min(up,1.6):1.2));if(dull&&up>1){F.frequency.setValueAtTime(900,t);F.frequency.exponentialRampToValueAtTime(18000,t+up)}
+    if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}else{const e=t+k.b.duration-at;if(e-t>up+6){G.gain.setValueAtTime(v,e-3.2);G.gain.linearRampToValueAtTime(.0001,e-.02)}}
+    s.start(t,at);hy={s,G,F,open};s.onended=()=>{if(hy?.s===s)hy=null}},
+  build(w){return hype.start(0,false,w)},drop(w,o){return hype.start(0,true,w,o)},
+  stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(!h)return;const C=A.bus().C,n=C.currentTime,T=own_?t:Math.max(t,1.5),g=h.G.gain,v=g.value;try{g.cancelScheduledValues(n);g.setValueAtTime(v,n);g.linearRampToValueAtTime(.0001,n+T);h.s.stop(n+T+.05)}catch(e){}}};
