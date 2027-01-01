@@ -23,7 +23,7 @@ function buses(){const{C,out,master}=A.bus();if(!C)return null;if(B)return B;
   for(const[z,g]of[[-108,.62],[20,.34]]){const G=node(C,'Gain',{gain:g});lp.connect(G);G.connect(pan3(C,[0,26,z],master,true))}
   // the band is heard from its own section of the stand, with a little of it coming back off the bowl. Your own songs come over the stadium speakers
   const mu=C.createGain(),md=node(C,'Gain',{gain:1.9}),mp=pan3(C,[0,10,-60],master,true);mp.refDistance=70;mp.rolloffFactor=.55;mu.connect(md);md.connect(mp);md.connect(node(C,'Gain',{gain:.10},master));md.connect(node(C,'Gain',{gain:.16},verb));
-  const sp=C.createGain(),sm=node(C,'Gain',{gain:1.2});sp.connect(sm);sm.connect(pan3(C,[44,14,-96],master,true));sp.connect(node(C,'Gain',{gain:.30},master));sp.connect(node(C,'Gain',{gain:.62},verb));
+  const sp=C.createGain(),sm=node(C,'Gain',{gain:1.0});sp.connect(sm);sm.connect(pan3(C,[44,14,-96],master,true));sp.connect(node(C,'Gain',{gain:.30},master));sp.connect(node(C,'Gain',{gain:.62},verb));
   // the far stand answers, then the near one, duller each time around
   {const d1=node(C,'Delay',{delayTime:.23}),d2=node(C,'Delay',{delayTime:.37}),f=node(C,'BiquadFilter',{type:'lowpass',frequency:2300}),h=node(C,'BiquadFilter',{type:'highpass',frequency:170}),fb=node(C,'Gain',{gain:.40});sp.connect(h).connect(f).connect(d1);d1.connect(d2);d2.connect(fb).connect(f);d1.connect(node(C,'Gain',{gain:.42},pan3(C,[-70,16,40],master,true)));d2.connect(node(C,'Gain',{gain:.34},pan3(C,[70,16,-60],master,true)))}
   // the helmet radio: narrow, crunchy, right inside your ear
@@ -38,7 +38,7 @@ const kill=(h,t=.12)=>{if(!h)return;const C=A.bus().C;try{h.G.gain.setTargetAtTi
 /* announcer: a queue of lines. A newer event replaces whatever has not been said yet */
 let paId=0,paNow=null;export let paBusy=false;
 // band and songs step back while the announcer talks
-const level=(k,t)=>{if(B)for(const[g,v]of[[B.md,1.9],[B.sm,1.2]])g.gain.setTargetAtTime(v*k,B.C.currentTime,t)};
+const level=(k,t)=>{if(B)for(const[g,v]of[[B.md,1.9],[B.sm,1.0]])g.gain.setTargetAtTime(v*k,B.C.currentTime,t)};
 export function paStop(){paId++;kill(paNow,.25);paNow=null;paBusy=false;A.duck(1);if(B)level(1,.3)}
 /* the call the game asks for, and the recordings that say it here. Home or road, whose building it is, and whether this voice knows the names */
 const TWO=/^(pc\d+|in\d+|inc|nog|rb)$/,PLAIN={fd1:'n_fd',fd2:'n_fd',fd3:'fda',tdq:'n_td',tda:'n_td',hi1:'n_hi',hi2:'n_hi2',win:'n_win',stop:'n_stop',punt:'',h_ball:'n_stop',h_fg:'fgy'};
@@ -48,7 +48,7 @@ export function lines(n){if(!n)return[];if(n==='rb1'||n==='rb2')n='rb';if(n==='s
   else if(US.road)n=/^td(\d+|[aqr])$/.test(n)?'vt':{fd1:'fda',fd2:'fda',fd3:'fda',punt:'vp',win:'lose',stop:'vb',hi2:'hi3'}[n]??n;
   if(!NAMED||VN.host&&n==='hi1'){const t=/^td(\d+)$/.exec(n);if(t)return['n_td','n_'+t[1]].filter(k=>J[k]);n=n in PLAIN?PLAIN[n]:n}
   if(TWO.test(n)&&J[n+'b']&&Math.random()<.45)n+='b';return J[n]?[n]:[]}
-export async function pa(list,delay=0){if(!on)return;list=list.flatMap(lines);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);level(hy?.66:.379,.15);
+export async function pa(list,delay=0,keep=0){if(!on)return;list=list.flatMap(lines);if(!list.length)return;paStop();const id=paId;await wait(delay);if(id!==paId||!on)return;const S=buses();if(!S)return;paBusy=true;A.duck(.55);level(keep||(hy?.66:.379),.15);
   for(const n of list){const h=await clip(n,{to:S.pa,g:1.35});if(!h)continue;if(id!==paId){kill(h);return}paNow=h;A.tape.add('pa',[n,1.35]);await wait(h.end-S.C.currentTime+.10);if(id!==paId)return}
   paBusy=false;A.duck(1);level(1,.5)}
 const wait=s=>new Promise(r=>setTimeout(r,Math.max(0,s*1000)));
