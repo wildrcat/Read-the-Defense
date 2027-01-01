@@ -1,6 +1,6 @@
 // The 22 athletes: skinned meshes, uniform materials and the animation layer that turns simulation movement into body motion.
 import * as T from 'three/webgpu';
-import {Fn,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeometry,normalMap,normalGeometry,uniform,step as tstep,floor,abs,color,attribute,positionWorld,normalView,max,clamp as tclamp,select,If} from 'three/tsl';
+import {Fn,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeometry,normalMap,normalGeometry,uniform,step as tstep,floor,abs,color,attribute,positionWorld,normalView,max,clamp as tclamp,select,If,cameraPosition,length} from 'three/tsl';
 import {R,Body,POSE,newPose,copyPose,sample,blend,fingers,qmul,qax,qinv,qrot,spring} from './rig.js';
 import {clamp,mix,dist} from './sim.js';
 import {readPts,NP} from './phys.js';
@@ -15,6 +15,11 @@ function sheet(){const c=document.createElement('canvas');c.width=1280;c.height=
   g.fillStyle='#f00';g.textAlign='center';g.textBaseline='middle';NAMES.forEach((n,i)=>{let f=54;do{g.font=`700 ${f}px "Saira Condensed","Arial Narrow",Arial,sans-serif`;f-=2}while(g.measureText(n).width>224);g.fillText(n,(i%5)*256+128,192+Math.floor(i/5)*64+34)});
   const x=new T.CanvasTexture(c);x.anisotropy=8;x.generateMipmaps=true;return x}
 export const uWet=uniform(1);
+/* close-up detail: yarn, sweat, pores, scuffed lacquer. uRich turns it on and off while the game runs, uSweat grows through the game. It is only compiled in when q.rich asks for it,
+   and the parts that read a texture are only in the material for men within a few metres */
+export const uRich=uniform(0),uSweat=uniform(0);
+/* fuzz: loose fibres catch the light where cloth turns away from you */
+export const fuzz=(c,w)=>{const e=float(1).sub(tclamp(normalView.z,0,1)),k=e.mul(e).mul(e).mul(w).mul(uRich);return c.mul(k.mul(.55).add(1)).add(vec3(.045).mul(k))};
 export function makeAssets(tx,q){
   const geo=R.lods.map(l=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(l.P,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(l.N),4,true));g.setAttribute('uv',new T.BufferAttribute(l.U,2));g.setAttribute('huv',new T.BufferAttribute(l.U2,2));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Uint16Array(l.J),4));g.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(l.W),4,true));g.setIndex(new T.BufferAttribute(new Uint16Array(l.I),1));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2.5);return g});
   const without=(l,skip)=>{const g=geo[l].clone(),I=[];for(const[n,s,c]of R.lods[l].parts)if(!skip.includes(n))for(let i=s;i<s+c;i++)I.push(R.lods[l].I[i]);g.setIndex(new T.BufferAttribute(new Uint16Array(I),1));g.boundingSphere=geo[0].boundingSphere;return g};
@@ -44,8 +49,11 @@ export function makeAssets(tx,q){
     // skin glows a little where it turns away from you; cloth soaks and darkens on the shoulders first
     const nv=tclamp(normalView.z,0,1),grz=float(1).sub(nv),sk=isSkin.mul(float(1).sub(over)),soak=smoothstep(1.05,1.5,P.y).mul(.16).add(.17).mul(uWet);
     c=c.mul(tmix(vec3(1),vec3(1.32,.93,.80),sk.mul(grz).mul(.65)));
+    if(q.rich)c=fuzz(c,clothy.select(float(1),float(0)).mul(float(1).sub(uWet.mul(.7))));
     m.colorNode=c.mul(float(1).sub(clothy.select(soak,uWet.mul(.03))));
     m.roughnessNode=tclamp(orm.g.sub(uWet.mul(clothy.select(float(.22),float(.03)))).sub(sk.mul(uWet).mul(.10)).sub(over.mul(.05)).sub(nm.y.mul(.10)),.06,1);
+    // a film of sweat on bare skin, more of it every quarter
+    const sheen_=sk.mul(uSweat).mul(uRich).mul(float(1).sub(uWet));if(q.rich)m.roughnessNode=m.roughnessNode.sub(sheen_.mul(.13)).max(.06);
     const hard=orm.g.lessThan(.27);
     m.metalnessNode=select(hard.and(orm.g.greaterThan(.14)),.28,0); // flake under the helmet lacquer
     m.aoNode=orm.r;if(cr){m.envMapIntensity=1.1;return m}
@@ -53,10 +61,20 @@ export function makeAssets(tx,q){
     if(far){m.normalNode=normalMap(vec3(texture(tx.nor).xy.mul(2).sub(1).mul(1.55),texture(tx.nor).z.mul(2).sub(1)).mul(.5).add(.5));if(q.clear){const rn_=m.roughnessNode;m.roughnessNode=select(hard,rn_.mul(.55),rn_)}m.envMapIntensity=1.1;return m}
     // open mesh knit over the baked folds
     const n0=texture(tx.nor).xyz.mul(2).sub(1),side=abs(N.x).greaterThan(.72),kn=texture(tx.knit,select(side,P.zy,P.xy).mul(q.clear?20:14)).xyz.mul(2).sub(1),ks=select(clothy,select(nm.y.greaterThan(.4),float(.05),float(.42)),float(0));
-    m.normalNode=normalMap(vec3(n0.xy.mul(1.55).add(kn.xy.mul(ks)),n0.z).mul(.5).add(.5));
+    let fine=vec2(0,0),grain=float(0),clo=float(0);if(q.rich){const sp=select(side,P.zy,P.xy),g1=texture(tx.noise,sp.mul(6.5).add(vec2(0,P.z.mul(1.7)))).toVar();clo=smoothstep(Math.min(9,q.lodD||9),Math.min(9,q.lodD||9)*.5,length(cameraPosition.sub(positionWorld))).mul(uRich).toVar();grain=g1.r.add(g1.g).mul(.5).sub(.5).toVar();
+      // pores on skin, orange peel on lacquer, rain standing on both
+      fine=vec2(g1.r.sub(g1.g),g1.g.sub(g1.b)).mul(select(isSkin.greaterThan(.4),float(.30),select(hard,uWet.mul(.34).add(.05),float(.06)))).mul(clo);
+      // the holes of the mesh are in shadow, the yarn between them is not
+      m.colorNode=m.colorNode.mul(float(1).sub(clothy.select(tclamp(float(1).sub(kn.z).mul(1.5),0,.5),float(0)).mul(select(nm.y.greaterThan(.4),.15,1)).mul(clo)));
+      // paint marks and dull patches where the shell has been hit
+      const hit=smoothstep(.13,.24,grain).mul(hard.select(float(1),float(0))).mul(clo).mul(uSweat).mul(float(1).sub(uWet));m.colorNode=m.colorNode.mul(hit.mul(-.05).add(1));
+      // sweat lies in patches, trousers are smoother than the jersey
+      const satin=clothy.select(float(1),float(0)).mul(tstep(P.y,1.0)).mul(tstep(.45,P.y));
+      m.roughnessNode=m.roughnessNode.sub(sheen_.mul(grain.mul(1.6).add(.06)).mul(clo)).add(hit.mul(.16)).add(clothy.select(float(1),float(0)).mul(grain).mul(.11).mul(clo)).sub(satin.mul(.12).mul(clo)).clamp(.06,1)}
+    m.normalNode=normalMap(vec3(n0.xy.mul(1.55).add(kn.xy.mul(q.rich?ks.mul(clo.mul(.35).add(1)):ks)).add(fine),n0.z).mul(.5).add(.5));
     if(q.clear&&!coat){const rn_=m.roughnessNode;m.roughnessNode=select(hard,rn_.mul(.5),rn_.sub(sk.mul(uWet).mul(.12)).max(.06))}if(coat){m.clearcoatNode=select(hard,1,sk.mul(uWet).mul(.30));m.clearcoatRoughnessNode=select(hard,.045,.30)}
     m.envMapIntensity=1.1;return m};
-  return{geo,bare,thins,headless,mats:{off:mat('off'),def:mat('def')},far:{off:mat('off',0,1),def:mat('def',0,1)},bench:{off:mat('off',1),def:mat('def',1)},shadowMat:new T.MeshBasicNodeMaterial()}}
+  return{geo,bare,thins,headless,rich:!!q.rich,mats:{off:mat('off'),def:mat('def')},far:{off:mat('off',0,1),def:mat('def',0,1)},bench:{off:mat('off',1),def:mat('def',1)},shadowMat:new T.MeshBasicNodeMaterial()}}
 class Skel{constructor(){this.bones=Array.from({length:R.n},()=>null);this.boneMatrices=new Float32Array(R.n*16);this.next=new Float32Array(R.n*16);this.previousBoneMatrices=null;this.boneTexture=null;this.previousBoneTexture=null;this.boneInverses=[];for(let i=0;i<R.n;i++)for(let j=0;j<4;j++)this.boneMatrices[i*16+j*5]=this.next[i*16+j*5]=1}
   update(){this.boneMatrices.set(this.next)}dispose(){}}
 // skin tone of each face, measured from its own photo, applied to that player's arms

@@ -2,14 +2,14 @@
 import * as T from 'three/webgpu';
 import {uniform,uv,texture,vec2,vec3,float,fract,floor,length,smoothstep,mix,fwidth,max} from 'three/tsl';
 import {R,POSE,newPose,copyPose} from './rig.js';
-import {YD,bakeStatic} from './players.js';
+import {YD,bakeStatic,uWet} from './players.js';
 import {Prop,Cloth} from './phys.js';
 import {TRACK} from './world.js';
 import {sq,VN} from './venue.js';
 import {shove} from './sideline.js';
 const none=[0,0];
 const PCW={bayou:[[64.62,.88,12.3,.10,1],[59.02,.95,14.6,.02,1]],highland:[[59.72,1.02,14.6,.07,1],[59.72,1.02,14.6,.07,1]],flatiron:[[62.3,1.15,21,.30,1.1],[61,.56,14.6,0,.78]],frontier:[[66.36,1.0,14.6,.117,1],[66.36,1.0,14.6,.117,1]],brazos:[[60.02,1.02,14.6,0,1],[62.2,1.02,14.6,0,1]]},PCL=e=>PCW[VN.id]?.[e>0?1:0]||[62.4,1.02,14.6,0,1];
-const std=(c,r=.55)=>new T.MeshStandardNodeMaterial({color:c,roughness:r});
+/* rain leaves a film on rails, benches, helmets and cases */const std=(c,r=.55)=>{const m=new T.MeshStandardNodeMaterial({color:c});m.roughnessNode=float(r).mul(float(1).sub(uWet.mul(.42))).max(.08);return m};
 export class Gear{
   constructor(stad,scene,P3,folk){this.S=stad.group;this.goals=stad.goals;this.boxes=[];this.cyl=[];this.props=[];this.acc=0;
     // what is bolted down, in metres on the stadium's own axes: benches, camera carts, goalpost bases

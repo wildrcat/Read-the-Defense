@@ -9,7 +9,7 @@ import {texture,vec2,vec3,float,uv,uniform,normalMap,smoothstep,abs,equirectUV,n
 import * as S from './sim.js';
 import {clamp,mix,rnd} from './sim.js';
 import {loadRig,R,POSE,newPose,copyPose,fingers,qax,qmul,qrot,qinv,add,sub as v3sub,mul,norm,len,lerp3,spring} from './rig.js';
-import {makeAssets,Player,bakeStatic,YD,uWet,TONE} from './players.js';
+import {makeAssets,Player,bakeStatic,YD,uWet,uRich,uSweat,TONE} from './players.js';
 import {learned,make as makeLesson} from './learn.js';
 import * as RO from './runout.js';
 import * as ACT from './acts.js';
@@ -24,7 +24,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer,seat} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='8.5';
+const VERSION='8.6';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -33,6 +33,9 @@ const TIERS=[
  {name:'High',taa:true,up:true,ao:true,blur:8,bloom:true,dpr:2,scale:.86,blades:62000,rad:7.5,shadow:2048,key2:true,shafts:10,rain:3200,splash:520,clear:true,lodD:18,tex:2048,sharp:.7,drops:true,folk:1}];
 /* Phones draw without any memory of earlier frames: hardware edge smoothing instead, which their chips do almost for free. Nothing left over from one frame can flash in the next. */
 if(coarse||qs.has('phone'))for(const t of TIERS)Object.assign(t,{phone:true,taa:false,up:false,ao:false,blur:0,sharp:0,glow:.36,scale:t===TIERS[0]?1:t===TIERS[1]?.88:1,lodD:t===TIERS[2]?6:t===TIERS[1]?4.4:4});
+/* close-up surfaces: on by themselves except on phones running the lightest graphics. They are built at the start, and only shown while they are wanted */
+let rich=null;try{rich=localStorage.getItem('rtd-rich')}catch(e){}
+const richOn=()=>rich==='1'||rich!=='0'&&tier>0,rich_=()=>{uRich.value=assets?.rich&&richOn()?1:0};
 let saved=null;try{saved=localStorage.getItem('rtd-quality')}catch(e){}
 /* a career game is handed over by hub.js. A quick game picks its own opponent */
 const car=()=>V&&V.les?null:window.__car||null;let quick=1+Math.random()*10|0;const away_=()=>car()?!car().sp.home:quick%2===0;
@@ -87,7 +90,7 @@ async function boot(){
   key.colorNode=vec3(1,1,1).mul(uKey).mul(sunMask());setShadows();
   // image based lighting: the lit stadium and the HDRI sky, captured from the field
   pmrem=new T.PMREMGenerator(renderer);prog('Reading the sky',.63);await paint();sun=makeSun();scene.add(sun);
-  assets=makeAssets(tx,Q);assets.lodD=Q.lodD;cast();prog('Bringing out the teams',.66);await paint();{const P3=makePeople(b.people,tx,assets);crew=new Crew(P3,scene,tier?7:5);all.push(...crew.all);side=new Sideline(b.side3,tx,assets,TONE);stad.group.add(side.group);side.density(Q.folk);gear=new Gear(stad,scene,P3,side.people);calls=new Calls(stad.group,scene,P3,side.people,gear,tier?2:1);all.push(...calls.all);tracks=new Tracks()}
+  assets=makeAssets(tx,{...Q,rich:richOn()});rich_();assets.lodD=Q.lodD;cast();prog('Bringing out the teams',.66);await paint();{const P3=makePeople(b.people,tx,assets);crew=new Crew(P3,scene,tier?7:5);all.push(...crew.all);side=new Sideline(b.side3,tx,assets,TONE);stad.group.add(side.group);side.density(Q.folk);gear=new Gear(stad,scene,P3,side.people);calls=new Calls(stad.group,scene,P3,side.people,gear,tier?2:1);all.push(...calls.all);tracks=new Tracks()}
   prog('Filling the sidelines',.71);await paint();makeBall();
   contacts=makeContacts(all.length*2);kick=makeKick(Q.taa?720:300);scene.add(kick);{const P_=makeProps();stad.group.add(P_.group);props=P_.items.map(q=>new Prop(q.o,...q.h,q.m));props.push(...gear.props);towels=makeTowels();net=makeNet()}dv=new Drive(stad.group);if(VN.fw){fire=makeFire(VN.fw,confCols(),!!Q.taa,VN.fc?Math.sign(VN.fc[0][2])||1:1);stad.group.add(fire);{const a=new T.Mesh(new T.PlaneGeometry(76,150),new T.MeshStandardNodeMaterial({color:new T.Color(.028,.075,.016),roughness:1}));a.rotation.x=-Math.PI/2;a.position.y=-.06;a.visible=false;stad.group.add(a);fire.userData.g=a}}scene.add(contacts);
   ribbons=new T.Group();zones=new T.Group();scene.add(ribbons,zones);
@@ -155,7 +158,7 @@ function cast(){const mk=(t,r,n)=>{const p=new Player(assets,scene,t,r,n,all.len
   pl.qb=mk('off','QB',12);pl.rec=[mk('off','WR',11),mk('off','WR',3),mk('off','TE',87),mk('off','WR',14),mk('off','RB',28)];pl.ol=[74,66,52,63,79].map(n=>mk('off','OL',n));
   pl.def={C1:mk('def','CB',24),C2:mk('def','CB',21),S1:mk('def','S',32),S2:mk('def','S',20),N:mk('def','CB',26),M:mk('def','LB',54),W:mk('def','LB',51)};pl.dl=[97,93,99,91].map(n=>mk('def','DL',n))}
 function makeBall(){const g=new T.SphereGeometry(1,Q.clear?40:26,Q.clear?30:20),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),r=Math.hypot(p.getX(i),p.getZ(i))||1,k=Math.pow(Math.max(0,1-y*y),.66)*.0855;p.setXYZ(i,p.getX(i)/r*k,y*.142,p.getZ(i)/r*k)}g.computeVertexNormals();
-  const m=new T.MeshPhysicalNodeMaterial();const n=texture(tx.ballN).xyz.mul(2).sub(1);m.colorNode=texture(tx.ball).rgb.mul(.9);m.emissiveNode=texture(tx.ball).rgb.mul(uBall);m.normalNode=normalMap(vec3(n.xy.mul(.9),n.z).mul(.5).add(.5));m.roughnessNode=float(.40);m.clearcoatNode=float(.35);m.clearcoatRoughnessNode=float(.28);
+  const m=new T.MeshPhysicalNodeMaterial();const n=texture(tx.ballN).xyz.mul(2).sub(1);m.colorNode=texture(tx.ball).rgb.mul(.9);m.emissiveNode=texture(tx.ball).rgb.mul(uBall);m.normalNode=normalMap(vec3(n.xy.mul(.9),n.z).mul(.5).add(.5));/* leather: the grips of the pebbles are polished, the valleys are not, and rain makes all of it slick */const pol=n.z.clamp(0,1);m.roughnessNode=tmix(float(.58),float(.36),pol).sub(uWet.mul(.14));m.clearcoatNode=float(.30).add(uWet.mul(.40));m.clearcoatRoughnessNode=float(.28).sub(uWet.mul(.16));
   ball=new T.Group();const o=new T.Mesh(g,m);o.castShadow=true;o.layers.enable(3);o.receiveShadow=true;ball.add(o);const lm=new T.MeshStandardNodeMaterial({color:0xe9e6dc,roughness:.6});const la=new T.Mesh(new T.CapsuleGeometry(.0032,.095,3,6),lm);la.position.x=-.0865;ball.add(la);for(let i=0;i<8;i++){const c=new T.Mesh(new T.CapsuleGeometry(.0030,.026,3,6),lm);const y=-.044+i*.0126;c.position.set(-.0875*Math.pow(1-(y/.142)**2,.66),y,0);c.rotation.x=Math.PI/2;ball.add(c)}fuse(ball);scene.add(ball)}
 /* ---------- choreography ---------- */
 const wx=x=>x*YD,wz=y=>-y*YD,toW=o=>[wx(o.x),0,wz(o.y)];
@@ -871,7 +874,7 @@ function hitCamera(dt,y){const H=HIT,g=me().rag;H.t+=dt;if(!g){HIT.on=false;retu
   L.fade.value=Math.max(0,L.fade.value-dt*(L.fade.value>.35?4.2:1.4));L.hit.value=Math.max(0,L.hit.value-dt*.5);L.dizzy.value=Math.max(0,L.dizzy.value-dt*.42)}
 const mM=new T.Matrix4();
 const lampV=new T.Vector3(),fwdV=new T.Vector3();
-const sunV=new T.Vector3();function adapt(dt){camera.getWorldDirection(fwdV);U.fwd.value.set(fwdV.x,fwdV.z);side.lod(camera.position,stad.group.position.z,(tier?coarse?17.5:21:15)*clamp(46/camera.fov,1,3.4));if(!tier){key.shadow.autoUpdate=false;if(V.sh=!V.sh)key.shadow.needsUpdate=true}else key.shadow.autoUpdate=true;if(Q.key2){key2.shadow.autoUpdate=false;if(V.sk=!V.sk)key2.shadow.needsUpdate=true}let g=0;const z=stad.group.position.z;for(const b of stad.banks){lampV.copy(b);lampV.z+=z;lampV.sub(camera.position).normalize();g=Math.max(g,Math.pow(clamp((lampV.dot(fwdV)-.72)/.28,0,1),2))}if(U.sunOn.value){fwdV.normalize();g=Math.max(g*.2,Math.pow(clamp((U.sun.value.dot(fwdV)-.70)/.30,0,1),2))}L.exp.value=mix(L.exp.value,expBase*(1.16-.36*g),1-Math.exp(-dt*(g>.4?2.6:1.3)));assets.lodD=Q.lodD*clamp(46/camera.fov,1,3);L.drops.value=V.film||V.rp||V.tvw||V.kk||S.mode==='cpu'?0:WEATHER[wx_].drops;U.sz.value=z;if(sun.visible){sun.position.copy(camera.position).addScaledVector(U.sun.value,390);const f=U.sun.value.dot(fwdV);sunV.copy(sun.position).project(camera);const e=Math.max(Math.abs(sunV.x),Math.abs(sunV.y));L.ray.value.set(sunV.x*.5+.5,.5-sunV.y*.5,f>0?clamp((1.6-e)/.6,0,1):0)}else L.ray.value.z=0;
+const sunV=new T.Vector3();function adapt(dt){uSweat.value=Math.min(1,.28+.2*(S.G?.q||1));camera.getWorldDirection(fwdV);U.fwd.value.set(fwdV.x,fwdV.z);side.lod(camera.position,stad.group.position.z,(tier?coarse?17.5:21:15)*clamp(46/camera.fov,1,3.4));if(!tier){key.shadow.autoUpdate=false;if(V.sh=!V.sh)key.shadow.needsUpdate=true}else key.shadow.autoUpdate=true;if(Q.key2){key2.shadow.autoUpdate=false;if(V.sk=!V.sk)key2.shadow.needsUpdate=true}let g=0;const z=stad.group.position.z;for(const b of stad.banks){lampV.copy(b);lampV.z+=z;lampV.sub(camera.position).normalize();g=Math.max(g,Math.pow(clamp((lampV.dot(fwdV)-.72)/.28,0,1),2))}if(U.sunOn.value){fwdV.normalize();g=Math.max(g*.2,Math.pow(clamp((U.sun.value.dot(fwdV)-.70)/.30,0,1),2))}L.exp.value=mix(L.exp.value,expBase*(1.16-.36*g),1-Math.exp(-dt*(g>.4?2.6:1.3)));assets.lodD=Q.lodD*clamp(46/camera.fov,1,3);L.drops.value=V.film||V.rp||V.tvw||V.kk||S.mode==='cpu'?0:WEATHER[wx_].drops;U.sz.value=z;if(sun.visible){sun.position.copy(camera.position).addScaledVector(U.sun.value,390);const f=U.sun.value.dot(fwdV);sunV.copy(sun.position).project(camera);const e=Math.max(Math.abs(sunV.x),Math.abs(sunV.y));L.ray.value.set(sunV.x*.5+.5,.5-sunV.y*.5,f>0?clamp((1.6-e)/.6,0,1):0)}else L.ray.value.z=0;
   if(breath.visible){const P_=breath.userData.p,F_=breath.userData.f;all.forEach((p,i)=>{if(p===me()&&!V.film&&!V.rp&&!V.tvw){P_.setXYZW(i,camera.position.x-Math.sin(yaw)*.32,camera.position.y-.22,camera.position.z-Math.cos(yaw)*.32,p.idle);F_.setXYZW(i,-Math.sin(yaw)*.8,-.1,-Math.cos(yaw)*.8,.30);return}const b=p.body,h=R.ix.Head,q=qmul(b.Q(h),[R.ibq[h*4],R.ibq[h*4+1],R.ibq[h*4+2],R.ibq[h*4+3]]),f=qrot(q,[0,0,1]),c=b.P(h);P_.setXYZW(i,c[0]+f[0]*.17,c[1]+.035,c[2]+f[2]*.17,p.idle);F_.setXYZW(i,f[0],f[1]*.5,f[2],.24+p.tw*.05)});P_.needsUpdate=F_.needsUpdate=true}}
 const vpM=new T.Matrix4();
 function track(){camera.updateMatrixWorld();U.pvp.value.copy(U.vp.value);U.vp.value.copy(vpM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));if(skipV){skipV=0;U.pvp.value.copy(U.vp.value)}}
@@ -957,7 +960,7 @@ async function warm(){tick(1/60);S.P.hint=0;S.P.cov='c2';drawZones();const ob=[]
   for(const q of par)q.visible=false;for(const[o,f,v]of ob){o.frustumCulled=f;o.visible=v}zones.clear();S.P.hint=null;if(!window.__freeze)await gauge()}
 /* how fast is this phone, really? The usual view of the field is drawn a few times and the best time decides how sharp the picture starts */
 async function gauge(){if(!auto||!renderer.backend.gl)return;if(known){dprK=known.k;applyScale();Gv.ms=known.ms;return}const gl=renderer.backend.gl,px=new Uint8Array(4);prog('Checking your device',.98);await paint();const run=()=>{camera.position.set(0,1.95,7);camera.rotation.set(-.03,0,0);setFov(camera.aspect<1?72:46);camera.updateMatrixWorld();const m=S.mode;let b=1e9;for(let i=0;i<5;i++){const a=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(i)b=Math.min(b,performance.now()-a)}return b};
-  const t0=tier;let ms=run();if(ms>34&&tier>0){tier=0;Q=TIERS[0];setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);buildPost();resize();flushSize();run();ms=run()}
+  const t0=tier;let ms=run();if(ms>34&&tier>0){tier=0;Q=TIERS[0];rich_();setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);buildPost();resize();flushSize();run();ms=run()}
   if(ms>13){dprK=clamp(Math.sqrt(13/ms),.62,1);applyScale()}Gv.ms=ms;camera.userData.f=0;/* a phone that finds the lightest level easy is given the next one from its next visit on */
   try{localStorage.setItem(GK+'t',tier===0&&t0===0&&small&&ms<=7&&!window.__lite?1:tier);localStorage.setItem(GV,JSON.stringify({t:tier,k:+dprK.toFixed(3),ms:Math.round(ms),at:Date.now()}))}catch(e){}}
 let oops=0;
@@ -990,7 +993,7 @@ function barHint(){$('gap').hidden=!barGap()}
 function resize(){const hs=getComputedStyle($('hud'));padL=parseFloat(hs.paddingLeft)||16;padR=parseFloat(hs.paddingRight)||16;const w=cv0.clientWidth||innerWidth,h=cv0.clientHeight||innerHeight,pr=Math.max(.6,Math.min(devicePixelRatio||1,Q.dpr));if(w<2||h<2)return;const sz=[w,h,pr].join();if(sz!==lastSz){lastSz=sz;renderer.setPixelRatio(pr);renderer.setSize(w,h,false);camera.userData.f=0}L.px.value.set(1/(w*pr),1/(h*pr));camera.aspect=w/h;camera.updateProjectionMatrix();L.asp.value=w/h}
 /* Anything slow happens behind a sign that says so. It is painted first, and its animation runs outside the page's own work, so it keeps moving while the game is busy */
 let roP=null,busyN=0;function busy(text,work){const e=$('busy'),n=++busyN;$('bt').textContent=text;e.hidden=false;const was=performance.now();requestAnimationFrame(()=>setTimeout(()=>{try{work()}finally{let k=0;const f=()=>{if(++k<4)return requestAnimationFrame(f);setTimeout(()=>{if(n===busyN)e.hidden=true;last=performance.now();settle=0},Math.max(0,450-(performance.now()-was)))};requestAnimationFrame(f)}},40))}
-function setTier(t){tier=t;Q=TIERS[t];dprK=1;settle=0;weather();setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);Gv.try_=null;Gv.wait=1;buildPost();resize();ui()}
+function setTier(t){tier=t;Q=TIERS[t];rich_();dprK=1;settle=0;weather();setShadows();assets.lodD=Q.lodD;stad.shafts.children.forEach((o,i)=>o.visible=i<Q.shafts);side.density(Q.folk);Gv.try_=null;Gv.wait=1;buildPost();resize();ui()}
 /* ---------- interface ---------- */
 let started=false,paused=false,played=false;const chips=[...document.querySelectorAll('.chip')];
 const order=()=>[...S.P.rec].sort((a,b)=>a.pts[0][0]-b.pts[0][0]);
@@ -1133,6 +1136,7 @@ let sound=true,tough=1,show_=true;try{const k=localStorage.getItem('rtd-road');i
   gl:{o:()=>[['120','2 min'],['180','3 min'],['300','5 min'],['600','10 min'],['900','15 min']],v:()=>String(qLen),set:k=>{qLen=+k;setUp();keepS('rtd-qtr2',k);$('sw').textContent=inGame()?'Starts next game':''}},
   gfl:{o:()=>[['1','On'],['','Off']],v:()=>fouls_?'1':'',set:k=>{fouls_=!!k;keepS('rtd-flags',k);S.setFouls(fouls_&&!V.les)}},
   gin:{o:()=>[['1','On'],['','Off']],v:()=>inj_?'1':'',set:k=>{inj_=!!k;keepS('rtd-inj',k)}},
+  gsf:{o:()=>[['auto','Auto'],['1','On'],['0','Off']],v:()=>rich??'auto',set:k=>{rich=k==='auto'?null:k;keepS('rtd-rich',k);rich_();$('sw').textContent=richOn()&&!assets.rich?'Starts the next time you open the game':''}},
   gth:{o:()=>[['1','From the bench'],['','Quick']],v:()=>bench_?'1':'',set:k=>{bench_=!!k;keepS('rtd-bench',k)}},
   gct:{o:()=>[['1','On'],['','Off']],v:()=>toss_?'1':'',set:k=>{toss_=!!k;keepS('rtd-toss',k)}},
   gsd:{o:()=>[['','Either'],['home','Home'],['away','Away']],v:()=>side_,set:k=>{side_=k;keepS('rtd-side',k);if(!inGame()&&!car()){quick=newQuick();nextUp()}else $('sw').textContent='Starts next game'}},

@@ -2,7 +2,7 @@
 import * as T from 'three/webgpu';
 import {texture,uniform,vec3,mix as tmix,smoothstep,positionGeometry,normalView,float,clamp as tclamp} from 'three/tsl';
 import {spring} from './rig.js';
-import {Player,uWet,YD} from './players.js';
+import {Player,uWet,YD,fuzz} from './players.js';
 import {clamp,mix} from './sim.js';
 export function makePeople(buf,tx,base){
   const hl=new Uint32Array(buf,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),o=4+hl;
@@ -10,7 +10,7 @@ export function makePeople(buf,tx,base){
   for(const l of lods)l.U2=new Float32Array(l.nv*2);
   const geo=lods.map(l=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(l.P,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(l.N),4,true));g.setAttribute('uv',new T.BufferAttribute(l.U,2));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Uint16Array(l.J),4));g.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(l.W),4,true));g.setIndex(new T.BufferAttribute(new Uint16Array(l.I),1));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2.5);return g});
   const mat=map=>{const m=new T.MeshStandardNodeMaterial(),t=texture(map),tint=uniform(new T.Color(1,1,1)).onObjectUpdate(({object},self)=>{if(object.userData.tint)self.value.copy(object.userData.tint)}),shirt=smoothstep(.45,.85,t.a),soak=smoothstep(.9,1.5,positionGeometry.y).mul(.14).add(.16).mul(uWet);
-    m.colorNode=t.rgb.mul(tmix(vec3(1),tint,shirt)).mul(float(1).sub(soak));m.roughnessNode=float(.82).sub(uWet.mul(.22));m.envMapIntensity=1.05;return m};
+    m.colorNode=t.rgb.mul(tmix(vec3(1),tint,shirt)).mul(float(1).sub(soak));m.roughnessNode=float(.82).sub(uWet.mul(.22));if(base.rich)m.colorNode=fuzz(m.colorNode,shirt);m.envMapIntensity=1.05;return m};
   const ref=mat(tx.ref),coach=mat(tx.coach);
   return{lods,A:{geo:[geo[0],geo[1],geo[1]],bare:[geo[0],geo[1]],mats:{ref,coach},shadowMat:base.shadowMat,get lodD(){return base.lodD}},ref,coach}}
 export const RED=new T.Color(.095,.008,.016),NAVY=new T.Color(.50,.11,.010);
