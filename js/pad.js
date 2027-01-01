@@ -33,6 +33,10 @@ function press(m,b){if(!m)return false;
   if(m.id==='rv'){const T=[...$('rvc').children],i=T.findIndex(e=>e.getAttribute('aria-checked')==='true');if(b===LB||b===RB){click(T[(i+(b===RB?1:-1)+T.length)%T.length]);return true}if(b===X){click($('rvq'));return true}if(b===Y){click($('rvk'));return true}}
   if(b===A){settle(m);const e=cur;click(e);return true}if(b===B||b===MENU&&m.id==='set'){back(m);return true}
   const d={[UP]:[0,-1],[DOWN]:[0,1],[LEFT]:[-1,0],[RIGHT]:[1,0]}[b];if(d){step(m,...d);return true}return b!==MENU}
+/* the keyboard walks the same menus */
+export const menuOn=()=>!!menu();
+export function nav(b){const m=menu();if(!m)return false;if(m!==lastM){lastM=m;focus(null)}if(!cur&&b!==A&&b!==B&&b!==LB&&b!==RB){settle(m);return true}press(m,b);return true}
+addEventListener('pointerdown',()=>{if(!PAD.on)focus(null)},true);
 /* ---------- reading the pad ---------- */
 let fresh=0,held=[],rep=0,rdir=-1,last=0,lastM=null;const FIELD_NAV=[UP,DOWN,LEFT,RIGHT];
 export function poll(now=performance.now()){const dt=Math.min(.05,(now-last)/1000);last=now;let g=null;

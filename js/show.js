@@ -99,27 +99,32 @@ const cutSong=async(b,at)=>{const C=A.bus().C;const q=await new Promise((y,n)=>{
   return{sr,ch:o,lead:d-a,at:d,len:q.duration,g:Math.min(1/(pk||1),.30/(Math.sqrt(e/n/ch)||1))}};
 /* A list, so a game doesn't sound like one song over and over. Each keeps its few seconds and its file under its own name; the list itself is small */
 const put=(k,v)=>store('readwrite',s=>s.put(v,k)),fetch_=k=>store('readonly',s=>s.get(k)),drop_=k=>store('readwrite',s=>s.delete(k));
-const list_=()=>put('list',{use:use_,L:L.map(({id,name,at})=>({id,name,at}))});
+const list_=()=>put('list',{use:use_,L:L.map(({id,name,at,when})=>({id,name,at,when}))});
 const pack=c=>({...c,ch:c.ch.map(x=>Int16Array.from(x,v=>Math.max(-1,Math.min(1,v))*32767))});
 const setCut=async(o,c)=>{const p=pack(c);o.at=c.at;o.cut=p;o.buf=null;await put('s'+o.id,p)};
-export const song={get on(){return use_&&L.length>0},get has(){return L.length>0},get picked(){return use_&&L.length>0},get n(){return L.length},get i(){return ed},get name(){return L[ed]?.name||''},get at(){return L[ed]?.at||0},
-  async load(){try{const v=await fetch_('list');if(v){if(!L.length){/* web players were tried and taken out: only his own files count */L=v.L.filter(o=>!o.sc&&!o.yt);use_=v.use&&L.length>0;if(L.length!==v.L.length)list_().catch(()=>{});nx=Math.random()*L.length|0}return}
+export const song={get on(){return use_&&L.length>0},get has(){return L.length>0},get picked(){return use_&&L.length>0},get n(){return L.length},get i(){return ed},get name(){return L[ed]?.name||''},get at(){return L[ed]?.at||0},get when(){return L[ed]?.when||'any'},async setWhen(v){const o=L[ed];if(!o)return;o.when=v;try{await list_()}catch(e){}},
+  async load(){try{const v=await fetch_('list');if(v){if(!L.length){/* web players were tried and taken out: only his own files count */L=v.L.filter(o=>!o.sc&&!o.yt);for(const o of L)if(!o.when)o.when=known(o.name)?.[1]||'any';use_=v.use&&L.length>0;if(L.length!==v.L.length)list_().catch(()=>{});nx=Math.random()*L.length|0}return}
     // one song saved by an older version
     const o=await fetch_('song'),f=await fetch_('file');if(o&&!L.length){const e={id:Date.now().toString(36),name:o.name,at:o.at};await setCut(e,{sr:o.sr,ch:o.ch,lead:o.lead,at:o.at,len:o.len,g:o.g});if(f)await put('f'+e.id,f);L=[e];use_=!!o.use;await list_();await drop_('song');await drop_('file')}}catch(e){}},
-  async pick(files){A.audioOn();let bad=0,ok=0;for(const f of files){if(L.length>=MOST)break;try{const b=await f.arrayBuffer(),c=await cutSong(b),e={id:Date.now().toString(36)+(Math.random()*1e4|0),name:f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40),at:c.at};try{await setCut(e,c);await put('f'+e.id,b)}catch(x){}L.push(e);ed=nx=L.length-1;ok++}catch(e){console.warn('song',e);bad++}}if(ok){use_=true;try{await list_()}catch(e){}}return{ok,bad}},
+  async pick(files){A.audioOn();let bad=0,ok=0;for(const f of files){if(L.length>=MOST)break;try{const b=await f.arrayBuffer(),K=known(f.name);let c=await cutSong(b);if(K&&Math.abs(c.len-K[2])<2.5)c=await cutSong(b,K[3]);const e={id:Date.now().toString(36)+(Math.random()*1e4|0),name:f.name.replace(/\.[a-z0-9]+$/i,'').replace(/_+/g,' ').slice(0,40),at:c.at,when:K?K[1]:'any'};try{await setCut(e,c);await put('f'+e.id,b)}catch(x){}L.push(e);ed=nx=L.length-1;ok++}catch(e){console.warn('song',e);bad++}}if(ok){use_=true;try{await list_()}catch(e){}}return{ok,bad}},
   async move(d){const o=L[ed];if(!o)return;A.audioOn();const f=await fetch_('f'+o.id).catch(()=>null),c=o.cut||await fetch_('s'+o.id);if(!f)return;await setCut(o,await cutSong(f,Math.max(0,Math.min(c.len-2,o.at+d))));await list_()},
   next(){if(L.length)ed=(ed+1)%L.length},
   async remove(){const o=L[ed];if(!o)return;stopMusic(.05);L.splice(ed,1);ed=Math.min(ed,Math.max(0,L.length-1));nx=L.length?nx%L.length:0;if(!L.length)use_=false;try{await drop_('s'+o.id);await drop_('f'+o.id);await list_()}catch(e){}},
   async use(v){use_=!!v;try{await list_()}catch(e){}},
-  test(){if(!L.length)return hype.drop(true);A.audioOn();stopMusic(.05);nx=ed;hype.drop(true)}};
+  test(){if(!L.length)return hype.drop();A.audioOn();stopMusic(.05);nx=ed;hype.drop()}};
 async function ready_(o){const C=A.bus().C;if(!C||!o)return null;if(!o.buf){const p=o.cut||await fetch_('s'+o.id).catch(()=>null);if(!p)return null;const b=C.createBuffer(p.ch.length,p.ch[0].length,p.sr);p.ch.forEach((x,i)=>{const y=b.getChannelData(i);for(let k=0;k<x.length;k++)y[k]=x[k]/32767});o.buf=b;o.k={d:p.lead,g:p.g};o.cut=null;for(const q of L)if(q!==o&&q!==L[(L.indexOf(o)+1)%L.length])q.buf=null}return{b:o.buf,...o.k}}
 /* the stadium plays the next song from its loud part. False if there are none, so the band can take the moment */
-export function track(delay=0){if(!on||!song.on)return false;stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop()});return true}
+export function track(delay=0,w){if(!on||!song.on||w&&!forRole(w))return false;stopMusic(.3);const id=muId;wait(delay).then(()=>{if(id===muId)hype.drop(w)});return true}
+/* when a song plays. Known songs are put in their place, and at their loudest moment, by name; everything can be changed in Settings */
+export const WHEN=[['any','Any time'],['run','The run out'],['third','Third down'],['q4','Fourth quarter'],['big','Big plays']];
+const KNOWN=[[/\bpower\b/,'run',102.4,25.2],[/\bbamba\b/,'third',185.9,33.5],[/\bfe ?i?n\b/,'big',209.6,29.85],[/\bdreams and nightmares\b/,'q4',234.5,163.2]],known=n=>KNOWN.find(k=>k[0].test(String(n).toLowerCase().replace(/!/g,'').replace(/[^a-z0-9]+/g,' ')));
+const turn={},forRole=w=>{if(!w)return L[nx%L.length];let A=L.filter(o=>o.when===w);if(!A.length)A=L.filter(o=>!o.when||o.when==='any');return A.length?A[(turn[w]||0)%A.length]:null};
+export const songFor=w=>song.on&&!!forRole(w);
 let hy=null,hid=0;const MP3=.0;
-async function hypeTrack(open){const C=A.bus().C;if(!C)return null;if(song.on){const o=L[nx%L.length],k=await ready_(o);if(k){if(open&&L.length>1){nx=(nx+1)%L.length;ready_(L[nx])}return k}}const b=await buf('third');return b&&{b,d:0,g:.8}}
+async function hypeTrack(open,w){const C=A.bus().C;if(!C)return null;if(song.on){const o=forRole(w),k=await ready_(o);if(k){if(open){if(w)turn[w]=(turn[w]||0)+1;else if(L.length>1)nx=(nx+1)%L.length}return k}}if(w&&w!=='big')return null;const b=await buf('third');return b&&{b,d:0,g:.8}}
 export const SONGS=[['band','Drumline']];
 export const hype={kind:'band',
   get on(){return!!hy},
-  async start(from,open){const id=++hid,k=await hypeTrack(open),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.sp);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
-  build(){return hype.start(0,false)},drop(t){return hype.start(0,true,t)},
+  async start(from,open,w){const id=++hid,k=await hypeTrack(open,w),S=buses();if(!k||!S||id!==hid||!on||!open&&k.d<.5)return;hype.stop(.05,true);const s=node(S.C,'BufferSource',{buffer:k.b}),F=node(S.C,'BiquadFilter',{type:'lowpass',frequency:open?18000:520}),G=node(S.C,'Gain',{gain:open?k.g*1.5:k.g*.75});s.connect(F).connect(G).connect(S.sp);if(!open&&k.d>.5){s.loop=true;s.loopStart=0;s.loopEnd=k.d}s.start(S.C.currentTime+.01,open?k.d:0);hy={s,G,F,open}},
+  build(w){return hype.start(0,false,w)},drop(w){return hype.start(0,true,w)},
   stop(t=.06,own_){if(!own_)hid++;const h=hy;hy=null;if(h)kill(h,t)}};

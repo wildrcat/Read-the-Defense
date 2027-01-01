@@ -114,9 +114,9 @@ function dress(u,role,team,id,num){const has=new Set(),p=k=>rs()<k,one=a=>a[rs()
   let L=off_,Q=off_,l=off_,q=off_;u.tapc=col(one([W,ac]));u.slv=col(ac);u.glove=col(p(.5)?J1:one(CL));u.ut=col(p(.6)?J1:one(CL));u.tat=new T.Vector4(0,0,.16,1.02);u.low=new T.Vector4(0,0,0,0);u.shoeC=col(W);u.gc=col(one(CL));u.pc=col(role==='QB'||role==='OL'?(p(.6)?J1:one(CL)):pal());u.sway=new T.Vector4(0,0,rs()*6.28,.004);
   if(role==='QB'){has.add('coach');if(p(.4))Q=ELB;if(p(.5))q=BAND}
   else if(role==='OL'){if(p(.85))has.add('brace');has.add('bars');l=q=TAPE;u.tapc=col(W);if(p(.45))L=Q=ELB;else if(p(.3))L=ELB;if(p(.3))has.add('guard')}
-  else if(role==='DL'){if(p(.6))has.add('bars');l=q=TAPE;if(p(.4))L=Q=ELB;else if(p(.5))Q=FULL;if(p(.35))has.add('guard');if(p(.35))has.add(p(.6)?'hair':'hair2')}
-  else if(role==='TE'){if(p(.5))L=Q=ELB;else L=FULL;q=BAND;if(p(.4))has.add('bars');if(p(.4))has.add('guard');if(p(.3))has.add('visor')}
-  else if(role==='LB'){if(p(.35))has.add('collar');else if(p(.6))has.add(p(.6)?'hair':'hair2');if(p(.4))has.add('visor');if(p(.5))has.add('guard');const c=rs();if(c<.3)L=Q=FULL;else if(c<.6)L=FULL;else if(c<.8)L=Q=ELB;if(p(.6))l=q=TAPE;if(p(.3))has.add('bars')}
+  else if(role==='DL'){l=q=TAPE;if(p(.4))L=Q=ELB;else if(p(.5))Q=FULL;if(p(.35))has.add('guard');if(p(.35))has.add(p(.6)?'hair':'hair2')}
+  else if(role==='TE'){if(p(.5))L=Q=ELB;else L=FULL;q=BAND;if(p(.4))has.add('guard');if(p(.3))has.add('visor')}
+  else if(role==='LB'){if(p(.35))has.add('collar');else if(p(.6))has.add(p(.6)?'hair':'hair2');if(p(.4))has.add('visor');if(p(.5))has.add('guard');const c=rs();if(c<.3)L=Q=FULL;else if(c<.6)L=FULL;else if(c<.8)L=Q=ELB;if(p(.6))l=q=TAPE;}
   else{if(p(.45))has.add('visor');if(p(.66))has.add('guard');if(p(.52))has.add(p(.62)?'hair':'hair2');if(p(role==='RB'?.7:.48))has.add('plate');const c=rs();if(c<.24)L=Q=FULL;else if(c<.44)L=FULL;else if(c<.6)Q=FULL;else if(c<.7)L=Q=FORE;if(L===off_&&p(.45))l=one([BAND,BIC,CUFF]);if(Q===off_&&p(.45))q=one([BAND,BIC,CUFF])}
   // light skin hair would not be black dreads: those men go without
   if(TONE[u.num.w][0]>.75){has.delete('hair');has.delete('hair2')}
