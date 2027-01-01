@@ -24,7 +24,7 @@ import {makePeople,Crew} from './people.js';
 import {Sideline,push,cheer,seat} from './sideline.js';
 import * as A from './audio.js';import * as X from './show.js';
 // the number shown in the corner of Settings. Raise it with every release
-const VERSION='9.5';
+const VERSION='9.6';
 const $=i=>document.getElementById(i),qs=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches,small=Math.min(innerWidth,innerHeight)<560;
 const TIERS=[
@@ -291,7 +291,8 @@ const HV={o:5.0,r:7.6,q:3.4,l:3.6,d:6.4},HA={o:5.4,r:7.8,q:4.4,l:3.8,d:6.4};
 /* how loud the other team's building gets. Third down is louder than first, a close game late is loudest, and a big lead of yours takes the air out of it */
 const loud=()=>{const G=S.G,m=G.us-G.them;return clamp(-(G.mo||0)*.32+(G.deaf?.2:0)+(G.down>=4?1.8:G.down===3?1.7:G.down===2?1.3:1.15)+(G.q>=4&&Math.abs(m)<=8?.25:0)+(100-G.yl<=20?.15:0)-(m>=17?.45:m>=10?.15:0),.6,2)};
 // the first drive on the road has its own song
-const hyped=()=>X.isAway()&&!V.mu&&!V.les&&S.G.drv===V.hyD;
+/* their song for your first snap of the game on the road. It belongs to that one play and can't come back, whoever calls the plays */
+const hyped=()=>X.isAway()&&!V.mu&&!V.les&&!!V.hyP&&V.hyP===S.P,hyDrop=()=>{if(hyped()&&V.hyX!==S.P){V.hyX=S.P;X.hype.drop('big')}};
 function hdGo(){if(!HD.on||HD.go>=0)return;HD.go=HD.t;let T_=1.9;for(const[k,g,i,a]of hdAll()){const h=HD.m.get(k);if(!h||g==='l'||g==='d')continue;const D=Math.hypot(a.x-h.x,a.y-h.y),v=HV[g];T_=Math.max(T_,.45+D/v+v/HA[g]*.7)}S.P.brk=clamp(T_-.08+(S.P.pick===false&&HD.t<1.2&&HD.t>0?.45:0),2.1,3.3)}
 function hdStep(dt){if(!HD.on)return;if(S.mode!=='pre'){let late=0;for(const h of HD.m.values())if(!h.lk||h.ox*h.ox+h.oy*h.oy>.01)late=1;if(late)shift();HD.on=false;return}
   HD.t+=dt;const P=S.P,br=HD.go>=0,tb=br?HD.t-HD.go:0,A_=hdAll(),off=[];
@@ -711,10 +712,10 @@ async function offer(B){const name='read-the-defense-'+(V.rv?.saved?.reel?'highl
 function event(e,k){
   if(V.les)V.les.ev(e,k);
   if(started&&!V.mu&&car())told(e);
-  if(e==='huddle'){subs();place();const G=S.G;if(!V.mu)X.setAway(away_());if(G.ot&&!V.mu){G.ot=false;big('Overtime');X.pa(['ot'],.4)}else if(!V.mu&&V.q&&G.q!==V.q&&G.q<5){big(S.ord(G.q)+' quarter');if(G.q===2)X.pa(['q1'],.4);if(G.q===4){if(DARK()&&!V.les){V.q4=0;V.q4e=null}fourth()}}V.q=G.q;if(!V.mu){if(X.isAway()&&V.hyD==null)V.hyD=G.q===1&&!G.att?G.drv:0;if(hyped()){X.stopMusic(.2);X.hype.build('big')}else if(X.isAway()&&!V.les){/* their band plays through your huddle and stops when it breaks. Your own songs take one third down a drive */if(G.down===3&&Math.random()<.75&&X.track(.4,'third'));else if(!V.bd)X.band(G.down,{delay:.6})}V.bd=0}if(!V.mu)radio();if(G.down===4)tip('kick','Fourth down: go for it, or kick.');else if(G.att===0&&G.drv.n===0&&S.scout(G.opp,G.tm))tip('sc'+G.opp,G.opp+': '+S.scout(G.opp,G.tm).toLowerCase());else if(G.att>2)tip('eyes','Defenders follow your eyes. Look one way, throw the other.');if(!V.mu){A.calm();A.level(X.isAway()?clamp(loud()*.6,.65,1):.12,1.2)}U.hype.value=.18;}
+  if(e==='huddle'){subs();place();const G=S.G;if(!V.mu)X.setAway(away_());if(G.ot&&!V.mu){G.ot=false;big('Overtime');X.pa(['ot'],.4)}else if(!V.mu&&V.q&&G.q!==V.q&&G.q<5){big(S.ord(G.q)+' quarter');if(G.q===2)X.pa(['q1'],.4);if(G.q===4){if(DARK()&&!V.les){V.q4=0;V.q4e=null}fourth()}}V.q=G.q;if(!V.mu){if(X.isAway()&&V.hyD==null){V.hyD=0;V.hyP=G.q===1&&!G.att&&!V.les?S.P:null}if(hyped()){X.stopMusic(.2);X.hype.build('big')}else if(X.isAway()&&!V.les){/* their band plays through your huddle and stops when it breaks. Your own songs take one third down a drive */if(G.down===3&&Math.random()<.75&&X.track(.4,'third'));else if(!V.bd)X.band(G.down,{delay:.6})}V.bd=0}if(!V.mu)radio();if(G.down===4)tip('kick','Fourth down: go for it, or kick.');else if(G.att===0&&G.drv.n===0&&S.scout(G.opp,G.tm))tip('sc'+G.opp,G.opp+': '+S.scout(G.opp,G.tm).toLowerCase());else if(G.att>2)tip('eyes','Defenders follow your eyes. Look one way, throw the other.');if(!V.mu){A.calm();A.level(X.isAway()?clamp(loud()*.6,.65,1):.12,1.2)}U.hype.value=.18;}
   if(e==='audible'){if(HD.on){for(const[k,g,i,a]of hdAll()){const h=HD.m.get(k);if(h&&h.lk&&Math.hypot(h.x-a.x,h.y-a.y)>.3){h.lk=0;h.vx=h.vy=0}}}else shift();artK='';X.coachStop();ribbon();ui();A.hit(300,.12,.05)}
   if(e==='snap'){if(!V.les&&!V.mu&&!S.P.kneel&&!S.P.spk){const P=S.P;(FR||(FR=new Film(scene))).open({P,drv:S.G.drv,yl:P.yl,down:S.G.down,togo:S.G.togo,name:P.name||'',cov:P.cov,show:P.show,jobs:P.run?null:S.jobs(),shown:S.shown(),pass:!P.run,no:pl.rec.map(p=>p.no)})}else if(FR)FR.cur=null;if(S.P.run?.opt){const q=S.P.run.key;tYaw=clamp(Math.atan2(-wx(q.x-S.P.qb.x),wx(q.y-S.P.qb.y+1)),-.8,.8);tPitch=-.05}X.paStop();X.coachStop();X.stopMusic(.2);V.op=0;if(V.cl==null)clap();X.one('lace',.5,{at:0});kick.userData.clear();V.pool.push(...V.rec);V.rec=[];V.acc=0;V.recT=0;A.hit(140,.5,.12);A.level(X.isAway()?loud()+.1:.5,.4);U.hype.value=.45;for(let i=0;i<5;i++){const[v,q]=ear(pl.ol[i],.6);A.smack(v*.9,rnd(1300,600),q,.27+rnd(.09),.07);A.say(one(['ugh','oof']),v*rnd(.9,.5),q,0,.27+rnd(.12))}setTimeout(()=>A.hit(70,.8,.2,0,'smash'),260)}
-  if(e==='call'){if(X.isAway()&&!V.mu){A.level(loud()*.9,.7);if(S.G.down>=3)A.burst2(.5);if(hyped()){X.hype.drop('big');V.hyD=-1}}hdGo();if(!HD.on)shift();ribbon();X.coachStop();A.hit(300,.10,.05);if(k==='run')tip('rn','You take the handoff and run it. The line on the grass is the hole.');if(k==='option')tip('op','Watch the end marked "Read him". If he crashes on the back, tap Keep it. If he waits, let it go.')}
+  if(e==='call'){if(X.isAway()&&!V.mu){A.level(loud()*.9,.7);if(S.G.down>=3)A.burst2(.5);hyDrop()}hdGo();if(!HD.on)shift();ribbon();X.coachStop();A.hit(300,.10,.05);if(k==='run')tip('rn','You take the handoff and run it. The line on the grass is the hole.');if(k==='option')tip('op','Watch the end marked "Read him". If he crashes on the back, tap Keep it. If he waits, let it go.')}
   if(e==='handoff'){V.tc=V.recT;V.ta=null;V.cs=null;V.car=0;S.P.qb.ix=S.P.qb.iy=0;const h=Math.atan2(-(k.vx||0),Math.max(1,k.vy||0));if(!V.tv){V.chase=1;cut();slow=.22;V.cs={y:clamp(h,-.9,.9),p:-.10,n:.12,lk:0,rs:0};yaw=V.cs.y;pitch=-.10;camera.userData.f=0}else V.cs=null;A.hit(180,.22,.06);A.smack(.35,900,0,0,.05);ui()}
   const own=()=>{if(V.tv||V.chase)return;V.chase=1;V.cs={y:yaw,b:yaw,p:pitch,n:.12,lk:0,rs:0}};if(e==='keep'){tYaw=null;own();A.hit(230,.18,.06);A.roar(.75,.25);U.hype.value=.8}
   if(e==='pretA'){V.kk=null;V.tvw=null;V.tvc=null;V.rec=[];V.recT=0;V.acc=0;V.car=0;V.ta=0;V.endT=0;V.rpd=0;net.o.visible=false;BL.on=false;cut();A.roar(.5,.3);X.isAway()?A.level(1.1,.2):A.level(.2,.3);big('Return')}
@@ -953,7 +954,7 @@ function voices(dt){talkUp(dt);const m=S.mode,P=S.P,K=V.vo||(V.vo={a:1,b:0,s:0,i
   if(m==='run'&&(K.s-=dt)<0){K.s=.105;let b=null,bd=9;for(const p of D){const d=Math.hypot(p.x-u.x,p.z-u.z);if(d<bd&&!p.rag){bd=d;b=p}}if(b&&b.sp_>3)A.foot(.42*clamp(1.3-bd/7,0,1))}}
 /* the run of a play as it is heard: band out, cadence, receivers calling for it */
 function talkUp(dt){const m=S.mode,P=S.P,G=S.G;if(!P||!G||V.film||V.rp)return;
-  if(m==='pre'&&!P.k){if(P.look>P.brk-.5&&!P.xm){P.xm=1;if(!X.hype.on)X.stopMusic(.8);if(X.isAway())A.level(loud(),.7);else A.level(.10,.6)}
+  if(m==='pre'&&!P.k){if(!S.picking()&&P.look>.15)hyDrop();if(P.look>P.brk-.5&&!P.xm){P.xm=1;if(!X.hype.on)X.stopMusic(.8);if(X.isAway())A.level(loud(),.7);else A.level(.10,.6)}
     if(P.look>=P.brk&&X.hype.on){X.hype.stop(.05);A.level(loud()+.2,.12)}
     if(P.look>P.brk-1.0&&!P.xb){P.xb=1;for(let i=0;i<6;i++)A.smack(rnd(.16,.06),rnd(2000,1300),rnd(.6,-.6),.1+rnd(.03))}}
   if(m==='live'&&P.t>1.25&&!P.scr&&(V.op=(V.op||0)-dt)<0){let b=null,s=3.4;for(const r of P.rec){const d=S.near(r)[0];if(r.y>1&&d>s){s=d;b=r}}if(b){V.op=1.9;X.shout('open',plOf(b),1.5)}else V.op=.25}}
@@ -1130,7 +1131,7 @@ function goals_(over){const c=car(),L=c?c.goals(over):[];$('cg').hidden=$('sg_')
 function begin(keep){if(played&&!window.__freeze){const k=pickWeather(),b=x=>WEATHER[x].key2>0;if(b(k)!==b(wx_)){busy('Getting the weather ready',()=>begin_(keep,k));return}return begin_(keep,k)}begin_(keep)}
 let side_='',form_='',fouls_=true;try{side_=localStorage.getItem('rtd-side')||'';form_=localStorage.getItem('rtd-form')||'';fouls_=localStorage.getItem('rtd-flags')!==''}catch(e){}
 const newQuick=()=>{let q=1+Math.random()*10|0;if(side_&&(q%2===0)!==(side_==='away'))q=q%10+1;return q};
-function begin_(keep,k){S.setFouls(fouls_&&!V.les);S.setRoad(away_());A.audioOn();started=true;if(played)setWeather(k||pickWeather());played=true;V.q=0;V.hyD=null;$('quit').hidden=false;if(!keep){setUp();const c=car(),g=c&&c.resume;if(g){V.hyD=0;c.resume=null;S.start(g);V.q=g.q;if(g.over){over();return}if(g.poss==='them'){them();return}}else{allBack();S.start(quick);if(form_==='two'&&!c){V.q=4;S.drill()}else if(toss_&&!V.les&&(!window.__freeze||window.__toss)&&S.G.q===1&&S.G.us+S.G.them===0&&S.G.t>=S.G.ql)coin()}}else S.newPlay();ui()}
+function begin_(keep,k){S.setFouls(fouls_&&!V.les);S.setRoad(away_());A.audioOn();started=true;if(played)setWeather(k||pickWeather());played=true;V.q=0;V.hyD=V.hyP=V.hyX=null;$('quit').hidden=false;if(!keep){setUp();const c=car(),g=c&&c.resume;if(g){V.hyD=0;c.resume=null;S.start(g);V.q=g.q;if(g.over){over();return}if(g.poss==='them'){them();return}}else{allBack();S.start(quick);if(form_==='two'&&!c){V.q=4;S.drill()}else if(toss_&&!V.les&&(!window.__freeze||window.__toss)&&S.G.q===1&&S.G.us+S.G.them===0&&S.G.t>=S.G.ql)coin()}}else S.newPlay();ui()}
 /* the walk out: concrete, cleats, a crowd you can only feel, then open air. A tap skips it */
 /* music on the menus, as soon as the browser allows sound */
 const seen_=i=>{const e=$(i);return e&&!e.hidden};
