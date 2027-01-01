@@ -61,6 +61,10 @@ const SIG={summit:'mars',prairie:'dies',highland:'toc',bayou:'verdi',brazos:'ris
 const deck=A_=>{let D=[],l='';return()=>{if(!D.length){D=[...A_].sort(()=>Math.random()-.5);if(D[D.length-1]===l)D.reverse()}return l=D.pop()}},tune_=deck(TUNES),drum_=deck(DR);
 export const band=(down,o={})=>music(down>=4?['siren',SIG,drum_()]:down===3?[SIG,'cad3',tune_()]:Math.random()<.6?[tune_(),drum_(),tune_()]:[drum_(),tune_(),drum_()],{g:down>=3?1.15:1,...o});
 export const bandPack=()=>need('show_d.json');
+/* your own band: short and bright when play stops, drums when your defense walks out */
+const own_=deck(['fan1','fan2']);export const cheerUp=(o={})=>music([own_(),drum_()],{g:1,...o});export const march=(o={})=>music(drum_(),{g:.9,...o});
+/* before the game and on the menus: the same band, warming up far away */
+export const lobby=()=>music([...TUNES,SIG,...DR].filter(k=>k!=='verdi').sort(()=>Math.random()-.5),{g:.30});
 export function stopMusic(t=.5){muId++;hype.stop(t);kill(mus,t);mus=null}
 export const playing=()=>!!mus&&A.bus().C&&mus.end>A.bus().C.currentTime;
 /* coach */

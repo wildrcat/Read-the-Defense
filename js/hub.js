@@ -50,12 +50,14 @@ function mount(short){const lv=c.live,sp=lv?lv.sp:C.spec(c,short),s=lv?lv.s:C.st
  window.__host=sp.kind==='title'?c.sch:null;window.__road=sp.at?c.sch:null}
 function play(short){mount(short);const v=venueOf(),g=window.__game;if(g){if(g.venue===v&&(g.host||null)===(window.__host||null)&&(g.road||null)===(window.__road||null)){shut();g.show();return}ss.set('rtd-go',JSON.stringify([slot,short?1:0]));reload(window.__road?'On the road':'Changing stadiums')}else{shut();window.__go(v)}}
 function reload(t){el.hidden=true;$('load').hidden=false;$('lt').textContent=t;$('over').hidden=true;window.__game?.hold(true);setTimeout(()=>{location.reload();setTimeout(()=>{$('lt').textContent='Close the game and open it again. Your career is saved.'},6000)},80)}
+/* another stadium when one is already loaded: back to it if it is the same, otherwise the page starts over with the new one */
+window.__change=v=>{const g=window.__game;$('pick').hidden=true;if(g&&g.venue===v&&!g.host&&!g.road){shut();g.show();return}ls.set('rtd-venue',v);ss.set('rtd-go','v:'+v);reload('Changing stadiums')};
 const shut=()=>{el.hidden=true;window.__game?.hold(false)};
 async function copy(t,done){try{await navigator.clipboard.writeText(t);msg=done}catch(e){msg='Copying is blocked here. Select the text and copy it yourself.'}draw(false)}
 const readForm=()=>{const n=$('nm');if(n&&form)form.name=n.value.replace(/[<>&"]/g,'').slice(0,14)};
 const ACT={
  home:()=>go('home'),slots:()=>go('slots'),
- now(){window.__car=null;window.__host=window.__road=null;if(window.__game){if(window.__game.host||window.__game.road){ss.set('rtd-go','pick');reload('Going to the stadiums');return}shut();window.__game.show();return}el.hidden=true;$('pick').hidden=false},
+ now(){window.__car=null;window.__host=window.__road=null;const g=window.__game,v=g&&!g.host&&!g.road?g.venue:ls.get('rtd-venue');for(const b of document.querySelectorAll('#pick .vc'))b.classList.toggle('on',b.dataset.v===v);g?.hold(true);el.hidden=true;$('pick').hidden=false},
  learn(){window.__car=null;window.__host=window.__road=null;const g=window.__game;if(g&&!g.host&&!g.road){shut();g.show();setTimeout(g.learn,60);return}if(g){ss.set('rtd-go','learn');reload('Setting up the lesson');return}window.__learn=1;el.hidden=true;window.__go(ls.get('rtd-venue')||'prairie')},
  cont(){c=C.load(slot);if(c)go('hub','week')},
  load(b){slot=+b.dataset.i;ls.set('rtd-slot',slot);c=C.load(slot);if(c)go('hub','week')},
@@ -79,4 +81,4 @@ el.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&
 window.__hub={home:()=>{c=C.load(slot);go('home')},hub:()=>{c=C.load(slot)||c;c?go('hub','week'):go('home')},result:()=>{if(res)go('result');else window.__hub.hub()},get c(){return c}};
 /* the page may have been reloaded on the way to another stadium */
 const p=ss.get('rtd-go');ss.set('rtd-go',null);const direct=new URLSearchParams(location.search).get('v_');
-if(direct)0;else if(p==='pick')ACT.now();else if(p==='learn')ACT.learn();else if(p){try{const[i,sh]=JSON.parse(p);slot=i;c=C.load(i);if(c&&c.phase==='week')play(!!sh);else go('home')}catch(e){go('home')}}else go('home');
+if(direct)0;else if(p?.startsWith('v:')){el.hidden=true;window.__go(p.slice(2))}else if(p==='pick')ACT.now();else if(p==='learn')ACT.learn();else if(p){try{const[i,sh]=JSON.parse(p);slot=i;c=C.load(i);if(c&&c.phase==='week')play(!!sh);else go('home')}catch(e){go('home')}}else go('home');
