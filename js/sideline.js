@@ -5,7 +5,7 @@ import {VN,US,sq} from './venue.js';
 const zin=(z,e)=>{const h=VN.hz?.[e>0?1:0];return !h||h>61.4||z<55.6?z:55.6+(z-55.6)*(h-55.6)/(61.4-55.6)};
 import * as T from 'three/webgpu';
 import {Fn,abs,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeometry,uniform,attribute,length,max,sin,clamp as tclamp,time,dot,step as tstep,varying} from 'three/tsl';
-import {R,Body,POSE,author} from './rig.js';
+import {shape,R,Body,POSE,author} from './rig.js';
 import {YD,uWet} from './players.js';
 let sd=11;const rn=(a=1,b=0)=>{sd=(sd*48271)%2147483647;return b+sd/2147483647*(a-b)},pick=a=>a[Math.floor(rn()*a.length)];
 /* the point people move away from (x, z in stadium metres, strength), and how excited each bench is */
@@ -36,7 +36,7 @@ function poses(){if(POSE.s_cam)return;const A=(n,s)=>author(n,s);
   A('s_sit3',{h:.52,lean:.02,head:-.05,fL:[.24,0,.50],fR:[-.18,0,.36],hL:[.30,.60,.10],hR:[-.07,1.10,.26],curl:.5,knee:.2})}
 /* one posed body as plain arrays */
 const cache=new Map();
-function bake(l,key,pose,k,parts,fat=0){const id=key+pose+k+(parts||'')+fat;if(cache.has(id))return cache.get(id);const b=new Body();b.pose=POSE[pose];b.k=k;if(fat)b.thick=Object.keys(R.ix).map(n=>/Spine|Pelvis|Clav|Arm|arm|Thigh|Calf|Neck/.test(n)?1+fat:1);b.fk();const M=new Float32Array(R.n*16);b.matrices(M);const n=l.nv,P=new Float32Array(n*3),N=new Float32Array(n*3),hd=R.ix.Head;let top=-9,hx=0,hz=0,hn=0;
+function bake(l,key,pose,k,parts){const id=key+pose+k+(parts||'');if(cache.has(id))return cache.get(id);const b=new Body(l.g);b.pose=POSE[pose];b.k=k;b.fk();const M=new Float32Array(R.n*16);b.matrices(M);const n=l.nv,P=new Float32Array(n*3),N=new Float32Array(n*3),hd=R.ix.Head;let top=-9,hx=0,hz=0,hn=0;
   for(let i=0;i<n;i++){let x=0,y=0,z=0,u=0,v=0,w=0,hw=0;const a=l.P[i*3],c=l.P[i*3+1],d=l.P[i*3+2],p=l.N[i*l.ns]/127,q=l.N[i*l.ns+1]/127,r=l.N[i*l.ns+2]/127;for(let j=0;j<4;j++){const W=l.W[i*4+j]/255;if(!W)continue;const B=l.J[i*4+j],e=B*16;if(B===hd)hw+=W;x+=W*(M[e]*a+M[e+4]*c+M[e+8]*d+M[e+12]);y+=W*(M[e+1]*a+M[e+5]*c+M[e+9]*d+M[e+13]);z+=W*(M[e+2]*a+M[e+6]*c+M[e+10]*d+M[e+14]);u+=W*(M[e]*p+M[e+4]*q+M[e+8]*r);v+=W*(M[e+1]*p+M[e+5]*q+M[e+9]*r);w+=W*(M[e+2]*p+M[e+6]*q+M[e+10]*r)}P[i*3]=x;P[i*3+1]=y;P[i*3+2]=z;N[i*3]=u;N[i*3+1]=v;N[i*3+2]=w;if(hw>.8){if(y>top)top=y;hx+=x;hz+=z;hn++}}
   let I=l.I;if(l.parts){const o=[];for(const[pn,s,c]of l.parts)if(!parts||parts.includes(pn))for(let i=s;i<s+c;i++)o.push(l.I[i]);I=o;}
   // only the vertices that are used
@@ -50,11 +50,10 @@ export class Sideline{
   constructor(buf,tx,assets,tones){poses();this.group=new T.Group();this.people=[];this.meshes=[];
     const hl=new Uint32Array(buf,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),o=4+hl;this.white=h.white;
     this.cast=h.cast.map(c=>({nv:c.nv,ni:c.ni,f:c.f,gain:1/Math.pow(c.g,2.2),ns:3,P:Float32Array.from(new Int16Array(buf.slice(o+c.P[0],o+c.P[0]+c.P[1]*2)),x=>x/12000),N:new Int8Array(buf,o+c.N[0],c.N[1]),U:new Uint16Array(buf.slice(o+c.U[0],o+c.U[0]+c.U[1]*2)),J:new Uint8Array(buf,o+c.J[0],c.J[1]),W:new Uint8Array(buf,o+c.W[0],c.W[1]),I:new Uint16Array(buf.slice(o+c.I[0],o+c.I[0]+c.I[1]*2))}));
-    this.tones=tones;this.pl=this.playerLod();this.chunks=new Map();this.blob=[];this.place();
+    this.tones=tones;this.pl=this.playerLod();this.pls=[[1],[0,1],[0,0,1],[.1,0,0,.9],[0,0,0,.3,.7],[0,0,0,.15,0,.85]].map((w,i)=>{const s=shape(w);return{...this.pl,P:s.lods[1].P,N:s.lods[1].N,g:s,k:s.k,id:i}});this.chunks=new Map();this.blob=[];this.place();
     assets.bench.off.positionNode=move();assets.bench.def.positionNode=move();const civ=this.civMat(tx.side);for(const[k,c]of this.chunks){if(c.a.n)this.build(c.a,civ,0);if(c.off.n)this.build(c.off,assets.bench.off,1);if(c.def.n)this.build(c.def,assets.bench.def,1)}this.blobs();this.chunks=null;cache.clear()}
-  /* the far version of a player, with a light version of the face mask added back */
-  playerLod(){const l=R.lods[2],m=R.lods[1],pt=m.parts.find(p=>p[0]==='mask'),cell=.017,key=new Map(),src=[],I=[];const id=v=>{const k=[0,1,2].map(a=>Math.round(m.P[v*3+a]/cell)).join();if(!key.has(k)){key.set(k,src.length);src.push(v)}return key.get(k)};for(let i=pt[1];i<pt[1]+pt[2];i+=3){const a=id(m.I[i]),b=id(m.I[i+1]),c=id(m.I[i+2]);if(a!==b&&b!==c&&a!==c)I.push(a,b,c)}
-    const n0=l.nv,n=n0+src.length,cat=(k,s,C)=>{const o=new C(n*s);o.set(l[k].subarray(0,n0*s));src.forEach((v,i)=>{for(let j=0;j<s;j++)o[(n0+i)*s+j]=m[k][v*s+j]});return o},L={nv:n,ns:4,P:cat('P',3,Float32Array),N:cat('N',4,Int8Array),U:cat('U',2,Float32Array),U2:cat('U2',2,Float32Array),J:cat('J',4,Uint8Array),W:cat('W',4,Uint8Array),parts:[...l.parts,['mask',l.I.length,I.length]]};L.I=new Uint16Array(l.I.length+I.length);L.I.set(l.I);I.forEach((v,i)=>L.I[l.I.length+i]=v+n0);return L}
+  /* the far version of a player: the points of the middle one, joined by a third of the triangles, so the paint stays where it belongs */
+  playerLod(){const l=R.lods[1];return{nv:l.nv,ns:4,P:l.P,N:l.N,U:l.U,U2:l.U2,J:l.J,W:l.W,parts:R.far.parts,I:R.far.I}}
   civMat(map){const m=new T.MeshStandardNodeMaterial(),t=texture(map),k=attribute('tint','vec4'),g=attribute('base','vec4').z.floor().div(50),msk=smoothstep(.35,.85,t.a),lum=dot(t.rgb,vec3(.33,.34,.33));m.positionNode=move();const y=positionGeometry.y;m.colorNode=tmix(t.rgb,vec3(lum).mul(g).mul(k.rgb),msk.mul(k.a)).mul(float(1).sub(smoothstep(.8,1.5,y).mul(.14).add(.14).mul(uWet)));m.roughnessNode=float(.80).sub(uWet.mul(.24));m.envMapIntensity=1.05;return m}
   chunk(x,z){const k=Math.abs(z)>48?'e'+Math.sign(z):Math.sign(x)+','+Math.floor((z+48)/19.2);if(!this.chunks.has(k))this.chunks.set(k,{a:new Buf,off:new Buf,def:new Buf});return this.chunks.get(k)}
   /* put a person down. who: index into the cast. opt: tint, extras */
@@ -64,7 +63,7 @@ export class Sideline{
     if(o.cap)this.cap(H,o.cap);if(o.set)this.headset(H);if(o.badge){const p=B.b.P(R.ix.Spine2);this.box(.075,.105,.012,p[0]+.02,p[1]-.13,p[2]+.155,o.badge)}if(o.gear)o.gear(this,B);c.mark(me_);return B}
   solid(x,z,pose){const p={x,z,r:.21,h:/s_k/.test(pose)?1.1:/sit/.test(pose)?1.05:1.5,m:92,soft:!/sit/.test(pose)};this.people.push(p);return p}
   shade(x,z,yaw,r){this.blob.push([x,z,r])}
-  player(team,pose,x,z,yaw,o={}){const l=this.pl,off=team==='off',parts=['jersey','pants','belt','legs','arms','head',...(o.bare?[]:['shell','mask'])],[k,fat]=pick([[.955,-.03],[.985,0],[1,.05],[1.03,.09],[1.045,.20],[1.05,0]]),B=bake(l,'p',pose,k,parts,fat),c=this.chunk(x,z)[team],cs=Math.cos(yaw),sn=Math.sin(yaw),b0=c.n,num=1+Math.floor(rn(98)),tn=Math.floor(rn(8)),tone=this.tones[tn],ph=rn(),kind=o.kind??(off?1:2);
+  player(team,pose,x,z,yaw,o={}){const l=this.pl,off=team==='off',parts=['jersey','pants','belt','legs','shoes','arms','head',...(o.bare?[]:['shell','mask'])],vr=pick(this.pls),B=bake(vr,'p'+vr.id,pose,vr.k,parts),c=this.chunk(x,z)[team],cs=Math.cos(yaw),sn=Math.sin(yaw),b0=c.n,num=1+Math.floor(rn(98)),tn=Math.floor(rn(8)),tone=this.tones[tn],ph=rn(),kind=o.kind??(off?1:2);
     const nr=Math.floor(rn(24.9));
     const put=(v,X,Y,Z,U,V,W)=>{c.room(27);const O=c.v,k=c.k;O[k]=x+X*cs+Z*sn;O[k+1]=Y;O[k+2]=z-X*sn+Z*cs;O[k+3]=U*cs+W*sn;O[k+4]=V;O[k+5]=-U*sn+W*cs;O[k+6]=0;O[k+7]=l.U[v*2];O[k+8]=l.U[v*2+1];O[k+9]=l.U2[v*2];O[k+10]=l.U2[v*2+1];O[k+11]=l.P[v*3]/2.2;O[k+12]=l.P[v*3+1]/2.2;O[k+13]=l.P[v*3+2]/2.2;O[k+14]=l.N[v*4+2]/127;O[k+15]=num>9?Math.floor(num/10)/255:0;O[k+16]=(num%10)/255;O[k+17]=nr/255;O[k+18]=tn/255;O[k+19]=tone[0]/2;O[k+20]=tone[1]/2;O[k+21]=tone[2]/2;O[k+22]=num>9?1:0;O[k+23]=x;O[k+24]=z;O[k+25]=ph;O[k+26]=kind;c.k=k+27;c.n++};
     for(const v of B.use){put(v,B.P[v*3],B.P[v*3+1],B.P[v*3+2],B.N[v*3],B.N[v*3+1],B.N[v*3+2]);}for(const i of B.I)c.i.push(b0+i);

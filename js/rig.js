@@ -19,34 +19,30 @@ const frameF=(o,dx,dy,dz,nx,ny,nz)=>{let l=1/Math.sqrt(dx*dx+dy*dy+dz*dz);dx*=l;
 // shortest rotation from a to b
 const arcF=(o,ax,ay,az,bx,by,bz)=>{const la=1/Math.sqrt(ax*ax+ay*ay+az*az),lb=1/Math.sqrt(bx*bx+by*by+bz*bz);ax*=la;ay*=la;az*=la;bx*=lb;by*=lb;bz*=lb;const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,w=1+ax*bx+ay*by+az*bz,l=1/Math.sqrt(x*x+y*y+z*z+w*w);o[0]=x*l;o[1]=y*l;o[2]=z*l;o[3]=w*l};
 const t4=new Float32Array(4),u4=new Float32Array(4),v4=new Float32Array(4);
-/* The jersey came with a neck hole far wider than a neck and nothing under it, so you could see the grass through his shoulders.
-   This closes it: a sloped yoke of the same cloth from the edge of the hole up to the neck, moving with the shoulders outside and the neck inside */
-function yoke(l){const nv=l.P.length/3,[,s0,c0]=l.parts.find(p=>p[0]==='jersey'),hd=l.parts.find(p=>p[0]==='head'),P=l.P,at=new Map(),w=new Int32Array(nv);for(let i=0;i<nv;i++){const k=Math.round(P[i*3]*2000)+','+Math.round(P[i*3+1]*2000)+','+Math.round(P[i*3+2]*2000);if(!at.has(k))at.set(k,i);w[i]=at.get(k)}
-  const E=new Set(),nx=new Map();for(let i=s0;i<s0+c0;i+=3)for(let j=0;j<3;j++)E.add(w[l.I[i+j]]+'_'+w[l.I[i+(j+1)%3]]);for(const e of E){const[a,b]=e.split('_').map(Number);if(a!==b&&!E.has(b+'_'+a)&&P[a*3+1]>1.45&&P[b*3+1]>1.45&&Math.abs(P[a*3])<.21)nx.set(a,b)}
-  let loop=[];const seen=new Set();for(const s of nx.keys()){if(seen.has(s))continue;const L=[];let a=s;while(a!==undefined&&!seen.has(a)){seen.add(a);L.push(a);a=nx.get(a)}if(L.length>loop.length)loop=L}if(loop.length<8)return;
-  // jersey cloth to borrow the colour and weave from: a plain spot on the shoulder
-  let cv=0,cm=9;const js=new Set();for(let i=s0;i<s0+c0;i++)js.add(l.I[i]);for(const i of js){const d=Math.hypot(P[i*3]-.205,P[i*3+1]-1.47,P[i*3+2]+.05);if(d<cm){cm=d;cv=i}}
-  const neck=[];{const h=new Set();for(let i=hd[1];i<hd[1]+hd[2];i++)h.add(l.I[i]);for(const i of h)if(P[i*3+1]>1.49&&P[i*3+1]<1.585)neck.push(i)}
-  const n=loop.length,K=5,add=n*(K+1),np=new Float32Array(add*3),nj=new Uint8Array(add*4),nw=new Uint8Array(add*4),nu=new Float32Array(add*2),nu2=new Float32Array(add*2),nn=new Int8Array(add*4),I=[];
-  const cx=0,cz=-.022;for(let k=0;k<=K;k++)for(let i=0;i<n;i++){const v=loop[i],o=k*n+i,x=P[v*3],y=P[v*3+1],z=P[v*3+2],a=Math.atan2(x-cx,z-cz),ix=cx+Math.sin(a)*.066,iz=cz+Math.cos(a)*.066,iy=1.556-.020*Math.cos(a)*(Math.cos(a)>0?1.4:-.3),t=k/K,e=t*t*(3-2*t);
-      np[o*3]=x+(ix-x)*t;np[o*3+1]=y+(iy-y)*(t*.62+e*.38)+Math.sin(t*Math.PI)*.010;np[o*3+2]=z+(iz-z)*t;
-      let b=neck[0],bd=9;if(k)for(const q of neck){const d=Math.hypot(P[q*3]-ix,P[q*3+1]-iy,P[q*3+2]-iz);if(d<bd){bd=d;b=q}}
-      const M=new Map(),put=(q,f)=>{for(let j=0;j<4;j++)if(l.W[q*4+j])M.set(l.J[q*4+j],(M.get(l.J[q*4+j])||0)+l.W[q*4+j]*f)};put(v,1-t);if(k)put(b,t);const top=[...M].sort((p,q)=>q[1]-p[1]).slice(0,4),sm=top.reduce((p,q)=>p+q[1],0);let left=255;top.forEach(([j,f],m)=>{const g=m===top.length-1?left:Math.min(left,Math.round(f/sm*255));nj[o*4+m]=j;nw[o*4+m]=g;left-=g});
-      nu[o*2]=l.U[cv*2]+(Math.abs(np[o*3])-P[cv*3])*.012;nu[o*2+1]=l.U[cv*2+1]+(np[o*3+2]-P[cv*3+2])*.012;nu2[o*2]=l.U2[cv*2];nu2[o*2+1]=l.U2[cv*2+1];
-      if(k){const p=(k-1)*n,j=(i+1)%n;I.push(nv+p+j,nv+p+i,nv+o,nv+p+j,nv+o,nv+k*n+j)}}
-  {const N=new Float32Array(add*3);for(let i=0;i<I.length;i+=3){const[a,b,c]=[I[i]-nv,I[i+1]-nv,I[i+2]-nv].map(q=>q*3),u=[0,1,2].map(j=>np[b+j]-np[a+j]),v=[0,1,2].map(j=>np[c+j]-np[a+j]),m=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const q of[a,b,c])for(let j=0;j<3;j++)N[q+j]+=m[j]}
-    for(let i=0;i<add;i++){let q=[N[i*3],N[i*3+1],N[i*3+2]];const m=Math.hypot(...q)||1;q=q.map(x=>x/m);if(i<n){const v=loop[i];q=q.map((x,j)=>x*.4+l.N[v*4+j]/127*.6);const g=Math.hypot(...q)||1;q=q.map(x=>x/g)}for(let j=0;j<3;j++)nn[i*4+j]=Math.round(q[j]*127)}}
-  const cat=(a,b)=>{const o=new a.constructor(a.length+b.length);o.set(a);o.set(b,a.length);return o};l.parts=[...l.parts,['yoke',l.I.length,I.length]];l.I=cat(l.I,I);l.P=cat(l.P,np);l.N=cat(l.N,nn);l.U=cat(l.U,nu);l.U2=cat(l.U2,nu2);l.J=cat(l.J,nj);l.W=cat(l.W,nw);if(l.nv!=null)l.nv=nv+add;if(l.ni!=null)l.ni=l.I.length}
+/* Six real bodies share one set of triangles, seams and paint: receiver, corner, back, linebacker, D-line, O-line. A man is a mixture of them, skeleton included, so nobody is a stretched copy of somebody else.
+   w: how much of each (they add up to one). Gives the points and normals for every level of detail, where his joints are, and how tall he stands */
+export const BUILDS=['wr','slim','back','big','dline','oline'];
+const normals=(l,P)=>{if(!l.weld){const m=new Map();l.weld=new Int32Array(l.nv);for(let i=0;i<l.nv;i++){const k=Math.round(l.P[i*3]*4e4)+','+Math.round(l.P[i*3+1]*4e4)+','+Math.round(l.P[i*3+2]*4e4);if(!m.has(k))m.set(k,i);l.weld[i]=m.get(k)}}
+  const N=new Float32Array(l.nv*3),I=l.I,w=l.weld;for(let t=0;t<I.length;t+=3){const a=w[I[t]]*3,b=w[I[t+1]]*3,c=w[I[t+2]]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const e of[a,b,c]){N[e]+=x;N[e+1]+=y;N[e+2]+=z}}
+  for(let i=0;i<l.nv;i++){const a=w[i]*3,e=i*3;if(a!==e){N[e]=N[a];N[e+1]=N[a+1];N[e+2]=N[a+2]}}for(let i=0;i<l.nv*3;i+=3){const m=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=m;N[i+1]/=m;N[i+2]/=m}return N};
+export function shape(w){const on=R.builds.map((b,i)=>[b,w[i+1]||0]).filter(q=>q[1]),rp=Float32Array.from(R.rp);let k=R.k0*(w[0]||0);for(const[b,f]of on){k+=b.k*f;for(let i=0;i<rp.length;i++)rp[i]+=b.R[i]*f}
+  return{...skel(rp),k,lods:R.lods.map((l,j)=>{const P=Float32Array.from(l.P),D=new Float32Array(l.nv*3),N=new Int8Array(l.nv*4);for(const[b,f]of on){const q=b.Q[j],n=b.N[j]||(b.N[j]=(()=>{const V=Float32Array.from(l.P);for(let i=0;i<V.length;i++)V[i]+=q[i]*.0004;const a=normals(l,V),b0=l.N0||(l.N0=normals(l,l.P));for(let i=0;i<a.length;i++)a[i]-=b0[i];return a})());for(let i=0;i<P.length;i++){P[i]+=q[i]*.0004*f;D[i]+=n[i]*f}}
+    for(let i=0;i<l.nv;i++){const x=l.N[i*4]/127+D[i*3],y=l.N[i*4+1]/127+D[i*3+1],z=l.N[i*4+2]/127+D[i*3+2],m=127/(Math.hypot(x,y,z)||1);N[i*4]=x*m;N[i*4+1]=y*m;N[i*4+2]=z*m}return{P,N}})}}
+/* offsets from joint to joint and limb lengths, for one man's skeleton */
+function skel(rp){const n=R.n,off=new Float32Array(n*3),q=R.restQ,p=i=>[rp[i*3],rp[i*3+1],rp[i*3+2]],len_={};for(let i=0;i<n;i++){const a=R.par[i];off.set(a<0?p(i):qrot(qinv(q(a)),sub(p(i),p(a))),i*3)}
+  for(const S of['L','R'])for(const[k,a,b,c]of[['arm','UpperArm','Forearm','Hand'],['leg','Thigh','Calf','Foot']]){const A=p(R.ix[`${S} ${a}`]),B=p(R.ix[`${S} ${b}`]),C=p(R.ix[`${S} ${c}`]);len_[S+k]=[len(sub(B,A)),len(sub(C,B))]}return{rp,off,len:len_}}
+/* hip heights in the poses were written for shorter legs */
+const hipY=y=>R.hip[1]+(y-R.hip[0])*R.hip[2];
 export async function loadRig(buf,far){
   const hl=new Uint32Array(buf,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),o=4+hl;
   const f32=([a,n])=>new Float32Array(buf,o+a,n),i16=([a,n])=>new Int16Array(buf,o+a,n),u8=([a,n])=>new Uint8Array(buf,o+a,n),i8=([a,n])=>new Int8Array(buf,o+a,n),u16=([a,n])=>new Uint16Array(buf,o+a,n);
   const n=h.bones.length,ix=Object.fromEntries(h.bones.map((b,i)=>[b,i]));
   R={n,ix,par:Int16Array.from(h.parent),main:h.main.map(b=>ix[b]),rq:f32(h.restQ),rp:f32(h.restP),off:new Float32Array(n*3),lq:new Float32Array(n*4),ibq:new Float32Array(n*4),ax:new Float32Array(n*3),lods:h.lods.map(l=>({...l,P:f32(l.P),N:i8(l.N),U:f32(l.U),U2:f32(l.U2),J:u8(l.J),W:u8(l.W),I:u16(l.I)})),clips:{},names:h.bones};
-  R.lods.forEach(yoke);
+  R.hip=h.hip;R.k0=h.k;R.builds=h.builds.map(b=>({n:b.n,k:b.k,R:f32(b.R),Q:b.Q.map(i16),N:[]}));
   // a third as many triangles over the same points, for men a long way off
   if(far){const s=atob(far.idx),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);R.far={parts:far.parts,I:new Uint16Array(u.buffer)}}
   const q=i=>[...R.rq.subarray(i*4,i*4+4)],p=i=>[...R.rp.subarray(i*3,i*3+3)];R.restQ=q;R.restP=p;
-  for(let i=0;i<n;i++){const a=R.par[i];R.off.set(a<0?p(i):qrot(qinv(q(a)),sub(p(i),p(a))),i*3);R.lq.set(a<0?q(i):qmul(qinv(q(a)),q(i)),i*4);R.ibq.set(qinv(q(i)),i*4);R.ax.set(norm(qrot(q(i),[1,0,0])),i*3)}{const e=ix.Head*3;for(let j=0;j<3;j++)R.off[e+j]*=.76} // the helmet sits down on the pads
+  for(let i=0;i<n;i++){const a=R.par[i];R.off.set(a<0?p(i):qrot(qinv(q(a)),sub(p(i),p(a))),i*3);R.lq.set(a<0?q(i):qmul(qinv(q(a)),q(i)),i*4);R.ibq.set(qinv(q(i)),i*4);R.ax.set(norm(qrot(q(i),[1,0,0])),i*3)}R.base=skel(R.rp);
   
   R.desc=Array.from({length:n},(_,i)=>{const d=[];for(let j=i+1;j<n;j++){let a=R.par[j];while(a>=0){if(a===i){d.push(j);break}a=R.par[a]}}return Int16Array.from(d)});
   // limb constants: rest frame inverse times rest rotation, so a solved direction maps straight to a bone rotation
@@ -55,7 +51,7 @@ export async function loadRig(buf,far){
   R.finger=h.bones.map(b=>/Finger/.test(b)?{side:b[0]==='L'?1:-1,f:+b[8],j:+(b[9]||0)}:null);R.fing=h.bones.map((b,i)=>i).filter(i=>R.finger[i]);
   buildPoses();return R}
 /* Pose: local quaternions per bone plus root position */
-export const newPose=()=>({q:Float32Array.from(R.lq),r:[0,.895,0]});
+export const newPose=()=>({q:Float32Array.from(R.lq),r:[0,R.rp[1],0]});
 export const copyPose=(a,b)=>{a.q.set(b.q);a.r[0]=b.r[0];a.r[1]=b.r[1];a.r[2]=b.r[2]};
 export function sample(pose,name,phase,w=1){ // phase 0..1; w below 1 blends over what is already there. Cubic in time, so 30 fps capture plays back smoothly at any rate.
   const c=R.clips[name],n=c.n,f=c.loop?(((phase%1)+1)%1)*n:clamp(phase,0,1)*(n-1),i1=Math.floor(f)%n,wrap=i=>c.loop?(i+n)%n:clamp(i,0,n-1),i0=wrap(i1-1),i2=wrap(i1+1),i3=wrap(i1+2),t=f-Math.floor(f),m=R.main,k=m.length,Q=c.q;
@@ -65,22 +61,22 @@ export function sample(pose,name,phase,w=1){ // phase 0..1; w below 1 blends ove
     if(w>=1)pose.q.set(v4,d);else nlF(pose.q,d,pose.q,d,v4,0,w)}
   for(let z=0;z<3;z++){const v=c.r[i0*3+z]*a0+c.r[i1*3+z]*a1+c.r[i2*3+z]*a2+c.r[i3*3+z]*a3;pose.r[z]=w>=1?v:mix(pose.r[z],v,w)}}
 export function blend(o,a,b,t){if(t<=0){if(o!==a)copyPose(o,a);return}if(t>=1){if(o!==b)copyPose(o,b);return}for(let i=0,k=0;i<R.n;i++,k+=4)nlF(o.q,k,a.q,k,b.q,k,t);for(let z=0;z<3;z++)o.r[z]=mix(a.r[z],b.r[z],t)}
-export function fingers(pose,curlL,curlR,spread=0){for(const i of R.fing){const g=R.finger[i],c=g.side>0?curlL:curlR,th=g.f===0;pose.q.set(qmul([...R.lq.subarray(i*4,i*4+4)],qmul(qax([0,1,0],th?0:spread*(g.f-2.5)*.16*(g.j?0:1)*g.side),qax([0,0,1],(th?c*.45:c*(g.j===0?.75:1.05))))),i*4)}}
+export function fingers(pose,curlL,curlR,spread=0){for(const i of R.fing){const g=R.finger[i],c=g.side>0?curlL:curlR,th=g.f===0;pose.q.set(qmul([...R.lq.subarray(i*4,i*4+4)],qmul(qax([0,1,0],th?(g.j===0?-.22*g.side:0):(spread*(g.f-2.5)*.16+(g.f-2.5)*-.030)*(g.j?0:1)*g.side),qax([0,0,1],th?c*(g.j===0?.30:.60):c*[0,.72,.92,1.06,1.20][g.f]*(g.j===0?.70:g.j===1?1.15:.80)+(g.j===1?.10:.04)))),i*4)}}
 /* critically damped spring: smooth start, smooth stop, no overshoot */
 export const spring=(o,k,target,w,dt)=>{const kv=k+'_v',x=(o[k]||0)-target,v=o[kv]||0,e=Math.exp(-w*dt),j=(v+w*x)*dt;o[k]=target+(x+j)*e;o[kv]=(v-w*j)*e;return o[k]};
 /* World transforms for one body */
 export class Body{
-  constructor(){this.q=Float32Array.from(R.rq);this.p=Float32Array.from(R.rp);this.pose=newPose();this.root={p:[0,0,0],q:[0,0,0,1]};this.k=1;this.thick=null}
+  constructor(g=R.base){this.g=g;this.q=Float32Array.from(R.rq);this.p=Float32Array.from(g.rp);this.pose=newPose();this.root={p:[0,0,0],q:[0,0,0,1]};this.k=1;this.thick=null}
   P(i){const p=this.p,k=i*3;return[p[k],p[k+1],p[k+2]]}
   Q(i){const q=this.q,k=i*4;return[q[k],q[k+1],q[k+2],q[k+3]]}
-  one(i){const a=R.par[i],k=this.k,q=this.q,p=this.p;mulF(q,i*4,q,a*4,this.pose.q,i*4);const e=a*4,o=i*3,x=q[e],y=q[e+1],z=q[e+2],w=q[e+3],vx=R.off[o]*k,vy=R.off[o+1]*k,vz=R.off[o+2]*k,tx=2*(y*vz-z*vy),ty=2*(z*vx-x*vz),tz=2*(x*vy-y*vx),u=a*3;p[o]=p[u]+vx+w*tx+y*tz-z*ty;p[o+1]=p[u+1]+vy+w*ty+z*tx-x*tz;p[o+2]=p[u+2]+vz+w*tz+x*ty-y*tx}
+  one(i){const a=R.par[i],k=this.k,q=this.q,p=this.p;mulF(q,i*4,q,a*4,this.pose.q,i*4);const e=a*4,o=i*3,x=q[e],y=q[e+1],z=q[e+2],w=q[e+3],O=this.g.off,vx=O[o]*k,vy=O[o+1]*k,vz=O[o+2]*k,tx=2*(y*vz-z*vy),ty=2*(z*vx-x*vz),tz=2*(x*vy-y*vx),u=a*3;p[o]=p[u]+vx+w*tx+y*tz-z*ty;p[o+1]=p[u+1]+vy+w*ty+z*tx-x*tz;p[o+2]=p[u+2]+vz+w*tz+x*ty-y*tx}
   fk(){const r=this.root,P=this.pose,k=this.k;mulF(this.q,0,r.q,0,P.q,0);const v=qrot(r.q,[P.r[0]*k,P.r[1]*k,P.r[2]*k]);this.p[0]=r.p[0]+v[0];this.p[1]=r.p[1]+v[1];this.p[2]=r.p[2]+v[2];for(let i=1;i<R.n;i++)this.one(i)}
   sub(i){const d=R.desc[i];for(let j=0;j<d.length;j++)this.one(d[j])}
   bake(i){const p=R.par[i];if(p<0)imulF(this.pose.q,0,this.root.q,0,this.q,0);else imulF(this.pose.q,i*4,this.q,p*4,this.q,i*4)}
   setQ(i,q){this.q.set(q,i*4);this.bake(i);this.sub(i)}
   turn(i,q){mulF(t4,0,q,0,this.q,i*4);this.q.set(t4,i*4);this.bake(i);this.sub(i)}
   ik(limb,tx,ty,tz,px,py,pz,w=1){ // two bone solve in world space toward t with the joint bending toward p
-    if(w<=0)return;const L=R.limb[limb],p=this.p,q=this.q,k=this.k,a=L.A*3,b=L.B*3,c=L.C*3,l1=L.l1*k,l2=L.l2*k;if(w<1){tx=mix(p[c],tx,w);ty=mix(p[c+1],ty,w);tz=mix(p[c+2],tz,w)}
+    if(w<=0)return;const L=R.limb[limb],p=this.p,q=this.q,k=this.k,a=L.A*3,b=L.B*3,c=L.C*3,Z_=this.g.len[limb],l1=Z_[0]*k,l2=Z_[1]*k;if(w<1){tx=mix(p[c],tx,w);ty=mix(p[c+1],ty,w);tz=mix(p[c+2],tz,w)}
     const sx=p[a],sy=p[a+1],sz=p[a+2];let dx=tx-sx,dy=ty-sy,dz=tz-sz,D=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-4;dx/=D;dy/=D;dz/=D;D=clamp(D,Math.abs(l1-l2)+.03,(l1+l2)*.996);
     const pd=px*dx+py*dy+pz*dz;px-=dx*pd;py-=dy*pd;pz-=dz*pd;const pl=1/(Math.sqrt(px*px+py*py+pz*pz)||1);px*=pl;py*=pl;pz*=pl;
     const x=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-x*x)),ex=sx+dx*x+px*h,ey=sy+dy*x+py*h,ez=sz+dz*x+pz*h,nx=dy*pz-dz*py,ny=dz*px-dx*pz,nz=dx*py-dy*px;
@@ -88,7 +84,7 @@ export class Body{
     frameF(t4,sx+dx*D-ex,sy+dy*D-ey,sz+dz*D-ez,nx,ny,nz);mulF(u4,0,t4,0,L.cb,0);const lq=w<1;if(lq){v4.set(q.subarray(L.B*4,L.B*4+4));nlF(u4,0,v4,0,u4,0,w)}
     this.one(L.B);q.set(u4,L.B*4);this.bake(L.B);this.sub(L.B)}
   // nudge a solved leg so its foot lands on t, keeping the knee's own bend plane. A zero offset changes nothing, so it never pops.
-  nudge(limb,tx,ty,tz,hx,hz,bias=1){const L=R.limb[limb],p=this.p,q=this.q,k=this.k,a=L.A*3,b=L.B*3,c=L.C*3,l1=L.l1*k,l2=L.l2*k,sx=p[a],sy=p[a+1],sz=p[a+2],ux=p[b]-sx,uy=p[b+1]-sy,uz=p[b+2]-sz,wx=p[c]-p[b],wy=p[c+1]-p[b+1],wz=p[c+2]-p[b+2];
+  nudge(limb,tx,ty,tz,hx,hz,bias=1){const L=R.limb[limb],p=this.p,q=this.q,k=this.k,a=L.A*3,b=L.B*3,c=L.C*3,Z_=this.g.len[limb],l1=Z_[0]*k,l2=Z_[1]*k,sx=p[a],sy=p[a+1],sz=p[a+2],ux=p[b]-sx,uy=p[b+1]-sy,uz=p[b+2]-sz,wx=p[c]-p[b],wy=p[c+1]-p[b+1],wz=p[c+2]-p[b+2];
     let dx=tx-sx,dy=ty-sy,dz=tz-sz,D=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-4;dx/=D;dy/=D;dz/=D;const D0=Math.hypot(p[c]-sx,p[c+1]-sy,p[c+2]-sz);D=clamp(D,Math.abs(l1-l2)+.03,Math.max(D0,(l1+l2)*.992));
     const bi=.16*bias;let px=ux+hx*bi,py=uy,pz=uz+hz*bi;const pd=px*dx+py*dy+pz*dz;px-=dx*pd;py-=dy*pd;pz-=dz*pd;const pl=1/(Math.sqrt(px*px+py*py+pz*pz)||1);px*=pl;py*=pl;pz*=pl;
     const x=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-x*x)),ex=dx*x+px*h,ey=dy*x+py*h,ez=dz*x+pz*h;
@@ -108,7 +104,7 @@ export class Body{
     lim('Larm',4,5,6,U[6],U[7],U[8],-1);lim('Rarm',7,8,9,U[6],U[7],U[8],-1);lim('Lleg',10,11,12,D[6],D[7],D[8],1);lim('Rleg',14,15,16,D[6],D[7],D[8],1);
     for(const[F,T,e,m]of[['L Foot','L Toe0',12,13],['R Foot','R Toe0',16,17]]){const b=I[F],r0=sub(R.restP(I[T]),R.restP(b)),d=[x[m*3]-x[e*3],x[m*3+1]-x[e*3+1],x[m*3+2]-x[e*3+2]];if(Math.hypot(...d)<.02)continue;frameF(f,d[0],d[1],d[2],D[0],D[1],D[2]);frameF(g,r0[0],r0[1],r0[2],1,0,0);this.setQ(b,qmul(qmul([f[0],f[1],f[2],f[3]],qinv([g[0],g[1],g[2],g[3]])),R.restQ(b)))}
     P.r[0]=x[0]/this.k;P.r[1]=x[1]/this.k;P.r[2]=x[2]/this.k}
-  matrices(out){const th=this.thick,k=this.k,q=this.q,p=this.p,rp=R.rp,A=R.ax;for(let i=0;i<R.n;i++){mulF(t4,0,q,i*4,R.ibq,i*4);const x=t4[0],y=t4[1],z=t4[2],w=t4[3],g=th?th[i]:1,e=i*16,o=i*3;
+  matrices(out){const th=this.thick,k=this.k,q=this.q,p=this.p,rp=this.g.rp,A=R.ax;for(let i=0;i<R.n;i++){mulF(t4,0,q,i*4,R.ibq,i*4);const x=t4[0],y=t4[1],z=t4[2],w=t4[3],g=th?th[i]:1,e=i*16,o=i*3;
       let m0=1-2*(y*y+z*z),m1=2*(x*y+z*w),m2=2*(x*z-y*w),m3=2*(x*y-z*w),m4=1-2*(x*x+z*z),m5=2*(y*z+x*w),m6=2*(x*z+y*w),m7=2*(y*z-x*w),m8=1-2*(x*x+y*y);
       if(g!==1){const ax=A[o],ay=A[o+1],az=A[o+2],vx=m0*ax+m3*ay+m6*az,vy=m1*ax+m4*ay+m7*az,vz=m2*ax+m5*ay+m8*az,h=1-g;m0=m0*g+vx*ax*h;m1=m1*g+vy*ax*h;m2=m2*g+vz*ax*h;m3=m3*g+vx*ay*h;m4=m4*g+vy*ay*h;m5=m5*g+vz*ay*h;m6=m6*g+vx*az*h;m7=m7*g+vy*az*h;m8=m8*g+vz*az*h}
       m0*=k;m1*=k;m2*=k;m3*=k;m4*=k;m5*=k;m6*=k;m7*=k;m8*=k;const rx=rp[o],ry=rp[o+1],rz=rp[o+2];
@@ -116,11 +112,11 @@ export class Body{
 }
 /* Authored stances, solved once with IK */
 export const POSE={};
-export function author(name,s){const b=new Body();b.pose=newPose();sample(b.pose,'idle',0);b.pose.r=[0,s.h,s.z||0];b.fk();
+export function author(name,s){const b=new Body();b.pose=newPose();sample(b.pose,'idle',0);b.pose.r=[0,hipY(s.h),s.z||0];b.fk();
   const X=[1,0,0],I=R.ix,t=(n,a,ax=X)=>b.turn(I[n],qax(ax,a));
   t('Pelvis',s.lean*.55);t('Spine1',s.lean*.25);t('Spine2',s.lean*.2);if(s.twist)t('Spine2',s.twist,[0,1,0]);
   t('Neck',-(s.head??s.lean)*.45);t('Head',-(s.head??s.lean)*.5);
-  for(const S of['L','R']){const g=S==='L'?1:-1,f=s['f'+S]||[g*.2,0,0];b.ik(S+'leg',f[0],.1+(f[3]||0),f[2],g*(s.knee??.35),0,1);
+  for(const S of['L','R']){const g=S==='L'?1:-1,f=s['f'+S]||[g*.2,0,0];b.ik(S+'leg',f[0],R.hip[1]+(f[3]||0),f[2],g*(s.knee??.35),0,1);
     const i=I[`${S} Foot`],yaw=g*(s.toe??.22);b.setQ(i,qmul(qmul(qax([0,1,0],yaw),qax(X,(f[3]||0)*4)),R.restQ(i)));
     const h=s['h'+S];if(h){const e=s.el||[.7,-.6,-.5];b.ik(S+'arm',...h,g*e[0],e[1],e[2])}}
   fingers(b.pose,s.curl??.35,s.curl??.35);POSE[name]=b.pose}

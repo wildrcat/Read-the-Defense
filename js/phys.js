@@ -31,9 +31,9 @@ const SHAPE={
 export const KG={OL:142,DL:136,LB:109,TE:114,RB:99,QB:101,S:93,CB:87,WR:90,REF:86};
 export class Rag{
   constructor(player){if(!IDX)init();this.pl=player;const B=player.body,k=B.k;this.k=k;this.x=new Float32Array(N*3);this.o=new Float32Array(N*3);this.w=new Float32Array(N);this.r=new Float32Array(N);this.t=0;this.acc=0;this.grips=[];this.hitV=0;this.contact=0;this.g=1.7;
-    readPts(B,this.x);this.M=KG[player.role]||92;const mass=this.M/105.2;for(let i=0;i<N;i++){this.w[i]=1/(MASS[i]*mass);this.r[i]=RAD[i]*k*(player.body.thick?mix(1,player.body.thick[IDX[i]],.6):1)}
+    readPts(B,this.x);this.M=KG[player.role]||92;const mass=this.M/105.2;for(let i=0;i<N;i++){this.w[i]=1/(MASS[i]*mass);this.r[i]=RAD[i]*k*(player.body.girth||1)}
     // rest lengths from the skeleton itself
-    const rp=PT.map((n,i)=>{const q=R.restP(IDX[i]);if(i===HD)q[1]+=.115;return q});this.c=BONES.map(([a,b,s,m])=>{const L=Math.hypot(rp[a][0]-rp[b][0],rp[a][1]-rp[b][1],rp[a][2]-rp[b][2])*k;return{a,b,s,m,l:m===1?L*(b===HD?.86:.80):L}});
+    const g_=player.body.g.rp,rp=PT.map((n,i)=>{const e=IDX[i]*3,q=[g_[e],g_[e+1],g_[e+2]];if(i===HD)q[1]+=.115;return q});this.c=BONES.map(([a,b,s,m])=>{const L=Math.hypot(rp[a][0]-rp[b][0],rp[a][1]-rp[b][1],rp[a][2]-rp[b][2])*k;return{a,b,s,m,l:m===1?L*(b===HD?.86:.80):L}});
     // hips and shoulder girdle are solid blocks: remember their shape on the body's axes
     const fr=(a,b,u0,u1)=>{let l=[0,1,2].map(z=>rp[a][z]-rp[b][z]),u=[0,1,2].map(z=>rp[u1][z]-rp[u0][z]);const nm=v=>{const m=Math.hypot(...v)||1;return v.map(q=>q/m)};u=nm(u);const d=l[0]*u[0]+l[1]*u[1]+l[2]*u[2];l=nm(l.map((v,z)=>v-u[z]*d));return[...l,...u,l[1]*u[2]-l[2]*u[1],l[2]*u[0]-l[0]*u[2],l[0]*u[1]-l[1]*u[0]]};
     this.blk=[[PEL,[PEL,LP,RP],fr(LP,RP,PEL,CH)],[CH,[CH,NK,LS,RS],fr(LS,RS,PEL,NK)]].map(([w,ids,f])=>{let M=0,c=[0,0,0];for(const i of ids){const m=1/this.w[i];M+=m;for(let z=0;z<3;z++)c[z]+=rp[i][z]*m}c=c.map(v=>v/M);return{w,ids,M,off:ids.map(i=>{const d=[0,1,2].map(z=>(rp[i][z]-c[z])*k);return[0,3,6].map(a=>d[0]*f[a]+d[1]*f[a+1]+d[2]*f[a+2])})}});

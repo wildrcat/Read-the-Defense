@@ -1,7 +1,7 @@
 // The 22 athletes: skinned meshes, uniform materials and the animation layer that turns simulation movement into body motion.
 import * as T from 'three/webgpu';
 import {Fn,texture,uv,vec2,vec3,vec4,float,mix as tmix,smoothstep,positionGeometry,normalMap,normalGeometry,uniform,step as tstep,floor,abs,color,attribute,positionWorld,normalView,max,clamp as tclamp,select,If,cameraPosition,length} from 'three/tsl';
-import {R,Body,POSE,newPose,copyPose,sample,blend,fingers,qmul,qax,qinv,qrot,spring} from './rig.js';
+import {shape,R,Body,POSE,newPose,copyPose,sample,blend,fingers,qmul,qax,qinv,qrot,spring} from './rig.js';
 import {clamp,mix,dist} from './sim.js';
 import {readPts,NP} from './phys.js';
 import {US} from './venue.js';
@@ -21,29 +21,34 @@ export const uRich=uniform(0),uSweat=uniform(0);
 /* fuzz: loose fibres catch the light where cloth turns away from you */
 export const fuzz=(c,w)=>{const e=float(1).sub(tclamp(normalView.z,0,1)),k=e.mul(e).mul(e).mul(w).mul(uRich);return c.mul(k.mul(.55).add(1)).add(vec3(.045).mul(k))};
 export function makeAssets(tx,q){
-  const geo=R.lods.map(l=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(l.P,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(l.N),4,true));g.setAttribute('uv',new T.BufferAttribute(l.U,2));g.setAttribute('huv',new T.BufferAttribute(l.U2,2));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Uint16Array(l.J),4));g.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(l.W),4,true));g.setIndex(new T.BufferAttribute(new Uint16Array(l.I),1));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2.5);return g});
-  const without=(l,skip)=>{const g=geo[l].clone(),I=[];for(const[n,s,c]of R.lods[l].parts)if(!skip.includes(n))for(let i=s;i<s+c;i++)I.push(R.lods[l].I[i]);g.setIndex(new T.BufferAttribute(new Uint16Array(I),1));g.boundingSphere=geo[0].boundingSphere;return g};
-  const thin=skip=>{const g=new T.BufferGeometry(),I=[];for(const n in geo[1].attributes)g.setAttribute(n,geo[1].attributes[n]);for(const[n,s,c]of R.far.parts)if(!skip.includes(n))for(let i=s;i<s+c;i++)I.push(R.far.I[i]);g.setIndex(new T.BufferAttribute(new Uint16Array(I),1));g.boundingSphere=geo[0].boundingSphere;return g},thins=[thin([]),thin(['visor'])],bare=[without(0,['visor']),without(1,['visor'])],headless=without(0,['yoke','head','shell','mask','strap','visor']),dg=sheet();
+  // everything that does not depend on the man is made once: where the paint goes, which bones pull where, which corners make a triangle
+  const SH=R.lods.map(l=>({uv:new T.BufferAttribute(l.U,2),huv:new T.BufferAttribute(l.U2,2),ap:new T.BufferAttribute(l.P,3),skinIndex:new T.Uint16BufferAttribute(new Uint16Array(l.J),4),skinWeight:new T.BufferAttribute(new Uint8Array(l.W),4,true)})),ball_=new T.Sphere(new T.Vector3(0,1,0),2.5);
+  const pickI=(pt,I0,skip)=>{const I=[];for(const[n,s,c]of pt)if(!skip.includes(n))for(let i=s;i<s+c;i++)I.push(I0[i]);return new T.BufferAttribute(new Uint16Array(I),1)},L_=R.lods,NV=['visor'],IX={a:L_.map(l=>new T.BufferAttribute(new Uint16Array(l.I),1)),b:[0,1].map(j=>pickI(L_[j].parts,L_[j].I,NV)),t:[pickI(R.far.parts,R.far.I,[]),pickI(R.far.parts,R.far.I,NV)],fp:pickI(L_[0].parts,L_[0].I,['head','shell','mask','strap','visor'])};
+  const fit=(sh,vz,fp)=>{const A_=sh.lods.map((q,j)=>({position:new T.BufferAttribute(q.P,3),normal:new T.BufferAttribute(q.N,4,true),...SH[j]})),mk=(j,ix)=>{const g=new T.BufferGeometry();for(const n in A_[j])g.setAttribute(n,A_[j][n]);g.setIndex(ix);g.boundingSphere=ball_;return g};sh.lods=null;return{g:vz?[mk(0,IX.a[0]),mk(1,IX.a[1])]:[mk(0,IX.b[0]),mk(1,IX.b[1])],thin:mk(1,IX.t[vz?0:1]),shadow:mk(2,IX.a[2]),fp:fp?mk(0,IX.fp):null}},dg=sheet();
   // cr: the version for the men on the sideline, whose number, face and skin travel with each vertex
   const mat=(team,cr,far)=>{const coat=q.clear&&!q.phone,m=cr||far||!coat?new T.MeshStandardNodeMaterial():new T.MeshPhysicalNodeMaterial();
     const obj=(k,t)=>uniform(t).onObjectUpdate(({object},self)=>{const v=object.userData[k];if(v===undefined)return;if(self.value?.copy)self.value.copy(v);else return v});
     const pn=cr&&attribute('pn','vec4').mul(255).add(.5).floor(),ps=cr&&attribute('ps','vec4'),bp=cr&&attribute('bp','vec4');
-    const num=cr?vec4(select(ps.w.greaterThan(.5),pn.x,-1),pn.y,pn.z,pn.w):obj('num',new T.Vector4(1,2,0,0)),skin=cr?ps.xyz.mul(2):obj('skin',new T.Color(1,1,1)),glove=cr?vec3(.03,.03,.03):obj('glove',new T.Color(.1,.1,.1)),flags=cr?vec2(1,0):obj('flags',new T.Vector2(0,0)); // num: tens, ones, name row, face
-    const alb=texture(tx[team]),orm=texture(tx.orm),msk=texture(tx.mask),P=cr?bp.xyz.mul(2.2):positionGeometry,N=cr?vec3(0,0,bp.w):normalGeometry,huv=attribute('huv','vec2');
+    const num=cr?vec4(select(ps.w.greaterThan(.5),pn.x,-1),pn.y,pn.z,pn.w):obj('num',new T.Vector4(1,2,0,0)),skin=cr?ps.xyz.mul(2):obj('skin',new T.Color(1,1,1)),glove=cr?vec3(.03,.03,.03):obj('glove',new T.Color(.1,.1,.1)),slv=cr?vec3(.03,.03,.03):obj('slv',new T.Color(.1,.1,.1)),flags=cr?vec2(1,0):obj('flags',new T.Vector2(0,0)); // num: tens, ones, name row, face
+    const alb=texture(tx[team]),orm=texture(tx.orm),msk=texture(tx.mask),P=cr?bp.xyz.mul(2.2):attribute('ap','vec3'),N=cr?vec3(0,0,bp.w):normalGeometry,huv=attribute('huv','vec2');
     // numbers, nameplate and shoulder numbers share one lookup: each covers its own patch of the jersey
-    const ink=Fn(()=>{const front=P.z.greaterThan(0),two=num.x.greaterThanEqual(0),top=P.y.greaterThan(1.425).and(abs(P.x).greaterThan(.155)),plate=front.not().and(P.y.greaterThan(1.418)).and(top.not());
-      const h=select(front,float(.205),float(.262)),y0=select(front,float(1.292),float(1.268)),x=select(front,P.x,P.x.negate());
+    const ink=Fn(()=>{const front=P.z.greaterThan(0),two=num.x.greaterThanEqual(0),top=P.y.greaterThan(1.455).and(abs(P.x).greaterThan(.145)),plate=front.not().and(P.y.greaterThan(1.436)).and(top.not());
+      const h=select(front,float(.222),float(.250)),y0=select(front,float(1.288),float(1.298)),x=select(front,P.x,P.x.negate());
       const du=x.div(h.mul(.60)).add(select(two,1,.5)),dv=P.y.sub(y0).div(h).add(.5);
       const sg=select(P.x.greaterThan(0),-1,1),su=P.z.add(.012).mul(sg).div(.052).add(select(two,1,.5)),sv=float(.232).sub(abs(P.x)).div(.066).add(.5);
-      const u=select(top,su,du),v=select(top,sv,dv),cell=floor(u),dd=select(two,select(cell.lessThan(.5),num.x,num.y),num.y),q0=vec2(dd.add(tclamp(u.sub(cell),.004,.996)).div(10),v.mul(.375).add(.625));
-      const pu=P.x.negate().div(.27).add(.5),pv=P.y.sub(1.416).div(.042),q1=vec2(floor(num.z.mod(5)).add(tclamp(pu,.004,.996)).div(5),float(.625).sub(floor(num.z.div(5)).add(float(1).sub(tclamp(pv,.02,.98))).mul(.125)));
-      const okD=u.greaterThan(0).and(u.lessThan(select(two,2,1))).and(v.greaterThan(0)).and(v.lessThan(1)).and(top.or(abs(P.x).lessThan(.22).and(P.y.greaterThan(1.0)))),okP=pu.greaterThan(0).and(pu.lessThan(1)).and(pv.greaterThan(0)).and(pv.lessThan(1)).and(abs(N.z).greaterThan(.3));
+      const u=select(top,su,du),v=select(top,sv,dv),cell=floor(u),dd=select(two,select(cell.lessThan(.5),num.x,num.y),num.y),q0=vec2(dd.add(tclamp(u.sub(cell),.045,.955)).div(10),tclamp(v,.03,.97).mul(.375).add(.625));
+      const pu=P.x.negate().div(.27).add(.5),pv=P.y.sub(1.442).div(.040),q1=vec2(floor(num.z.mod(5)).add(tclamp(pu,.004,.996)).div(5),float(.625).sub(floor(num.z.div(5)).add(float(1).sub(tclamp(pv,.02,.98))).mul(.125)));
+      const okD=u.greaterThan(.05).and(u.lessThan(select(two,float(1.95),float(.95)))).and(v.greaterThan(.03)).and(v.lessThan(.97)).and(top.or(abs(P.x).lessThan(.22).and(P.y.greaterThan(1.0)))),okP=pu.greaterThan(0).and(pu.lessThan(1)).and(pv.greaterThan(0)).and(pv.lessThan(1)).and(abs(N.z).greaterThan(.3));
       const gd=vec4(u.dFdx().div(10),v.dFdx().mul(.375),u.dFdy().div(10),v.dFdy().mul(.375)),gp=vec4(pu.dFdx().div(5),pv.dFdx().mul(.125),pu.dFdy().div(5),pv.dFdy().mul(.125)),gg=select(plate,gp,gd);
-      const at_=select(plate,q1,q0).toVar(),gv=vec4(gg).toVar(),s=vec4(0).toVar();If(select(plate,okP,okD).and(P.y.greaterThan(1.0)),()=>{s.assign(texture(dg,at_).grad(gv.xy,gv.zw))});return select(plate,select(okP,vec2(s.r,s.r),vec2(0,0)),select(okD,vec2(s.b,s.r),vec2(0,0)))})();
-    const clothy=orm.g.greaterThan(.52),isSkin=msk.r,over=tclamp(max(msk.g.mul(flags.x),msk.b.mul(flags.y)),0,1),isHead=huv.x.greaterThan(-.25);
+      const at_=select(plate,q1,q0).toVar(),gv=vec4(gg).toVar(),s=vec4(0).toVar();/* the lookup starts a good way outside the part that is shown: right where it starts, the chip mixes in pixels that never did it, which drew a dotted box round the number */const wide=select(plate,pu.greaterThan(-.2).and(pu.lessThan(1.2)).and(pv.greaterThan(-.6)).and(pv.lessThan(1.6)),u.greaterThan(-.3).and(u.lessThan(2.3)).and(v.greaterThan(-.25)).and(v.lessThan(1.25)));If(wide.and(P.y.greaterThan(1.0)),()=>{s.assign(texture(dg,at_).grad(gv.xy,gv.zw))});return select(plate,select(okP,vec2(s.r,s.r),vec2(0,0)),select(okD,vec2(s.b,s.r),vec2(0,0)))})();
+    const clothy=orm.g.greaterThan(.52),isSkin=msk.r,over_=0,isHead=huv.x.greaterThan(-.25);
+
+    // where a sleeve ends and a glove begins is worked out on the arm itself, so the edge is clean however close you look
+    const fa=R.restP(R.ix['L Forearm']),ha=R.restP(R.ix['L Hand']),da=[0,1,2].map(k=>ha[k]-fa[k]),dd=da.reduce((a,v)=>a+v*v,0),along=abs(P.x).sub(fa[0]).mul(da[0]).add(P.y.sub(fa[1]).mul(da[1])).add(P.z.sub(fa[2]).mul(da[2])).div(dd),aw=along.fwidth().max(.004).min(.05),isArm=isSkin.mul(tstep(huv.x,-.25)),cutA=c=>smoothstep(float(c).sub(aw),float(c).add(aw),along),gl_=isArm.mul(cutA(.90)).mul(flags.x).toVar(),sl_=isArm.mul(cutA(-.19)).mul(float(1).sub(cutA(.90))).mul(flags.y).toVar();
+    const over=tclamp(gl_.add(sl_),0,1);
     const fc=num.w,face=Fn(()=>{const c_=vec3(0).toVar(),u_=vec2(fc.mod(4).add(tclamp(huv.x,.004,.996)).div(4),float(1).sub(floor(fc.div(4))).add(tclamp(huv.y,.004,.996)).div(2)).toVar(),gx=huv.dFdx().div(vec2(4,2)).toVar(),gy=huv.dFdy().div(vec2(4,2)).toVar();If(isHead,()=>{c_.assign(texture(tx.faces,u_).grad(gx,gy).rgb)});return c_})();
     const body=alb.rgb.mul(tmix(vec3(1),skin,isSkin.mul(float(1).sub(over))));
-    let c=select(isHead,face,tmix(body,glove,over));
+    let c=select(isHead,face,tmix(tmix(body,slv,sl_),glove,gl_));
     const cu_=a=>uniform(new T.Vector3(...a)),C1=cu_(team==='off'?US.ink||[.82,.81,.78]:US.opp?.num||[.47,.088,.005]),C2=cu_(team==='off'?US.num:US.opp?.line||[.030,.013,.008]),jersey=clothy.and(isSkin.lessThan(.1)).and(P.y.greaterThan(1.0)),nm=ink.mul(select(jersey,1,0));
     c=tmix(tmix(c,C2,nm.x),C1,nm.y);
     // skin glows a little where it turns away from you; cloth soaks and darkens on the shoulders first
@@ -51,7 +56,7 @@ export function makeAssets(tx,q){
     c=c.mul(tmix(vec3(1),vec3(1.32,.93,.80),sk.mul(grz).mul(.65)));
     if(q.rich)c=fuzz(c,clothy.select(float(1),float(0)).mul(float(1).sub(uWet.mul(.7))));
     m.colorNode=c.mul(float(1).sub(clothy.select(soak,uWet.mul(.03))));
-    m.roughnessNode=tclamp(orm.g.sub(uWet.mul(clothy.select(float(.22),float(.03)))).sub(sk.mul(uWet).mul(.10)).sub(over.mul(.05)).sub(nm.y.mul(.10)),.06,1);
+    m.roughnessNode=tclamp(orm.g.sub(uWet.mul(clothy.select(float(.22),float(.03)))).sub(sk.mul(uWet).mul(.10)).add(sk.mul(.11)).add(sl_.mul(.24)).add(gl_.mul(.06)).sub(nm.y.mul(.10)),.06,1);
     // a film of sweat on bare skin, more of it every quarter
     const sheen_=sk.mul(uSweat).mul(uRich).mul(float(1).sub(uWet));if(q.rich)m.roughnessNode=m.roughnessNode.sub(sheen_.mul(.13)).max(.06);
     const hard=orm.g.lessThan(.27);
@@ -74,7 +79,7 @@ export function makeAssets(tx,q){
     m.normalNode=normalMap(vec3(n0.xy.mul(1.55).add(kn.xy.mul(q.rich?ks.mul(clo.mul(.35).add(1)):ks)).add(fine),n0.z).mul(.5).add(.5));
     if(q.clear&&!coat){const rn_=m.roughnessNode;m.roughnessNode=select(hard,rn_.mul(.5),rn_.sub(sk.mul(uWet).mul(.12)).max(.06))}if(coat){m.clearcoatNode=select(hard,1,sk.mul(uWet).mul(.30));m.clearcoatRoughnessNode=select(hard,.045,.30)}
     m.envMapIntensity=1.1;return m};
-  return{geo,bare,thins,headless,rich:!!q.rich,mats:{off:mat('off'),def:mat('def')},far:{off:mat('off',0,1),def:mat('def',0,1)},bench:{off:mat('off',1),def:mat('def',1)},shadowMat:new T.MeshBasicNodeMaterial()}}
+  return{fit,rich:!!q.rich,mats:{off:mat('off'),def:mat('def')},far:{off:mat('off',0,1),def:mat('def',0,1)},bench:{off:mat('off',1),def:mat('def',1)},shadowMat:new T.MeshBasicNodeMaterial()}}
 class Skel{constructor(){this.bones=Array.from({length:R.n},()=>null);this.boneMatrices=new Float32Array(R.n*16);this.next=new Float32Array(R.n*16);this.previousBoneMatrices=null;this.boneTexture=null;this.previousBoneTexture=null;this.boneInverses=[];for(let i=0;i<R.n;i++)for(let j=0;j<4;j++)this.boneMatrices[i*16+j*5]=this.next[i*16+j*5]=1}
   update(){this.boneMatrices.set(this.next)}dispose(){}}
 // skin tone of each face, measured from its own photo, applied to that player's arms
@@ -84,13 +89,18 @@ const BUILD={OL:[1.045,1.17,1.22,1.2],DL:[1.04,1.14,1.2,1.15],LB:[1.0,1.06,1.12,
 let seed=11;const rs=()=>(seed=(seed*16807)%2147483647)/2147483647;
 export class Player{
   constructor(A,scene,team,role,num,id=0){
-    this.team=team;this.role=role;this.A=A;const b=BUILD[role],h=b[0]*(1+(rs()-.5)*(role==='REF'?.03:.075)),hv=(rs()-.5)*(role==='REF'?0:.17),bv=(rs()-.5)*.10,av=(rs()-.5)*.14,lv=(rs()-.5)*.10;
-    this.body=new Body();this.body.k=h;this.body.thick=Array.from(R.par,(_,i)=>{const n=Object.keys(R.ix)[i];return /Spine|Pelvis|Clav/.test(n)?b[1]+hv*(/Spine$|Pelvis|Spine1/.test(n)?1:.45)+(/Spine2|Clav/.test(n)?bv*.5:0):/Arm|arm/.test(n)?b[2]+hv*.55+av:/Thigh|Calf/.test(n)?b[3]+hv*.6+lv:/Neck/.test(n)?1.06+Math.max(0,b[1]-1)*.8+hv*.4:1});
-    this.sk=new Skel();const ud={num:new T.Vector4(num>9?Math.floor(num/10):-1,num%10,id%25,0),skin:new T.Color(),glove:team==='off'?new T.Color(...(rs()<.5?[.012,.012,.014]:[.62,.6,.58])):new T.Color(...(rs()<.6?[.55,.6,.66]:[.012,.014,.02])),flags:new T.Vector2(role==='QB'?0:1,rs()<.45?1:0)};
+    this.team=team;this.role=role;this.A=A;const mx=MIX[role];
+    if(mx){ // his own body. Two men at the same position are never quite the same size
+      const w=mx.map(v=>v?Math.max(0,v+(rs()-.5)*.34*Math.min(1,v*3)):0);if(role==='WR'&&id%3===2){w[0]=.55;w[1]=0;w[3]=.45}if(role==='DL'&&(id+num)%2){w[3]+=.45;w[4]*=.6}if(role==='LB'&&num%2)w[2]+=.18;const t=w.reduce((a,v)=>a+v,0);for(let i=0;i<6;i++)w[i]/=t;
+      const g=shape(w);this.shp=g;this.body=new Body(g);
+      // how tall he stands without the helmet, in inches: the average for his position, give or take
+      const inch=(TALL[role]||73)+(rs()-.5)*(role==='WR'?1.6:2.6)+(role==='WR'?[1.2,-2.2,2.2][id%3]:0),unit=w.reduce((a,v,i)=>a+v*UNIT[i],0);this.tall=inch;this.body.k=inch*.0254/unit;this.body.girth=1+w[3]*.10+w[4]*.20+w[5]*.26+w[2]*.05-w[1]*.03;const av=(rs()-.5)*.07,lv=(rs()-.5)*.05;this.body.thick=Object.keys(R.ix).map(n=>/Arm|arm/.test(n)?1+av:/Thigh|Calf/.test(n)?1+lv:1)}
+    else{this.body=new Body();this.body.k=BUILD[role][0]*(1+(rs()-.5)*.03);this.body.thick=null}
+    this.sk=new Skel();const ud={num:new T.Vector4(num>9?Math.floor(num/10):-1,num%10,id%25,0),skin:new T.Color(),glove:team==='off'?new T.Color(...(rs()<.5?[.012,.012,.014]:[.62,.6,.58])):new T.Color(...(rs()<.6?[.55,.6,.66]:[.012,.014,.02])),flags:new T.Vector2(role==='QB'?0:1,rs()<.5?1:0),slv:new T.Color(...[US.sleeve||[.012,.012,.014],[.012,.012,.014],[.66,.65,.62]][rs()*3|0])};if(team!=='off'&&rs()<.5)ud.slv.setRGB(...(US.opp?.num||[.47,.088,.005]));
     const mk=(g,m)=>{const o=new T.SkinnedMesh(g,m);o.skeleton=this.sk;o.bindMode='attached';o.bindMatrix=new T.Matrix4();o.bindMatrixInverse=new T.Matrix4();o.updateMatrixWorld=T.Mesh.prototype.updateMatrixWorld;o.matrixAutoUpdate=false;o.boundingSphere=new T.Sphere(new T.Vector3(),1.7);o.userData=ud;scene.add(o);return o};
-    const fc=role==='QB'?2:[0,1,7,2,5,0,3,6,1,4,7,2,0,5,1,7,3,0,6,2,7,4][id%22];ud.num.w=fc;ud.skin.setRGB(...TONE[fc]);const vz=/WR|CB|RB|^S$|LB/.test(role)&&id%3!==1,G=vz?A.geo:A.bare;
-    this.lod=[mk(G[0],A.mats[team]),mk(G[1],(A.far||A.mats)[team]),mk(A.thins?A.thins[vz?0:1]:G[1],(A.far||A.mats)[team])];this.shadow=mk(A.geo[2],A.shadowMat);this.shadow.castShadow=true;this.shadow.layers.set(3);
-    if(team==='off'&&role!=='OL'){this.fp=mk(A.headless,A.mats.off);this.fp.visible=false}
+    const fc=role==='QB'?2:[0,1,7,2,5,0,3,6,1,4,7,2,0,5,1,7,3,0,6,2,7,4][id%22];ud.num.w=fc;ud.skin.setRGB(...TONE[fc]);const vz=/WR|CB|RB|^S$|LB/.test(role)&&id%3!==1,G=this.shp?A.fit(this.shp,vz,team==='off'&&role!=='OL'):{g:vz?A.geo:A.bare,thin:A.thins&&A.thins[vz?0:1],shadow:A.geo[2],fp:A.headless};
+    this.lod=[mk(G.g[0],A.mats[team]),mk(G.g[1],(A.far||A.mats)[team]),mk(G.thin||G.g[1],(A.far||A.mats)[team])];this.shadow=mk(G.shadow,A.shadowMat);this.shadow.castShadow=true;this.shadow.layers.set(3);
+    if(team==='off'&&role!=='OL'){this.fp=mk(G.fp,A.mats.off);this.fp.visible=false}
     for(const o of this.lod)o.receiveShadow=true;if(this.fp)this.fp.receiveShadow=true;
     this.x=this.z=0;this.gt=newPose();this.sp=newPose();this.idle=rs();this.t=rs()*10;this.ph=rs();this.vis=true;this.tw=(rs()-.5);this.f=[{o:0,x:0,z:0,ox:0,oz:0},{o:0,x:0,z:0,ox:0,oz:0}];this.feet=[[0,0,0],[0,0,0]];this.chest=[0,1.3,0];this.S={};this.place(0,0,team==='off'?Math.PI:0)}
   place(x,z,yaw,st){this.ofs=null;this.ragOn=0;this.x=x;this.z=z;const S=this.S={vx:0,vz:0,mv:0,yaw,hip:0,hold:0,eng:0,cat:0,carry:0,grab:0,swim:0,hy:0,hp:0,lx:0,lz:0,run:0,jog:0};this.yaw=yaw;this.fallT=0;this.fallA=0;this.back=false;this.snapSt=true;this.pqOn=0;this.rag=null;this.rise=null;this.jolt=null;this.prevPts=null;this.lastPts=null;this.stN=null;for(const f of this.f){f.o=0;f.ox=f.oz=0}}
@@ -130,7 +140,7 @@ export class Player{
     if(dip>.01){B.turn(I.Spine1,qax([cy,0,-sy],dip*.26));B.turn(I.Neck,qax([cy,0,-sy],-dip*.36));B.turn(I.Head,qax([cy,0,-sy],-dip*.20))}
     if(id>.05){B.turn(I.Spine2,qax([0,1,0],Math.sin(t*.61+n)*.035*id))}
     // plant the feet: a foot in contact stays where it landed until the body really leaves it
-    if(!fallen)for(let i=0;i<2;i++){const L=R.limb[i?'Rleg':'Lleg'],c=L.C*3,p=B.p,fx=p[c],fy=p[c+1],fz=p[c+2],F=this.f[i],down=(a.hop||0)<.02&&fy<(mv>.5?.142:.175)*B.k;
+    if(!fallen)for(let i=0;i<2;i++){const L=R.limb[i?'Rleg':'Lleg'],c=L.C*3,p=B.p,fx=p[c],fy=p[c+1],fz=p[c+2],F=this.f[i],down=(a.hop||0)<.02&&fy<(mv>.5?.127:.160)*B.k;
       if(jump){F.o=0;F.ox=F.oz=0}
       if(down&&!F.o&&!F.cool){F.o=1;F.x=fx+F.ox;F.z=fz+F.oz;const e=sp*.55+Math.hypot(S.lx,S.lz)*.32;if(e>2.2)this.step=[F.x,F.z,e,S.vx-S.lx*.16,S.vz-S.lz*.16]}if(!down){F.o=0;F.cool=0}
       if(F.o){F.ox=F.x-fx;F.oz=F.z-fz;if(Math.hypot(F.ox,F.oz)>mix(.13,.25,mv)){F.o=0;F.cool=1}}
@@ -166,7 +176,7 @@ export class Player{
     this.pq.set(P.q);{const o=this.prevPts||new Float32Array(NP*3);this.prevPts=this.lastPts;this.lastPts=o;readPts(B,o);this.prevDt=dt;if(jump)this.prevPts=null}
     this.finish()}
   /* the animation this body would be playing at this spot, for its muscles to aim at while physics moves it */
-  ghost(dt,a){const B=this.body,pq=this.pq,g=this.rag,pp=this.prevPts,lp=this.lastPts,pd=this.prevDt,cp=this.chest,X=this.x,Z=this.z;if(!this.ab){this.ab=new Body();this.ab.k=B.k;this.gp=new Float32Array(NP*3)}if(!this.gh0){this.gh0=1;this.pg=Float32Array.from(pq||B.pose.q);this.S.vx=this.vx||0;this.S.vz=this.vz||0}
+  ghost(dt,a){const B=this.body,pq=this.pq,g=this.rag,pp=this.prevPts,lp=this.lastPts,pd=this.prevDt,cp=this.chest,X=this.x,Z=this.z;if(!this.ab){this.ab=new Body(B.g);this.ab.k=B.k;this.gp=new Float32Array(NP*3)}if(!this.gh0){this.gh0=1;this.pg=Float32Array.from(pq||B.pose.q);this.S.vx=this.vx||0;this.S.vz=this.vz||0}
     this.body=this.ab;this.pq=this.pg;this.rag=null;this.gh=1;this.chest=this.gc_||(this.gc_=[0,1.3,0]);this.x=this.gx??X;this.z=this.gz??Z;this.update(dt,a);readPts(this.ab,this.gp);const sp=this.sp_;this.gx=this.x;this.gz=this.z;
     this.body=B;this.pq=pq;this.rag=g;this.gh=0;this.prevPts=pp;this.lastPts=lp;this.prevDt=pd;this.chest=cp;this.x=X;this.z=Z;g.pose(this.gp,dt);this.gsp=sp}
   /* hand the body back to the animator */
@@ -182,6 +192,9 @@ export class Player{
   show(cam,fpMode){const d=Math.hypot(cam.x-this.x,cam.z-this.z),near=d<(this.A.lodD||13)*(this.lod[0].visible?1.12:1),v=this.vis;this.lod[0].visible=v&&near&&!fpMode;const thin=!near&&d>(this.A.lodD||13)*2.5*(this.lod[2].visible?.94:1);this.lod[1].visible=v&&!near&&!thin&&!fpMode;this.lod[2].visible=v&&thin&&!fpMode;if(this.fp)this.fp.visible=v&&!!fpMode;this.shadow.visible=v}
 }
 /* Bake a posed body into a static geometry, used for the bench */
+/* who is built like what: shares of [receiver, corner, back, linebacker, D-line, O-line] and how much one man differs from the next */
+const TALL={OL:77,DL:76,TE:76.4,QB:75,LB:74,S:72.4,WR:73,CB:71.4,RB:70.4},UNIT=[1.800,1.801,1.821,1.800,1.812,1.812];
+const MIX={OL:[.06,0,0,.10,.10,.74],DL:[0,0,0,.30,.60,.10],LB:[.14,0,.16,.70,0,0],CB:[.22,.78,0,0,0,0],S:[.55,.25,.10,.10,0,0],WR:[.72,.28,0,0,0,0],TE:[.14,0,0,.80,0,.06],RB:[.05,.05,.80,.10,0,0],QB:[.68,0,.02,.30,0,0]};
 export function bakeStatic(A,pose,build,lod=1){const b=new Body();b.pose=pose;const g0=BUILD[build];b.k=g0[0];b.fk();const M=new Float32Array(R.n*16);b.matrices(M);const l=typeof lod==='object'?lod:R.lods[lod],n=l.nv,P=new Float32Array(n*3),N=new Float32Array(n*3);
   for(let i=0;i<n;i++){let x=0,y=0,z=0,u=0,v=0,w=0;for(let j=0;j<4;j++){const W=l.W[i*4+j]/255;if(!W)continue;const e=l.J[i*4+j]*16,a=l.P[i*3],c=l.P[i*3+1],d=l.P[i*3+2],p=l.N[i*4]/127,q=l.N[i*4+1]/127,r=l.N[i*4+2]/127;x+=W*(M[e]*a+M[e+4]*c+M[e+8]*d+M[e+12]);y+=W*(M[e+1]*a+M[e+5]*c+M[e+9]*d+M[e+13]);z+=W*(M[e+2]*a+M[e+6]*c+M[e+10]*d+M[e+14]);u+=W*(M[e]*p+M[e+4]*q+M[e+8]*r);v+=W*(M[e+1]*p+M[e+5]*q+M[e+9]*r);w+=W*(M[e+2]*p+M[e+6]*q+M[e+10]*r)}P.set([x,y,z],i*3);N.set([u,v,w],i*3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(l.U,2));g.setAttribute('huv',new T.BufferAttribute(l.U2,2));const I=[];for(const[pn,s,c]of l.parts)if(pn!=='visor')for(let i=s;i<s+c;i++)I.push(l.I[i]);g.setIndex(new T.BufferAttribute(new Uint16Array(I),1));return g}
